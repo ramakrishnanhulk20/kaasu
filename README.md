@@ -32,6 +32,7 @@ The same story from the command line, on the live test network:
 | `npm run first-payment` | One payment, checked against the gold price the oracle published |
 | `npm run crowd` | Eight families join, pay and go home at the same time |
 | `npm run refusals` | Thefts and forbidden actions, each one refused, with links |
+| `npm run replay` | Six real collapses, one example saver each. Every gram paid for comes home. About two minutes |
 | `npm run check:deployment` | Nobody can create the test gold or the test dollars, us included |
 
 Results of the last runs are in [`proof`](proof). Contract addresses are in [`deployments/testnet.json`](deployments/testnet.json).
@@ -75,6 +76,7 @@ stellar contract build
 | `packages/client` | The TypeScript client used by the page and the scripts |
 | `packages/web` | The demo page |
 | `scripts` | Deploy, checks and proofs |
+| `replay` | The six real cases, with sources |
 
 ## Licence
 

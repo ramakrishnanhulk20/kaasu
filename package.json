@@ -20,6 +20,7 @@
     "first-payment": "node scripts/first-payment.ts",
     "crowd": "node scripts/crowd.ts",
     "refusals": "node scripts/refusals.ts",
+    "replay": "node scripts/replay.ts",
     "typecheck": "tsc --noEmit && npm run typecheck --workspace @kaasu/web"
   },
   "dependencies": {

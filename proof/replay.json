@@ -1,0 +1,118 @@
+{
+  "network": "testnet",
+  "deploymentLedger": 6452631,
+  "ranAt": "2026-12-26T12:40:01.639Z",
+  "kept": 6,
+  "of": 6,
+  "results": [
+    {
+      "id": "nathella-2017",
+      "live": {
+        "monthlyUsd": "29.57",
+        "payments": 11,
+        "gramsPaidFor": "2.8333745",
+        "gramsHome": "2.8333745",
+        "gramsWithShop": "0",
+        "refusal": "https://stellar.expert/explorer/testnet/tx/c4408356797262dbcbb0641d2763bc98dc02d70203663565631be1c1bf43609c",
+        "home": "https://stellar.expert/explorer/testnet/tx/684abb7df12020566e117d85172a525936db07c5c4ae54d1d433a9083b9bb61f"
+      },
+      "failed": null,
+      "atThePricesOfTheTime": {
+        "paid": 22000,
+        "grams": 8.398052501642773,
+        "worthWhenItShut": 22476.64240364903
+      }
+    },
+    {
+      "id": "pranav-2023",
+      "live": {
+        "monthlyUsd": "24.49",
+        "payments": 11,
+        "gramsPaidFor": "2.3466124",
+        "gramsHome": "2.3466124",
+        "gramsWithShop": "0",
+        "refusal": "https://stellar.expert/explorer/testnet/tx/d76c78ee937af9e59821a0ec7f5f9a92f62d5a35c1393deea4a12971885a6036",
+        "home": "https://stellar.expert/explorer/testnet/tx/37d2690a407b659619f7adaa7af3d1af4cf451dd76cfc91ed26c20c15763b8e1"
+      },
+      "failed": null,
+      "atThePricesOfTheTime": {
+        "paid": 22000,
+        "grams": 4.38189456330829,
+        "worthWhenItShut": 22462.411054708195
+      }
+    },
+    {
+      "id": "goodwin-2019",
+      "live": {
+        "monthlyUsd": "27.88",
+        "payments": 11,
+        "gramsPaidFor": "2.6714402",
+        "gramsHome": "2.6714402",
+        "gramsWithShop": "0",
+        "refusal": "https://stellar.expert/explorer/testnet/tx/0d4ff677d4d76e0b17e00b30d16a50352fd7be895a90cba2aeb3628aea6301ec",
+        "home": "https://stellar.expert/explorer/testnet/tx/859856ba194abc11f9c48453164141b36a54490d6ad46b6b2388b25058c0ec79"
+      },
+      "failed": null,
+      "atThePricesOfTheTime": {
+        "paid": 22000,
+        "grams": 7.295124753602388,
+        "worthWhenItShut": 24898.657322775005
+      }
+    },
+    {
+      "id": "mysuru-2026",
+      "live": {
+        "monthlyUsd": "22.64",
+        "payments": 11,
+        "gramsPaidFor": "2.1693474",
+        "gramsHome": "2.1693474",
+        "gramsWithShop": "0",
+        "refusal": "https://stellar.expert/explorer/testnet/tx/209f4247a0ef545287f4a386a62989e27017e1b959c8a3384fafcc7431a2ba82",
+        "home": "https://stellar.expert/explorer/testnet/tx/0ac4e69ebe873d6527548aeec35861775b2e757abd8dcc47cfaae94bad51304c"
+      },
+      "failed": null,
+      "atThePricesOfTheTime": {
+        "paid": 22000,
+        "grams": 1.7128826939039399,
+        "worthWhenItShut": 23184.927302870947
+      }
+    },
+    {
+      "id": "star-mark-gold-city-2010",
+      "live": {
+        "monthlyUsd": "26.6",
+        "payments": 11,
+        "gramsPaidFor": "2.5487913",
+        "gramsHome": "2.5487913",
+        "gramsWithShop": "0",
+        "refusal": "https://stellar.expert/explorer/testnet/tx/6c6362b8815b85f42db7d767d5d8d55c99212370fd493a7253c66c08c54d5a8f",
+        "home": "https://stellar.expert/explorer/testnet/tx/d45be4bf67b9d873c8895f2dbf1dfb6c8c14cedf9ed6acf21572cf18bc432100"
+      },
+      "failed": null,
+      "atThePricesOfTheTime": {
+        "paid": 110,
+        "grams": 7.803282199020205,
+        "worthWhenItShut": 126.59272134387251
+      }
+    },
+    {
+      "id": "farepak-2006",
+      "live": {
+        "monthlyUsd": "35.37",
+        "payments": 10,
+        "gramsPaidFor": "3.081024",
+        "gramsHome": "3.081024",
+        "gramsWithShop": "0",
+        "refusal": "https://stellar.expert/explorer/testnet/tx/ee130521d9a7238591f9b27cca68dd820bb2a11458187bfac0c53cbb7b100b7a",
+        "home": "https://stellar.expert/explorer/testnet/tx/219ae82b537ba10962554f38b04acf26942582d68d97b71586fee4da29f056b1"
+      },
+      "failed": null,
+      "atThePricesOfTheTime": {
+        "paid": 200,
+        "grams": 18.97695856750276,
+        "worthWhenItShut": 190.52896476462791
+      }
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,523 @@
+{
+  "about": "Six real collapses. The saver in each is an example: equal monthly payments up to the month before the shop shut (for Farepak, up to that month). No source describes a real saver on an 11-month plan.",
+  "sources": {
+    "gold": {
+      "what": "World Bank commodity prices, gold, monthly average, dollars per troy ounce",
+      "link": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx"
+    },
+    "rates": {
+      "what": "Federal Reserve G.5 monthly averages through FRED. The Bahraini dinar is fixed at 0.376 to the dollar",
+      "links": [
+        "https://fred.stlouisfed.org/series/EXINUS",
+        "https://fred.stlouisfed.org/series/EXUSUK",
+        "https://fred.stlouisfed.org/series/XRNCUSBHA618NRUG"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "nathella-2017",
+      "name": "Nathella",
+      "place": "Chennai, India",
+      "shut": "October 2017",
+      "whatHappened": "Customers paid every month towards gold. The company shut its shops and admitted owing over Rs 75 crore to more than 21,000 people.",
+      "saversGot": "No repayment reported.",
+      "kaasuDoesNotHelp": null,
+      "note": null,
+      "exampleSaver": {
+        "amount": 2000,
+        "currency": "INR",
+        "payments": 11,
+        "amountIsFromASource": true
+      },
+      "months": [
+        {
+          "month": "2016-11",
+          "goldUsdPerOunce": 1238,
+          "localPerUsd": 67.6395
+        },
+        {
+          "month": "2016-12",
+          "goldUsdPerOunce": 1157,
+          "localPerUsd": 67.8052
+        },
+        {
+          "month": "2017-01",
+          "goldUsdPerOunce": 1192,
+          "localPerUsd": 68.0474
+        },
+        {
+          "month": "2017-02",
+          "goldUsdPerOunce": 1234,
+          "localPerUsd": 66.9726
+        },
+        {
+          "month": "2017-03",
+          "goldUsdPerOunce": 1231,
+          "localPerUsd": 65.8009
+        },
+        {
+          "month": "2017-04",
+          "goldUsdPerOunce": 1267,
+          "localPerUsd": 64.536
+        },
+        {
+          "month": "2017-05",
+          "goldUsdPerOunce": 1246,
+          "localPerUsd": 64.4195
+        },
+        {
+          "month": "2017-06",
+          "goldUsdPerOunce": 1260,
+          "localPerUsd": 64.4482
+        },
+        {
+          "month": "2017-07",
+          "goldUsdPerOunce": 1237,
+          "localPerUsd": 64.424
+        },
+        {
+          "month": "2017-08",
+          "goldUsdPerOunce": 1283,
+          "localPerUsd": 63.9683
+        },
+        {
+          "month": "2017-09",
+          "goldUsdPerOunce": 1314,
+          "localPerUsd": 64.4775
+        }
+      ],
+      "monthItShut": {
+        "month": "2017-10",
+        "goldUsdPerOunce": 1280,
+        "localPerUsd": 65.0357
+      },
+      "links": [
+        "https://www.thequint.com/news/india/nathella-jewellers-succumbs-to-financial-crisis",
+        "https://www.thenewsminute.com/article/chennai-jeweller-nathella-sampathu-chetty-admits-cheating-investors-says-it-owes-over-rs-75",
+        "https://www.thenewsminute.com/article/explainer-why-nathella-one-chennais-leading-jewelers-under-scanner-again-78433",
+        "https://www.thenewsminute.com/article/ed-attaches-rs-328-crore-worth-assets-nathella-sampath-jewellery-85850",
+        "https://krishjayaprakash.blogspot.com/2018/03/depositors-seek-action-against.html"
+      ]
+    },
+    {
+      "id": "pranav-2023",
+      "name": "Pranav Jewellers",
+      "place": "Tiruchirappalli and Chennai, India",
+      "shut": "October 2023",
+      "whatHappened": "Customers paid Rs 2,000 a month for 11 months, to receive gold worth Rs 24,000. The shops closed. Police say about Rs 100 crore was collected.",
+      "saversGot": "No repayment reported.",
+      "kaasuDoesNotHelp": "Police also describe money taken as an investment with high returns promised. Kaasu does nothing for that.",
+      "note": null,
+      "exampleSaver": {
+        "amount": 2000,
+        "currency": "INR",
+        "payments": 11,
+        "amountIsFromASource": true
+      },
+      "months": [
+        {
+          "month": "2022-11",
+          "goldUsdPerOunce": 1725,
+          "localPerUsd": 81.6805
+        },
+        {
+          "month": "2022-12",
+          "goldUsdPerOunce": 1798,
+          "localPerUsd": 82.4738
+        },
+        {
+          "month": "2023-01",
+          "goldUsdPerOunce": 1898,
+          "localPerUsd": 81.741
+        },
+        {
+          "month": "2023-02",
+          "goldUsdPerOunce": 1855,
+          "localPerUsd": 82.5995
+        },
+        {
+          "month": "2023-03",
+          "goldUsdPerOunce": 1913,
+          "localPerUsd": 82.2665
+        },
+        {
+          "month": "2023-04",
+          "goldUsdPerOunce": 2000,
+          "localPerUsd": 81.9685
+        },
+        {
+          "month": "2023-05",
+          "goldUsdPerOunce": 1992,
+          "localPerUsd": 82.2977
+        },
+        {
+          "month": "2023-06",
+          "goldUsdPerOunce": 1943,
+          "localPerUsd": 82.2252
+        },
+        {
+          "month": "2023-07",
+          "goldUsdPerOunce": 1951,
+          "localPerUsd": 82.1565
+        },
+        {
+          "month": "2023-08",
+          "goldUsdPerOunce": 1919,
+          "localPerUsd": 82.8122
+        },
+        {
+          "month": "2023-09",
+          "goldUsdPerOunce": 1916,
+          "localPerUsd": 83.07
+        }
+      ],
+      "monthItShut": {
+        "month": "2023-10",
+        "goldUsdPerOunce": 1916,
+        "localPerUsd": 83.2162
+      },
+      "links": [
+        "https://www.dtnext.in/amp/story/news/chennai/after-tiruchy-jewellery-shuts-in-chromepet-plaints-pour-in-742803",
+        "https://www.dtnext.in/amp/story/news/tamilnadu/jewellery-chain-shuts-after-collecting-rs-100-cr-742598",
+        "https://www.dtnext.in/amp/story/news/tamilnadu/eow-searches-pranav-jewellery-properties-in-cheating-case-743225",
+        "https://www.taxscan.in/ed-raids-jewellers-in-alleged-rs-100-crore-ponzi-scheme-scam/345780",
+        "https://www.oquilia.com/news/pranav-jewellers-gold-savings-scheme-ed-eow-probe"
+      ]
+    },
+    {
+      "id": "goodwin-2019",
+      "name": "Goodwin Jewellers",
+      "place": "Mumbai area, India",
+      "shut": "October 2019",
+      "whatHappened": "The shops closed behind a notice that said two days. A tribunal later put the company into liquidation.",
+      "saversGot": "No repayment reported.",
+      "kaasuDoesNotHelp": "The firm also took deposits with interest promised, and the losses in the news look like deposits. Kaasu does nothing for those.",
+      "note": null,
+      "exampleSaver": {
+        "amount": 2000,
+        "currency": "INR",
+        "payments": 11,
+        "amountIsFromASource": false
+      },
+      "months": [
+        {
+          "month": "2018-11",
+          "goldUsdPerOunce": 1221,
+          "localPerUsd": 71.738
+        },
+        {
+          "month": "2018-12",
+          "goldUsdPerOunce": 1250,
+          "localPerUsd": 70.8331
+        },
+        {
+          "month": "2019-01",
+          "goldUsdPerOunce": 1292,
+          "localPerUsd": 70.71
+        },
+        {
+          "month": "2019-02",
+          "goldUsdPerOunce": 1320,
+          "localPerUsd": 71.1739
+        },
+        {
+          "month": "2019-03",
+          "goldUsdPerOunce": 1301,
+          "localPerUsd": 69.4895
+        },
+        {
+          "month": "2019-04",
+          "goldUsdPerOunce": 1286,
+          "localPerUsd": 69.4068
+        },
+        {
+          "month": "2019-05",
+          "goldUsdPerOunce": 1284,
+          "localPerUsd": 69.7827
+        },
+        {
+          "month": "2019-06",
+          "goldUsdPerOunce": 1359,
+          "localPerUsd": 69.388
+        },
+        {
+          "month": "2019-07",
+          "goldUsdPerOunce": 1413,
+          "localPerUsd": 68.7391
+        },
+        {
+          "month": "2019-08",
+          "goldUsdPerOunce": 1500,
+          "localPerUsd": 71.1891
+        },
+        {
+          "month": "2019-09",
+          "goldUsdPerOunce": 1511,
+          "localPerUsd": 71.311
+        }
+      ],
+      "monthItShut": {
+        "month": "2019-10",
+        "goldUsdPerOunce": 1495,
+        "localPerUsd": 71.0086
+      },
+      "links": [
+        "https://www.businesstoday.in/amp/latest/economy-politics/story/gold-purchase-schemes-under-scanner-as-two-mumbai-jewellers-allegedly-dupe-investors-237873-2019-11-05",
+        "https://thelogicalindian.com/latest-news/goodwin-jewellers-scam",
+        "https://thefederal.com/states/west/maharashtra/goodwin-jewellers-fraud-thane-eow-takes-over-investigation",
+        "https://gulfnews.com/world/asia/india/maharashtra-kerala-owners-of-goodwin-jewellers-flee-after-alleged-fraud-of-millions-1.1572238393564",
+        "https://ibbi.gov.in/uploads/order/31f1e036e416f86878e5b621f59a6c9a.pdf"
+      ]
+    },
+    {
+      "id": "mysuru-2026",
+      "name": "A jeweller in Mysuru",
+      "place": "Mysuru, India",
+      "shut": "August 2026",
+      "whatHappened": "More than 80 customers paid monthly towards gold at one shop, and the owner left the city.",
+      "saversGot": "Nothing returned when it was reported.",
+      "kaasuDoesNotHelp": null,
+      "note": null,
+      "exampleSaver": {
+        "amount": 2000,
+        "currency": "INR",
+        "payments": 11,
+        "amountIsFromASource": false
+      },
+      "months": [
+        {
+          "month": "2025-09",
+          "goldUsdPerOunce": 3668,
+          "localPerUsd": 88.3214
+        },
+        {
+          "month": "2025-10",
+          "goldUsdPerOunce": 4058,
+          "localPerUsd": 88.3691
+        },
+        {
+          "month": "2025-11",
+          "goldUsdPerOunce": 4087,
+          "localPerUsd": 88.8444
+        },
+        {
+          "month": "2025-12",
+          "goldUsdPerOunce": 4309,
+          "localPerUsd": 90.035
+        },
+        {
+          "month": "2026-01",
+          "goldUsdPerOunce": 4753,
+          "localPerUsd": 90.9025
+        },
+        {
+          "month": "2026-02",
+          "goldUsdPerOunce": 5020,
+          "localPerUsd": 90.7458
+        },
+        {
+          "month": "2026-03",
+          "goldUsdPerOunce": 4856,
+          "localPerUsd": 92.8182
+        },
+        {
+          "month": "2026-04",
+          "goldUsdPerOunce": 4721,
+          "localPerUsd": 93.4805
+        },
+        {
+          "month": "2026-05",
+          "goldUsdPerOunce": 4587,
+          "localPerUsd": 95.5335
+        },
+        {
+          "month": "2026-06",
+          "goldUsdPerOunce": 4228,
+          "localPerUsd": 94.96
+        },
+        {
+          "month": "2026-07",
+          "goldUsdPerOunce": 4073,
+          "localPerUsd": 95.8573
+        }
+      ],
+      "monthItShut": {
+        "month": "2026-08",
+        "goldUsdPerOunce": 4411,
+        "localPerUsd": 95.4443
+      },
+      "links": [
+        "https://newskarnataka.com/mysuru/mysuru-jewellery-shop-owner-held-over-alleged-gold-savings-fraud/03092026/",
+        "https://www.siasat.com/mysuru-jewellery-owner-held-for-alleged-gold-scheme-fraud-3535201/"
+      ]
+    },
+    {
+      "id": "star-mark-gold-city-2010",
+      "name": "Star Mark Jewellery",
+      "place": "Manama, Bahrain",
+      "shut": "October 2010",
+      "whatHappened": "Customers paid BD 10 a month, to receive gold at the end. The shop closed.",
+      "saversGot": "About half the gold, with help from the Indian Embassy.",
+      "kaasuDoesNotHelp": null,
+      "note": null,
+      "exampleSaver": {
+        "amount": 10,
+        "currency": "BHD",
+        "payments": 11,
+        "amountIsFromASource": true
+      },
+      "months": [
+        {
+          "month": "2009-11",
+          "goldUsdPerOunce": 1127,
+          "localPerUsd": 0.376
+        },
+        {
+          "month": "2009-12",
+          "goldUsdPerOunce": 1135,
+          "localPerUsd": 0.376
+        },
+        {
+          "month": "2010-01",
+          "goldUsdPerOunce": 1118,
+          "localPerUsd": 0.376
+        },
+        {
+          "month": "2010-02",
+          "goldUsdPerOunce": 1095,
+          "localPerUsd": 0.376
+        },
+        {
+          "month": "2010-03",
+          "goldUsdPerOunce": 1113,
+          "localPerUsd": 0.376
+        },
+        {
+          "month": "2010-04",
+          "goldUsdPerOunce": 1149,
+          "localPerUsd": 0.376
+        },
+        {
+          "month": "2010-05",
+          "goldUsdPerOunce": 1205,
+          "localPerUsd": 0.376
+        },
+        {
+          "month": "2010-06",
+          "goldUsdPerOunce": 1233,
+          "localPerUsd": 0.376
+        },
+        {
+          "month": "2010-07",
+          "goldUsdPerOunce": 1193,
+          "localPerUsd": 0.376
+        },
+        {
+          "month": "2010-08",
+          "goldUsdPerOunce": 1216,
+          "localPerUsd": 0.376
+        },
+        {
+          "month": "2010-09",
+          "goldUsdPerOunce": 1271,
+          "localPerUsd": 0.376
+        }
+      ],
+      "monthItShut": {
+        "month": "2010-10",
+        "goldUsdPerOunce": 1342,
+        "localPerUsd": 0.376
+      },
+      "links": [
+        "https://web.archive.org/web/20101101081738/http://www.tradearabia.com/news/RET_188125.html",
+        "https://web.archive.org/web/20101111024124/http://www.tradearabia.com/news/RET_188693.html",
+        "https://web.archive.org/web/20101225071430/http://tradearabia.com/news/RET_189470.html",
+        "https://web.archive.org/web/20101208050855/http://www.tradearabia.com/news/RET_189840.html",
+        "https://web.archive.org/web/20101225062930/http://www.tradearabia.com/news/RET_190761.html",
+        "https://web.archive.org/web/20130518132456/http://www.tradearabia.com/news/RET_208375.html"
+      ]
+    },
+    {
+      "id": "farepak-2006",
+      "name": "Farepak",
+      "place": "Swindon, United Kingdom",
+      "shut": "October 2006",
+      "whatHappened": "Savers paid all year for Christmas hampers and vouchers. A judge found their money had gone into the parent company's accounts.",
+      "saversGot": "About 50p in the pound, years later.",
+      "kaasuDoesNotHelp": null,
+      "note": "Farepak sold hampers and vouchers, not gold. The replay shows the same savings put into gold.",
+      "exampleSaver": {
+        "amount": 20,
+        "currency": "GBP",
+        "payments": 10,
+        "amountIsFromASource": false
+      },
+      "months": [
+        {
+          "month": "2006-01",
+          "goldUsdPerOunce": 550,
+          "localPerUsd": 0.5654
+        },
+        {
+          "month": "2006-02",
+          "goldUsdPerOunce": 555,
+          "localPerUsd": 0.5721
+        },
+        {
+          "month": "2006-03",
+          "goldUsdPerOunce": 557,
+          "localPerUsd": 0.5733
+        },
+        {
+          "month": "2006-04",
+          "goldUsdPerOunce": 611,
+          "localPerUsd": 0.5656
+        },
+        {
+          "month": "2006-05",
+          "goldUsdPerOunce": 675,
+          "localPerUsd": 0.5351
+        },
+        {
+          "month": "2006-06",
+          "goldUsdPerOunce": 596,
+          "localPerUsd": 0.5424
+        },
+        {
+          "month": "2006-07",
+          "goldUsdPerOunce": 634,
+          "localPerUsd": 0.5422
+        },
+        {
+          "month": "2006-08",
+          "goldUsdPerOunce": 633,
+          "localPerUsd": 0.528
+        },
+        {
+          "month": "2006-09",
+          "goldUsdPerOunce": 598,
+          "localPerUsd": 0.5308
+        },
+        {
+          "month": "2006-10",
+          "goldUsdPerOunce": 586,
+          "localPerUsd": 0.5329
+        }
+      ],
+      "monthItShut": {
+        "month": "2006-10",
+        "goldUsdPerOunce": 586,
+        "localPerUsd": 0.5329
+      },
+      "links": [
+        "https://www.judiciary.uk/wp-content/uploads/JCO/Documents/Judgments/farepak-judges-statement.pdf",
+        "https://moneyweek.com/20354/the-real-farepak-scandal-exploiting-the-financially-ignorant",
+        "https://moneyweek.com/22913/farepak-customers-to-get-50-per-cent-refund-120710-1457-96817",
+        "https://www.crimeandjustice.org.uk//sites/default/files/09627250801937488.pdf",
+        "https://channel4.com/news/farepak-clients-gobsmacked-as-directors-trial-collapses",
+        "https://www.wsws.org/en/articles/2006/11/fare-n20.html"
+      ]
+    }
+  ]
+}
