@@ -27,6 +27,7 @@ const AUTH_VALID_LEDGERS = 60;
 const TX_VALID_SECS = 120;
 const POLL_ATTEMPTS = 60;
 const RETRY_WAIT_MS = 2_000;
+const SERVER_TRIES = 4;
 // Simulation never checks the source of a read, so the all-zero key, which nobody holds, will do.
 const READ_SOURCE = StrKey.encodeEd25519PublicKey(new Uint8Array(32));
 
@@ -79,7 +80,7 @@ export async function send(
     throw new TxError("the operation must not name a source account of its own");
   }
   const hostFunction = op.body.invokeHostFunctionOp.hostFunction;
-  const sequence = (await net.server.getAccount(source.publicKey())).sequenceNumber();
+  const sequence = (await steady(() => net.server.getAccount(source.publicKey()))).sequenceNumber();
   // A fresh Account each time, because building a transaction moves the sequence number on.
   const build = (operation: xdr.Operation): Transaction =>
     new TransactionBuilder(new Account(source.publicKey(), sequence), {
@@ -144,7 +145,7 @@ export type Refusal = { hash: string; ledger: number; missing: string[] };
  * would fail for some other reason, or when the network let it through.
  */
 export async function sendWithoutPermission(net: Network, op: xdr.Operation, source: Keypair): Promise<Refusal> {
-  const account = await net.server.getAccount(source.publicKey());
+  const account = await steady(() => net.server.getAccount(source.publicKey()));
   const raw = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: net.passphrase })
     .addOperation(op)
     .setTimeout(TX_VALID_SECS)
@@ -167,7 +168,8 @@ export async function sendWithoutPermission(net: Network, op: xdr.Operation, sou
     hash = (await submit(net, tx)).hash;
   } catch (error) {
     if (!(error instanceof TxError) || error.hash === undefined) throw error;
-    const seen = await net.server.getTransaction(error.hash);
+    const { hash: refused } = error;
+    const seen = await steady(() => net.server.getTransaction(refused));
     if (seen.status === rpc.Api.GetTransactionStatus.FAILED && saysUnauthorized(rpc.inspectDiagnosticEvents(seen))) {
       return { hash: error.hash, ledger: seen.ledger, missing };
     }
@@ -187,7 +189,7 @@ export async function sendClassic(net: Network, op: xdr.Operation, source: Keypa
   if (kind === "invokeHostFunction" || kind === "extendFootprintTtl" || kind === "restoreFootprint") {
     throw new TxError("sendClassic takes classic operations only; use send for contract calls");
   }
-  const account = await net.server.getAccount(source.publicKey());
+  const account = await steady(() => net.server.getAccount(source.publicKey()));
   const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: net.passphrase })
     .addOperation(op)
     .setTimeout(TX_VALID_SECS)
@@ -230,10 +232,9 @@ export async function waitForTransaction(
   server: rpc.Server,
   hash: string,
 ): Promise<rpc.Api.GetSuccessfulTransactionResponse> {
-  const found = await server.pollTransaction(hash, {
-    attempts: POLL_ATTEMPTS,
-    sleepStrategy: rpc.BasicSleepStrategy,
-  });
+  const found = await steady(() =>
+    server.pollTransaction(hash, { attempts: POLL_ATTEMPTS, sleepStrategy: rpc.BasicSleepStrategy }),
+  );
   if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) return found;
   if (found.status === rpc.Api.GetTransactionStatus.FAILED) {
     throw new TxError(
@@ -243,6 +244,32 @@ export async function waitForTransaction(
     );
   }
   throw new TxError(`the transaction was not confirmed within ${POLL_ATTEMPTS} seconds`, undefined, hash);
+}
+
+/**
+ * Asks the public server again when it fails to answer. Safe for every call
+ * here: reads change nothing, and a signed transaction sent twice is the same
+ * transaction, which the network runs once. A contract's own refusal is an
+ * answer and never comes through here.
+ */
+async function steady<T>(ask: () => Promise<T>): Promise<T> {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await ask();
+    } catch (error) {
+      if (tries >= SERVER_TRIES) throw new TxError(`the test network's server did not answer: ${serverMessage(error)}`);
+      await sleep(RETRY_WAIT_MS * tries);
+    }
+  }
+}
+
+/** The server's own errors arrive as plain objects, which print as "[object Object]". */
+function serverMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error) {
+    return `${String(error.message)}${"code" in error ? ` (${String(error.code)})` : ""}`;
+  }
+  return String(error);
 }
 
 export function sleep(ms: number): Promise<void> {
@@ -258,7 +285,7 @@ async function simulate(
   tx: Transaction,
   mode: rpc.Api.SimulationAuthMode,
 ): Promise<rpc.Api.SimulateTransactionSuccessResponse> {
-  const sim = await net.server.simulateTransaction(tx, undefined, mode);
+  const sim = await steady(() => net.server.simulateTransaction(tx, undefined, mode));
   if (rpc.Api.isSimulationError(sim)) {
     const firstLine = sim.error.split("\n", 1)[0] ?? sim.error;
     throw new TxError(`the network refused the call in simulation: ${firstLine}`, contractErrorCode(sim.error));
@@ -271,10 +298,10 @@ async function simulate(
 
 async function submit(net: Network, tx: Transaction): Promise<Sent> {
   const hash = toHex(tx.hash());
-  let sent = await net.server.sendTransaction(tx);
+  let sent = await steady(() => net.server.sendTransaction(tx));
   if (sent.status === "TRY_AGAIN_LATER") {
     await sleep(RETRY_WAIT_MS);
-    sent = await net.server.sendTransaction(tx);
+    sent = await steady(() => net.server.sendTransaction(tx));
   }
   if (sent.status === "ERROR") {
     throw new TxError(
