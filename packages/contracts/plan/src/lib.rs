@@ -104,28 +104,28 @@ pub struct Counters {
 #[repr(u32)]
 pub enum Error {
     /// No plan has this number.
-    NoSuchPlan = 1,
+    NoSuchPlan = 301,
     /// The plan is closed.
-    PlanClosed = 2,
+    PlanClosed = 302,
     /// The family and the shop are the same address.
-    SameParty = 3,
+    SameParty = 303,
     /// A term is outside its limits.
-    BadTerms = 4,
+    BadTerms = 304,
     /// The shop's free pool cannot cover the bonus.
-    PoolTooSmall = 5,
+    PoolTooSmall = 305,
     /// The next payment is not due yet.
-    NotDueYet = 6,
+    NotDueYet = 306,
     /// The plan's last month has ended.
-    PaymentsOver = 7,
+    PaymentsOver = 307,
     /// Every month is already paid.
-    AllPaid = 8,
+    AllPaid = 308,
     /// The contract's gold rose by a different amount than the desk
     /// reported, or did not rise at all.
-    GoldMismatch = 9,
+    GoldMismatch = 309,
     /// The payment bought fewer grams than the family's minimum.
-    BelowMinimum = 10,
+    BelowMinimum = 310,
     /// An amount is not above zero.
-    BadAmount = 11,
+    BadAmount = 311,
 }
 
 /// Where the plan contract keeps its records. `Config` lives in instance

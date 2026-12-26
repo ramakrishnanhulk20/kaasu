@@ -66,7 +66,7 @@ export type Deployment = {
  * Claims the one-time 1,000 test dollars for `to`. This also opens its dollar
  * line, so `to` signs and pays.
  *
- * @throws TxError #1 when this address has claimed before.
+ * @throws TxError #201 when this address has claimed before.
  */
 export async function claimDollars(
   net: Network,
@@ -129,7 +129,7 @@ export async function pay(
   return { sent, grams: bigintOf(sent.value, "pay result") };
 }
 
-/** @throws TxError #1 when the family has no plan with this number. */
+/** @throws TxError #301 when the family has no plan with this number. */
 export async function getPlan(net: Network, contracts: Contracts, family: string, plan: number): Promise<Plan> {
   const value = await read(net, contracts.plan, "get_plan", [addressArg(family), u32Arg(plan)]);
   const fields = struct(value, "plan", [

@@ -79,15 +79,15 @@ async function refusals(): Promise<boolean> {
   };
   results.push(
     ...(await Promise.all([
-      rule("The shop pays under its own name with the family's plan number", 1, () => pay(net, c, shop, quick, 1n)),
-      rule("A family opens a plan with itself", 3, () => joinPlan(net, c, family, family, TERMS)),
-      rule("A shop promises a bonus it has no gold for", 5, () => joinPlan(net, c, family, shop, { ...TERMS, bonusGrams: 1n })),
+      rule("The shop pays under its own name with the family's plan number", 301, () => pay(net, c, shop, quick, 1n)),
+      rule("A family opens a plan with itself", 303, () => joinPlan(net, c, family, family, TERMS)),
+      rule("A shop promises a bonus it has no gold for", 305, () => joinPlan(net, c, family, shop, { ...TERMS, bonusGrams: 1n })),
       rule("A family asks for more gold than its dollars buy", 109, () => pay(net, c, family, slow, UNIT)),
       rule("A family claims test dollars twice", 201, () => claimDollars(net, c, family)),
     ])),
   );
   await pay(net, c, family, slow, 1n);
-  results.push(await rule("A family pays two months on the same day", 6, () => pay(net, c, family, slow, 1n)));
+  results.push(await rule("A family pays two months on the same day", 306, () => pay(net, c, family, slow, 1n)));
 
   const after = await state();
   const expected = JSON.parse(before) as [unknown, { paid: number }, string, string];
