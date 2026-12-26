@@ -1,45 +1,45 @@
 {
   "network": "testnet",
   "passphrase": "Test SDF Network ; September 2015",
-  "ledger": 6454130,
+  "ledger": 6457132,
   "contracts": {
-    "plan": "CDCVTUH4FNJJBAXSCSPX624VQ7ICP325CZYPWI4G5HUMRFXEN4Q7O26P",
-    "goldDesk": "CDTXGVVEAWRAST574SG2FWNHKTS2P6KKGBJYIDIPKVS2IRTLPDITRKZJ",
-    "faucet": "CDZDIZQHD45HIHJ7IZ5EYDDOI676M7CPHTBPQKPWJYOMUFY73YCG6N7Q",
-    "usd": "CDM5AYXAJXZJDRCDX7J5VU4ZFO5JV5ILDQQAXFST3CGAY7PEYQMQB2C3",
-    "gold": "CDFIIGR5QUEHIMF2WVNA6ELJYENXEVCLXXNRF5EWMDWPN43FC3YHWXGJ",
+    "plan": "CASAMX7RTXL4URDHG2IBBRKXKEUX3YN2AQK7I2EGEPEWQVE6BM4AQZQW",
+    "goldDesk": "CDLWQW3BL2DVXY7P3WYKKFRKJVHPN2CJS7AONB7WWSDN37CUBOHFW2VA",
+    "faucet": "CCEN6L7DT6W5S7OVSCUD2MVEUD24MMV6RVEHGZLQQ7O3V2RYGUUNBGGO",
+    "usd": "CAHB3HZOSCCMSPMQVQJRM6BLSSIFONUCABZ64QNHYFKAGTVO2JFESJVH",
+    "gold": "CB4LFUA5Q6SHLRIQIIAF3ZVNL73N34WN4DNSAHRHFXGWRI5CIFTVDV6C",
     "oracle": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W"
   },
   "assets": {
     "usd": {
       "code": "TESTUSD",
-      "issuer": "GA3PQWVO3MIYO54PPEJD5JKERL3XVPV65EWJ6QMYFWOD2TTQFTHLRYDD"
+      "issuer": "GDPV6HSAEQXS3SVTI7H3JL37Y24R6YNBG6C2LDTRMKWOHULTG3A7WAX5"
     },
     "gold": {
       "code": "TESTGOLD",
-      "issuer": "GB4MJECCD5WURISLZ62NL4BM7QZU3FXDLEAH7Q4J72EKMLO5ECUTM6I6"
+      "issuer": "GBFJMCW3FGF3GC3HRH6CFLJATR4YW5ENQHRDTRPYRECFVJTF75FGNYSY"
     }
   },
   "wasm": {
-    "plan": "05e20667d0605cd6df2a5636866018a9766209831522a793e17496a1f6e1b2c8",
-    "goldDesk": "5bce288459f5f32f5f2d7d6bbd6346482c3b922fc23b9772bec125058b719341",
-    "faucet": "b9fad68ce16bd9419451339cd12782408dfd1484dc800c66475e58e1edfdded4"
+    "plan": "8270c2aaad90a9d8d88a5199c2c8df75401f7d29e930bebe42be3aabc70366b7",
+    "goldDesk": "d79d6a1a14c2c1ef3c311968f12ec0ca46efbe5c59913e32619ae0ef8cb87f4c",
+    "faucet": "c2d6ec3dc77406a52a4984c059f63c1e81ae89c2f55ca606410003b5a108fae2"
   },
   "transactions": {
-    "fund deployer": "5644108a25730677129b2b6f585c01539801177fa6cbd359c8c9c72b131906fc",
-    "fund dollar issuer": "4fd735eedd3e692c8ebf964491a47f4092e1995b1c5f97ee0f39e27543bfcc81",
-    "fund gold issuer": "6cfb416af78446fb162d9cfb2cc0a74fcabf84c79dc8348b6529aabe74d44f17",
-    "upload faucet": "cda51f575e8c19a328d4782f6824dc46da338c74cc757672c7ddefeff6104a13",
-    "upload gold_desk": "fad1f6766970e7a2a2b3a3997a2e798794e09e159e0390f8c624883378183bbd",
-    "upload plan": "19fb8f10aba905c2bf08699c4d4f1d99f9f98f42d18a9063a1c5e6c76dc089df",
-    "deploy dollar token": "8f31fb9c33801e0aeec8fd8e73433aa9d5b32e299681b3b39f02496706139abd",
-    "deploy gold token": "7cf104625788d83fe5988518a584947df5b52fab3ab2dd58899dc410f18f5136",
-    "deploy faucet": "f9a370d5cb676e6f84a4eb63f65b5b47aa22f6b4aa7258ef3b33547d2d4f5512",
-    "deploy gold_desk": "d14e46b403e29af3c0a04ccc9d1f7f8bf991eb6611418f6dc9664a3ac04cc904",
-    "deploy plan": "d3883c00890142963aa557e8af92552fb0d4a8eaa15b5cc85ead4a4a5d6a273a",
-    "dollar admin to faucet": "29d7cb6c381bce42a1da4f2b4706a252f756592e7c5ea42b6f4168bdebfa5b42",
-    "gold admin to desk": "c87d94db515ecbb4e9a907a4dfec7b630b87e94a2c9ad315a2b5d05b6610eb74",
-    "lock dollar issuer": "46f596a715168837a9a606fea93f3b7388498a22b6da426bba70353f6a01c03e",
-    "lock gold issuer": "add1519d192983f10132a5eba5616ac4c76027f8d2e535ded2cb400a9ec3f84a"
+    "fund deployer": "b3fbb6eb86c3f37957c192f1528743396bf6030c65665f81a8d7ede0f3327b8d",
+    "fund dollar issuer": "9f9317ffe8de30d9dee6da63f34a5cecee54241fc224ffd52f552c2de80a762f",
+    "fund gold issuer": "99bdc01a9c50d370e33c8832f29eb5f0a573eefcb056a49062f923f10677012e",
+    "upload faucet": "d80a48fee5691603325eef453512aff39829544aa7cc8af538a65530eb586ec7",
+    "upload gold_desk": "b399a29f715618fa2da069b8485c1acc0d444b54bc982148ae2cce8d2b16214c",
+    "upload plan": "1de1677fe8348554364cfcac5bc8e4c245c062a91cb4a2c5a472a05b1cede2ef",
+    "deploy dollar token": "613bfd685f6e4ab16b930b6ca19554620612841e040e994c0491e6275a0ed69a",
+    "deploy gold token": "e866a2fc8bd61596e4d82a3c55538ebac7e0085cb19c6056b631e6259f360e7c",
+    "deploy faucet": "27f78cfb1f838f67e5546d0019cc0c2eae4af3803638852b2230a49b78d844c9",
+    "deploy gold_desk": "62ed391294aafec7cedb3002d779df05719061c9d7459ba14793e1ae244ced11",
+    "deploy plan": "f74a108fef410495e4ce7b2f88f2fb53daea543d71f5a6c515dfc02bba1c1c23",
+    "dollar admin to faucet": "4efd55730a5ee909d201f1654d046f6eee63fd272d6be0929fe5f62ad3455716",
+    "gold admin to desk": "aadbfa7201b31dba977cd380f93b10c1f1a6b7b6b873638d694a2b724ba07bc0",
+    "lock dollar issuer": "64134b979257c276522c1a62705e713f9fc4f107ab075b912f3b415070e9ea20",
+    "lock gold issuer": "e35b6e856c5f1b36677d7cd9549f9b11e96a974961fc884211a3c8d7190eef15"
   }
 }

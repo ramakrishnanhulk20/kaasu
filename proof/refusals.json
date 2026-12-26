@@ -1,47 +1,47 @@
 {
   "network": "testnet",
-  "deploymentLedger": 6454130,
-  "ranAt": "2026-12-26T14:12:52.122Z",
+  "deploymentLedger": 6457132,
+  "ranAt": "2026-12-26T18:23:23.124Z",
   "shops": [
-    "GAUHIT7NXL7ERO6D465QBV7A3RKXSOQM2PDBTKLLLPLIDDUZXW2VG2P7",
-    "GCKC3UCNWRI3FXN2B62332XY3X6HAK57YZ5326UYKSLFSL464BFG5URR"
+    "GD56BRX4AQV2VUIU2TTEOINVMANHQG6U3H7QNQ4IOVWWER2URPLMISIF",
+    "GAITNNAMBI33MOSU737EPC26NAZYMIRXD33NAPEPL3E26ZVQ7XRORBXK"
   ],
   "results": [
     {
       "attempt": "The shop sends the plan's gold to itself",
       "refused": true,
-      "why": "not signed by CDCVTUH4FNJJBAXSCSPX624VQ7ICP325CZYPWI4G5HUMRFXEN4Q7O26P",
-      "link": "https://stellar.expert/explorer/testnet/tx/3762ba7d2a919f4ebc8d056da10ca249e7f0a9047a476f25cafd46145dfc7989"
+      "why": "not signed by CASAMX7RTXL4URDHG2IBBRKXKEUX3YN2AQK7I2EGEPEWQVE6BM4AQZQW",
+      "link": "https://stellar.expert/explorer/testnet/tx/ea778107a8aeeddd6c4c9b6faa724d3bfaf1a58c118fff837a67238ff3c05f25"
     },
     {
       "attempt": "The shop spends the family's dollars through its plan",
       "refused": true,
-      "why": "not signed by GAOG3W6PVVRQMWCIHDFWEY5XEUP3FL6OQBZNVO4GIEQNSHI32LVYPC57",
-      "link": "https://stellar.expert/explorer/testnet/tx/7da0491b7a5fbbd0b6e3444ee32e5d32b290e59a373c489539dc5564f2307237"
+      "why": "not signed by GAARLM434FY2OZHR3LKWCA7ANYV7PGN453TGX4CTLSDLS7K5ZNN4DIFK",
+      "link": "https://stellar.expert/explorer/testnet/tx/81664150532611e54be648430ab8350ade30a278f69cf577a67f3d9e76af65cf"
     },
     {
       "attempt": "The shop sends the family's dollars to itself",
       "refused": true,
-      "why": "not signed by GAOG3W6PVVRQMWCIHDFWEY5XEUP3FL6OQBZNVO4GIEQNSHI32LVYPC57",
-      "link": "https://stellar.expert/explorer/testnet/tx/cef70b33a599faa6e387f9e6760efea88c27e9fac9a5f294aaf8599b44368a3d"
+      "why": "not signed by GAARLM434FY2OZHR3LKWCA7ANYV7PGN453TGX4CTLSDLS7K5ZNN4DIFK",
+      "link": "https://stellar.expert/explorer/testnet/tx/a770d9b9a94cd3338520f1cc75ade25a2ea9ec8d9d96da8c97efbb9895fc703a"
     },
     {
       "attempt": "The shop closes the family's plan",
       "refused": true,
-      "why": "not signed by GA442W7TR3OYPUILF3QMKZ3M2PUMECR5WE7FDGTFGFZAF7CNTECSPHR3",
-      "link": "https://stellar.expert/explorer/testnet/tx/47ed31e24e946535e828188aed655511cb504d5eabb5a47a33ae2e0876418316"
+      "why": "not signed by GDPONWPJ6P3WO4ZVUN5CY5FBKTKOQRPNT4BCSQ2Q6FNPGSOUIAQRG4HF",
+      "link": "https://stellar.expert/explorer/testnet/tx/7049f6d1daf722537d22e7f9b522e760f4f01310b88018aea6be85ba8fa1701c"
     },
     {
       "attempt": "The shop creates gold for itself",
       "refused": true,
-      "why": "not signed by CDTXGVVEAWRAST574SG2FWNHKTS2P6KKGBJYIDIPKVS2IRTLPDITRKZJ",
-      "link": "https://stellar.expert/explorer/testnet/tx/909e2ac613dbdcf5c8508c9e93821b7530578765e7ff211681ffab0e94807870"
+      "why": "not signed by CDLWQW3BL2DVXY7P3WYKKFRKJVHPN2CJS7AONB7WWSDN37CUBOHFW2VA",
+      "link": "https://stellar.expert/explorer/testnet/tx/b770d4e2cbfca6761cb400e8f8537638cc71c5cbc895b6941ff2597f46194eeb"
     },
     {
       "attempt": "The shop takes over the gold token",
       "refused": true,
-      "why": "not signed by CDTXGVVEAWRAST574SG2FWNHKTS2P6KKGBJYIDIPKVS2IRTLPDITRKZJ",
-      "link": "https://stellar.expert/explorer/testnet/tx/888cb8fe1a35f246ce7ba8818a4e08b69c8bad5e899a18ae9365f032f5d2b8df"
+      "why": "not signed by CDLWQW3BL2DVXY7P3WYKKFRKJVHPN2CJS7AONB7WWSDN37CUBOHFW2VA",
+      "link": "https://stellar.expert/explorer/testnet/tx/a10a9f25f5e828668aa8ea365cc3347330a9bd00abe3636bb7d0e39e74e98375"
     },
     {
       "attempt": "The shop pays under its own name with the family's plan number",
