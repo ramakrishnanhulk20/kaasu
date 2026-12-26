@@ -56,13 +56,20 @@ impl World {
     /// time, each with every signature allowed. Returns the grams saved.
     pub fn pay_months(&self, family: &Address, id: u32, count: u32) -> i128 {
         for _ in 0..count {
-            self.plan().mock_all_auths().pay(family, &id, &1);
+            let month = self.next_month(family, id);
+            self.plan().mock_all_auths().pay(family, &id, &month, &1);
         }
         self.plan().get_plan(family, &id).grams
     }
 
     pub fn pay(&self, family: &Address, id: u32) -> Result<i128, Error> {
-        named("pay", self.plan().mock_all_auths().try_pay(family, &id, &1))
+        let month = self.next_month(family, id);
+        named(
+            "pay",
+            self.plan()
+                .mock_all_auths()
+                .try_pay(family, &id, &month, &1),
+        )
     }
 
     pub fn leave(&self, family: &Address, id: u32) -> Result<i128, Error> {

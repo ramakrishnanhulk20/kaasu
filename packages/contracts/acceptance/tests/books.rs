@@ -917,10 +917,14 @@ impl Run {
                         .into_val(env),
                 )
                 .map(i128::from),
-            Step::Pay { family, plan } => self.invoke::<i128>(
-                "pay",
-                (self.families[family].clone(), plan.number(), 1_i128).into_val(env),
-            ),
+            Step::Pay { family, plan } => {
+                let family = &self.families[family];
+                let month = self.world.next_month(family, plan.number());
+                self.invoke::<i128>(
+                    "pay",
+                    (family.clone(), plan.number(), month, 1_i128).into_val(env),
+                )
+            }
             Step::Leave { family, plan } => self.invoke::<i128>(
                 "leave",
                 (self.families[family].clone(), plan.number()).into_val(env),

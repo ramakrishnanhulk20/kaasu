@@ -1,8 +1,8 @@
 //! Paying a month: what is credited, when a payment is allowed, who must
 //! sign, and that a refused payment changes nothing.
 //!
-//! Not covered here: closed plans and the PlanClosed refusal (nothing can
-//! close a plan until M4), bonuses (no pool can be funded until M4), record
+//! Not covered here: closed plans (leave.rs, collect.rs), bonuses (pool.rs),
+//! how much a plan can hold (limits.rs), record
 //! lives (lifetimes.rs), which records a payment touches (crowd.rs), a
 //! family that is a contract with its own signature rules, and what a
 //! payment costs on the network.
@@ -79,10 +79,21 @@ fn another_plan(world: &World, terms: &Terms) -> (Address, Address, u32) {
 
 /// Pays with every signature allowed, for tests that are not about who signs.
 fn pay(world: &World, family: &Address, id: u32, min_grams: i128) -> Result<i128, Error> {
+    let month = world.next_month(family, id);
+    pay_month(world, family, id, month, min_grams)
+}
+
+fn pay_month(
+    world: &World,
+    family: &Address,
+    id: u32,
+    month: u32,
+    min_grams: i128,
+) -> Result<i128, Error> {
     match world
         .plan()
         .mock_all_auths()
-        .try_pay(family, &id, &min_grams)
+        .try_pay(family, &id, &month, &min_grams)
     {
         Ok(Ok(grams)) => Ok(grams),
         Err(Ok(error)) => Err(error),
@@ -90,7 +101,7 @@ fn pay(world: &World, family: &Address, id: u32, min_grams: i128) -> Result<i128
     }
 }
 
-/// Runs `call` with `signer` signing a payment of `family`'s plan `id`
+/// Runs `call` with `signer` signing the first payment of `family`'s plan `id`
 /// exactly as the family would: pay, then the desk's buy, then one dollar
 /// transfer.
 fn with_payment_signed_by<R>(
@@ -123,7 +134,7 @@ fn with_payment_signed_by<R>(
     let pay = MockAuthInvoke {
         contract: &world.plan,
         fn_name: "pay",
-        args: (family.clone(), id, min_grams).into_val(env),
+        args: (family.clone(), id, 1_u32, min_grams).into_val(env),
         sub_invokes: &buy,
     };
     call(&[MockAuth {
@@ -144,7 +155,7 @@ fn the_credit_equals_the_rise_in_the_contracts_real_gold() {
     let first = world
         .plan()
         .mock_all_auths()
-        .pay(&opened.family, &opened.id, &1);
+        .pay(&opened.family, &opened.id, &1, &1);
     let paid = Paid {
         family: opened.family.clone(),
         plan: opened.id,
@@ -178,7 +189,7 @@ fn the_credit_equals_the_rise_in_the_contracts_real_gold() {
     let second = world
         .plan()
         .mock_all_auths()
-        .pay(&opened.family, &opened.id, &1);
+        .pay(&opened.family, &opened.id, &2, &1);
     let saved = HUNDRED_DOLLARS_OF_GOLD + HUNDRED_DOLLARS_OF_GOLD_AT_HIGHER_PRICE;
     let paid = Paid {
         family: opened.family.clone(),
@@ -409,7 +420,7 @@ fn a_stranger_naming_the_familys_plan_is_refused_for_the_missing_signature() {
     let world = &opened.world;
     let env = &world.env;
     let stranger = world.someone();
-    let args: Vec<Val> = (opened.family.clone(), opened.id, 1_i128).into_val(env);
+    let args: Vec<Val> = (opened.family.clone(), opened.id, 1_u32, 1_i128).into_val(env);
     let before = opened.state();
 
     // The plan's own shop is a stranger to the family's payments too.
@@ -451,7 +462,7 @@ fn a_stranger_naming_itself_with_the_familys_number_finds_no_plan() {
             env,
             &world.plan,
             "pay",
-            (stranger.clone(), opened.id, 1_i128).into_val(env),
+            (stranger.clone(), opened.id, 1_u32, 1_i128).into_val(env),
             auths,
         )
     });
@@ -517,7 +528,7 @@ fn a_failed_payment_leaves_the_familys_dollars_untouched() {
                 env,
                 &world.plan,
                 "pay",
-                (opened.family.clone(), opened.id, 1_i128).into_val(env),
+                (opened.family.clone(), opened.id, 1_u32, 1_i128).into_val(env),
                 auths,
             )
         },
@@ -535,7 +546,7 @@ fn an_unknown_plan_is_refused() {
     let family = world.someone();
     for id in [0, 1, u32::MAX] {
         assert_eq!(
-            world.plan().try_pay(&family, &id, &1),
+            world.plan().try_pay(&family, &id, &1, &1),
             Err(Ok(Error::NoSuchPlan)),
             "plan {id}"
         );
@@ -543,7 +554,7 @@ fn an_unknown_plan_is_refused() {
     let (family, shop, id) = another_plan(&world, &standard_terms());
     assert_eq!(id, 1);
     assert_eq!(
-        world.plan().try_pay(&family, &2, &1),
+        world.plan().try_pay(&family, &2, &1, &1),
         Err(Ok(Error::NoSuchPlan))
     );
     assert_eq!(
@@ -565,7 +576,7 @@ fn the_family_signs_exactly_pay_then_buy_then_one_dollar_transfer() {
         world
             .plan()
             .mock_auths(auths)
-            .try_pay(family, &opened.id, &1)
+            .try_pay(family, &opened.id, &1, &1)
     });
     assert_eq!(
         env.auths(),
@@ -575,7 +586,7 @@ fn the_family_signs_exactly_pay_then_buy_then_one_dollar_transfer() {
                 function: AuthorizedFunction::Contract((
                     world.plan.clone(),
                     symbol_short!("pay"),
-                    (family.clone(), opened.id, 1_i128).into_val(env),
+                    (family.clone(), opened.id, 1_u32, 1_i128).into_val(env),
                 )),
                 sub_invocations: vec![AuthorizedInvocation {
                     function: AuthorizedFunction::Contract((
@@ -646,5 +657,66 @@ fn gold_sent_straight_to_the_contract_is_held_but_credited_to_nobody() {
     let totals = world.plan().totals();
     assert_eq!(totals.owed, HUNDRED_DOLLARS_OF_GOLD);
     assert_eq!(totals.held, stray + HUNDRED_DOLLARS_OF_GOLD);
+    opened.books();
+}
+
+// C23
+#[test]
+fn a_month_already_paid_is_refused_even_when_the_next_one_is_due() {
+    let opened = opened(&terms(HUNDRED_DOLLARS, 3, 60, 0));
+    let world = &opened.world;
+    let family = &opened.family;
+
+    // Two months are due, so a payment sent twice would pay both.
+    world.move_to(START_TIME + 60);
+    assert_eq!(
+        pay_month(world, family, opened.id, 1, 1),
+        Ok(HUNDRED_DOLLARS_OF_GOLD)
+    );
+    let before = opened.state();
+    assert_eq!(
+        pay_month(world, family, opened.id, 1, 1),
+        Err(Error::WrongMonth)
+    );
+    assert_eq!(opened.state(), before);
+    assert_eq!(world.usd_of(family), 900 * ONE_DOLLAR);
+    assert_eq!(
+        pay_month(world, family, opened.id, 2, 1),
+        Ok(HUNDRED_DOLLARS_OF_GOLD)
+    );
+    opened.books();
+
+    // A repeat is called a repeat, also when the next month is not due and
+    // when the plan's months are over.
+    for later in [START_TIME + 61, START_TIME + 3 * 60, START_TIME + 10_000] {
+        world.move_to(later);
+        for month in [1, 2] {
+            assert_eq!(
+                pay_month(world, family, opened.id, month, 1),
+                Err(Error::WrongMonth),
+                "month {month} at {later}"
+            );
+        }
+    }
+    assert_eq!(world.usd_of(family), 800 * ONE_DOLLAR);
+    opened.books();
+}
+
+// C23
+#[test]
+fn a_month_cannot_be_skipped() {
+    let opened = opened(&terms(HUNDRED_DOLLARS, 3, 60, 0));
+    let world = &opened.world;
+    world.move_to(START_TIME + 120);
+    let before = opened.state();
+    for month in [0, 2, 3, 4, u32::MAX] {
+        assert_eq!(
+            pay_month(world, &opened.family, opened.id, month, 1),
+            Err(Error::WrongMonth),
+            "month {month}"
+        );
+    }
+    assert_eq!(opened.state(), before);
+    assert_eq!(opened.pay(1), Ok(HUNDRED_DOLLARS_OF_GOLD));
     opened.books();
 }

@@ -43,7 +43,8 @@ fn keys(world: &World, keys: &[PlanKey]) -> BTreeSet<xdr::ScVal> {
 }
 
 fn pay(world: &World, family: &Address, id: u32) -> i128 {
-    world.plan().mock_all_auths().pay(family, &id, &1)
+    let month = world.next_month(family, id);
+    world.plan().mock_all_auths().pay(family, &id, &month, &1)
 }
 
 /// The join must write the family's plan, its count and its shop, and may

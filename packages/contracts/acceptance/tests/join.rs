@@ -1,9 +1,9 @@
 //! Opening a plan: the limits on each term, both signatures, the stored
 //! record, and each family's own plan numbers.
 //!
-//! Not covered here: a shop pool above zero (nothing can fund one until M4,
-//! so every bonus above 0 is refused), record lives (lifetimes.rs), which
-//! records a join touches (crowd.rs), and anything after a plan opens.
+//! Not covered here: joining a shop with a funded pool (pool.rs), the largest
+//! bonus (limits.rs), record lives (lifetimes.rs), which records a join
+//! touches (crowd.rs), and anything after a plan opens.
 
 use acceptance::{
     call_signed, missing_signature, standard_terms, terms, World, ONE_DOLLAR, START_TIME,

@@ -49,7 +49,8 @@ fn family_with_plan(world: &World, shop: &Address, terms: &Terms) -> (Address, u
 }
 
 fn pay(world: &World, family: &Address, id: u32) -> i128 {
-    world.plan().mock_all_auths().pay(family, &id, &1)
+    let month = world.next_month(family, id);
+    world.plan().mock_all_auths().pay(family, &id, &month, &1)
 }
 
 /// Leaves with every signature allowed, for tests that are not about who
@@ -303,7 +304,11 @@ fn the_closed_plan_holds_nothing_and_refuses_every_later_write() {
 
     // The second payment is due, so only the closing can refuse it.
     let before = world.snapshot(&[&family, &shop, &world.plan]);
-    let pays = world.plan().mock_all_auths().try_pay(&family, &id, &1);
+    let pays =
+        world
+            .plan()
+            .mock_all_auths()
+            .try_pay(&family, &id, &world.next_month(&family, id), &1);
     assert_eq!(pays, Err(Ok(Error::PlanClosed)));
     assert_eq!(world.snapshot(&[&family, &shop, &world.plan]), before);
     assert_eq!(leave(&world, &family, id), Err(Error::PlanClosed));
@@ -466,7 +471,11 @@ fn leaving_works_when_the_desk_always_fails() {
     let (family, id, shop) = paid_twice(&world, &bonus_terms());
     world.fake_desk().shut_down();
     world.move_to(START_TIME + 120);
-    let payment = world.plan().mock_all_auths().try_pay(&family, &id, &1);
+    let payment =
+        world
+            .plan()
+            .mock_all_auths()
+            .try_pay(&family, &id, &world.next_month(&family, id), &1);
     assert!(payment.is_err(), "the desk must be down: {payment:?}");
 
     assert_eq!(
@@ -507,7 +516,11 @@ fn leaving_works_when_the_price_is_stale() {
         world.desk().try_quote(&HUNDRED_DOLLARS),
         Err(Ok(gold_desk::Error::StalePrice))
     );
-    let payment = world.plan().mock_all_auths().try_pay(&family, &id, &1);
+    let payment =
+        world
+            .plan()
+            .mock_all_auths()
+            .try_pay(&family, &id, &world.next_month(&family, id), &1);
     assert!(payment.is_err(), "the price must be too old: {payment:?}");
 
     assert_eq!(

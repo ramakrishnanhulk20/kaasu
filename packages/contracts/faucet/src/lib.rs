@@ -99,8 +99,8 @@ impl Faucet {
     /// Gives `to` exactly `CLAIM_USD` test dollars, once per address.
     ///
     /// Signed by `to`. When `to` is an account with no dollar line, the
-    /// faucet opens one, which the same signature covers and which needs one
-    /// XLM reserve on the account.
+    /// faucet opens one, which the same signature covers and which holds
+    /// back 0.5 XLM on the account.
     ///
     /// Refuses with `AlreadyClaimed` when `to` has claimed before.
     /// Emits `Claimed { to, amount }`. Returns the amount given.

@@ -266,7 +266,7 @@ fn the_shop_signs_alone(world: &World, shop: &Address, (family, id): &PlanId) {
         ("leave", (family.clone(), *id).into_val(env)),
         ("knock", (family.clone(), *id).into_val(env)),
         ("claim_missed", (family.clone(), *id).into_val(env)),
-        ("pay", (family.clone(), *id, 1_i128).into_val(env)),
+        ("pay", (family.clone(), *id, 1_u32, 1_i128).into_val(env)),
     ];
     for grams in [saved, saved + BONUS, 0, 1, i128::MAX] {
         calls.push(("collect", (family.clone(), *id, grams).into_val(env)));

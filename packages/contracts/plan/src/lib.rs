@@ -28,6 +28,12 @@ pub const MAX_PERIOD_SECS: u64 = 30 * 24 * 60 * 60;
 /// MIN_ANSWER_SECS)`.
 pub const MIN_ANSWER_SECS: u64 = 30;
 
+/// The most a plan can pay out: the largest amount one Stellar account can
+/// hold of any token, the top of a signed 64-bit number. A plan above it could
+/// be opened and never emptied. No honest gold price comes near it, but the
+/// price comes from an oracle that somebody else can change.
+pub const MAX_PAYOUT: i128 = 9_223_372_036_854_775_807;
+
 /// What the family and the shop both sign when they open a plan.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -154,6 +160,10 @@ pub enum Error {
     TooEarly = 320,
     /// The window for this call has closed.
     TooLate = 321,
+    /// The payment names a month that is already paid, or skips one.
+    WrongMonth = 322,
+    /// The plan would hold more than one account can receive.
+    TooMuchGold = 323,
 }
 
 /// Where the plan contract keeps its records. `Config` lives in instance
@@ -641,7 +651,7 @@ impl PlanContract {
     /// Refuses with `SameParty` when `family` equals `shop`, checked before
     /// any signature; `BadTerms` when `monthly_usd` is not above zero,
     /// `months` is outside 1 to 11, `period_secs` is outside 5 seconds to 30
-    /// days, or `bonus_grams` is below zero; `PoolTooSmall` when the bonus is
+    /// days, or `bonus_grams` is below zero or above `MAX_PAYOUT`; `PoolTooSmall` when the bonus is
     /// more than the shop's free pool.
     ///
     /// Refuses with `BooksBroken` if the books no longer add up.
@@ -658,7 +668,7 @@ impl PlanContract {
         let in_range = terms.monthly_usd > 0
             && (1..=MAX_MONTHS).contains(&terms.months)
             && (MIN_PERIOD_SECS..=MAX_PERIOD_SECS).contains(&terms.period_secs)
-            && terms.bonus_grams >= 0;
+            && (0..=MAX_PAYOUT).contains(&terms.bonus_grams);
         if !in_range {
             return Err(Error::BadTerms);
         }
@@ -726,16 +736,25 @@ impl PlanContract {
     /// Refuses, checking in this order: `NoSuchPlan` when `family` has no
     /// plan with that number; a missing signature of `family`; `BadAmount`
     /// when `min_grams` is not above zero; `PlanClosed`; `AllPaid`;
+    /// `WrongMonth` when `month` is not the next unpaid month, so a payment
+    /// sent twice is refused and never pays the month after;
     /// `PaymentsOver` from `end`; `NotDueYet`; any refusal of the desk;
     /// `GoldMismatch` when the rise differs from the grams the desk reported
-    /// or is zero; `BelowMinimum` when the rise is less than `min_grams`. A
-    /// refused payment moves nothing.
+    /// or is zero; `BelowMinimum` when the rise is less than `min_grams`;
+    /// `TooMuchGold` when savings and bonus together would pass `MAX_PAYOUT`.
+    /// A refused payment moves nothing.
     ///
     /// Refuses with `BooksBroken` if the books no longer add up.
     ///
     /// Emits `Paid { family, plan, usd, grams, paid, saved }`. Returns the
     /// grams credited.
-    pub fn pay(env: Env, family: Address, plan: u32, min_grams: i128) -> Result<i128, Error> {
+    pub fn pay(
+        env: Env,
+        family: Address,
+        plan: u32,
+        month: u32,
+        min_grams: i128,
+    ) -> Result<i128, Error> {
         // The plan is looked up under the name given before that name must
         // sign: only the family the plan is filed under can pass both.
         let mut record = load_plan(&env, &family, plan)?;
@@ -748,6 +767,12 @@ impl PlanContract {
         }
         if record.paid >= record.terms.months {
             return Err(Error::AllPaid);
+        }
+        // The family signs for one month by name, so a payment sent twice can
+        // never pay the next month too.
+        let next = record.paid.checked_add(1).ok_or(Error::BooksBroken)?;
+        if month != next {
+            return Err(Error::WrongMonth);
         }
         let now = env.ledger().timestamp();
         // An end too late to write down keeps the window shut, not open for
@@ -794,7 +819,14 @@ impl PlanContract {
         record.grams = record.grams.checked_add(rise).ok_or(Error::BooksBroken)?;
         shop.owed = shop.owed.checked_add(rise).ok_or(Error::BooksBroken)?;
         counters.owed = counters.owed.checked_add(rise).ok_or(Error::BooksBroken)?;
-        record.paid = record.paid.checked_add(1).ok_or(Error::BooksBroken)?;
+        record.paid = next;
+        let payout = record
+            .grams
+            .checked_add(record.bonus)
+            .ok_or(Error::BooksBroken)?;
+        if payout > MAX_PAYOUT {
+            return Err(Error::TooMuchGold);
+        }
 
         store_plan(&env, &family, plan, &record);
         store_shop(&env, &record.shop, &shop);

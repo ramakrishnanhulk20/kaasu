@@ -88,7 +88,7 @@ fn a_join_and_a_payment_leave_what_they_write_at_the_longest_life() {
     }
 
     with_rule_checked(&world, &world.plan, || {
-        world.plan().mock_all_auths().pay(&family, &id, &1)
+        world.plan().mock_all_auths().pay(&family, &id, &1, &1)
     });
     for key in [
         PlanKey::Plan(family.clone(), id),
@@ -112,7 +112,8 @@ fn plan_records_are_renewed_after_17_281_ledgers_and_not_at_17_280() {
     let plan_terms = terms(100 * ONE_DOLLAR, 11, HALF_DAY_SECS, 0);
     let pay = |id: u32| {
         with_rule_checked(&world, &world.plan, || {
-            world.plan().mock_all_auths().pay(&family, &id, &1)
+            let month = world.next_month(&family, id);
+            world.plan().mock_all_auths().pay(&family, &id, &month, &1)
         })
     };
     let join = || {
