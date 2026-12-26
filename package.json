@@ -8,13 +8,19 @@
   "engines": {
     "node": ">=22.18.0"
   },
+  "workspaces": [
+    "packages/client",
+    "packages/web"
+  ],
   "scripts": {
+    "dev": "npm run dev --workspace @kaasu/web",
+    "build": "npm run build --workspace @kaasu/web",
     "deploy:testnet": "node scripts/deploy.ts",
     "check:deployment": "node scripts/check-deployment.ts",
     "first-payment": "node scripts/first-payment.ts",
     "crowd": "node scripts/crowd.ts",
     "refusals": "node scripts/refusals.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && npm run typecheck --workspace @kaasu/web"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"
