@@ -1,9 +1,9 @@
-import { Address, Operation, StrKey, nativeToScVal } from "@stellar/stellar-sdk";
-import type { Keypair, xdr } from "@stellar/stellar-sdk";
+import { Address, Operation, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import type { Keypair } from "@stellar/stellar-sdk";
 import { TESTNET_PASSPHRASE } from "./network.ts";
 import type { Network } from "./network.ts";
-import { read, send } from "./send.ts";
-import type { Sent } from "./send.ts";
+import { read, send, sendWithoutPermission } from "./send.ts";
+import type { Refusal, Sent } from "./send.ts";
 
 /** Every amount on chain has 7 decimals: one gram of gold or one test dollar is 10_000_000. */
 export const DECIMALS = 7;
@@ -127,6 +127,52 @@ export async function pay(
   const op = call(contracts.plan, "pay", [addressArg(family.publicKey()), u32Arg(plan), i128Arg(minGrams)]);
   const sent = await send(net, op, family);
   return { sent, grams: bigintOf(sent.value, "pay result") };
+}
+
+/**
+ * Closes a plan and brings every saved gram home to the family. Works on any
+ * day while the plan is open, and asks nobody but the family. Opens the
+ * family's gold line when it has none.
+ *
+ * @returns the grams that arrived.
+ */
+export async function leave(
+  net: Network,
+  contracts: Contracts,
+  family: Keypair,
+  plan: number,
+): Promise<{ sent: Sent; grams: bigint }> {
+  const op = call(contracts.plan, "leave", [addressArg(family.publicKey()), u32Arg(plan)]);
+  const sent = await send(net, op, family);
+  return { sent, grams: bigintOf(sent.value, "leave result") };
+}
+
+/** Lets an account hold gold. Does nothing when it already can. */
+export function openGoldLine(net: Network, contracts: Contracts, holder: Keypair): Promise<Sent> {
+  return send(net, call(contracts.gold, "trust", [addressArg(holder.publicKey())]), holder);
+}
+
+/**
+ * Has `thief` sign a transfer of the plan contract's gold to itself, and
+ * returns the network's refusal. The thief must be able to hold gold, or the
+ * missing gold line would stop the transfer before the missing signature does.
+ */
+export function tryToTakeGold(net: Network, contracts: Contracts, thief: Keypair, grams: bigint): Promise<Refusal> {
+  const args = [addressArg(contracts.plan), addressArg(thief.publicKey()), i128Arg(grams)];
+  return sendWithoutPermission(net, call(contracts.gold, "transfer", args), thief);
+}
+
+/**
+ * True when Reflector's last 20 gold prices or more are all the same. The
+ * feed repeats the last price with a fresh time while the gold market is
+ * closed, so the time alone would call a sleeping price live.
+ */
+export async function goldPriceStandsStill(net: Network, contracts: Contracts): Promise<boolean> {
+  const gold = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), xdr.ScVal.scvSymbol("XAU")]);
+  const value = await read(net, contracts.oracle, "prices", [gold, u32Arg(20)]);
+  if (!Array.isArray(value) || value.length < 20) return false;
+  const prices = value.map((entry) => bigintOf(struct(entry, "price", ["price", "timestamp"]).price, "price.price"));
+  return prices.every((price) => price === prices[0]);
 }
 
 /** @throws TxError #301 when the family has no plan with this number. */
