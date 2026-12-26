@@ -8,6 +8,28 @@ Three small contracts and a web page that talks to the network directly. No serv
 | `gold_desk` | Stand-in gold seller. Reads the gold price from Reflector, takes test dollars, creates test gold |
 | `faucet` | Gives a new account 1,000 test dollars, once |
 
+```mermaid
+flowchart LR
+  family([Family]) -->|signs| page[Web page]
+  shop([Shop]) -->|signs| page
+  page -->|calls and reads| rpc[Stellar RPC server]
+  rpc --> plan
+  subgraph network [Stellar test network]
+    plan[plan]
+    desk[gold_desk]
+    faucet[faucet]
+    usd[(Test dollar)]
+    gold[(Test gold)]
+    oracle[Reflector gold price]
+  end
+  plan --> desk
+  plan --> gold
+  desk --> oracle
+  desk --> usd
+  desk --> gold
+  faucet --> usd
+```
+
 The test dollar and the test gold are ordinary Stellar assets with no freeze and no seizure. One unit of gold is one gram. The desk is the only thing that can create gold and the faucet is the only thing that can create dollars. The accounts that issued them are locked.
 
 ## `plan`
@@ -73,3 +95,42 @@ Grams are `usd * 31.1034768 / price`, rounded down. The price is refused when it
 ## What each payment does
 
 `plan.pay` calls `gold_desk.buy`, which calls Reflector for the price, takes the dollars from the family and creates the grams in the plan contract. The plan contract then compares its own gold balance before and after. It credits that rise only when it equals what the desk reported. If any step fails, the dollars never leave the family.
+
+```mermaid
+sequenceDiagram
+  actor Family
+  participant Plan as plan
+  participant Desk as gold_desk
+  participant Oracle as Reflector
+  participant Dollar as Test dollar
+  participant Gold as Test gold
+  Family->>Plan: pay(family, plan, min_grams), signed once
+  Plan->>Plan: open, due, before the end
+  Plan->>Gold: how much do I hold?
+  Plan->>Desk: buy(family, dollars, min_grams, plan)
+  Desk->>Oracle: price of gold
+  Oracle-->>Desk: price and time
+  Desk->>Dollar: take the dollars from the family
+  Desk->>Gold: create the grams in the plan contract
+  Desk-->>Plan: grams sold
+  Plan->>Gold: how much do I hold now?
+  Plan->>Plan: credit the rise when it matches
+  Plan-->>Family: grams credited
+```
+
+## The end of a plan
+
+```mermaid
+flowchart TD
+  paid{Every month paid?}
+  paid -->|no| short[From the end the shop may take its bonus back]
+  short --> home1[Family leaves with every gram, or both collect]
+  paid -->|yes| come{Is the shop there?}
+  come -->|yes| counter[Both sign: gold and bonus to the shop, jewellery to the family]
+  come -->|no| knock[Family knocks]
+  knock --> reply{Answer within W?}
+  reply -->|yes| come
+  reply -->|no| claim[Gold and bonus go home with the family]
+```
+
+On any day while the plan is open, the family can also just leave with every gram it paid for.

@@ -14,6 +14,8 @@ Each payment buys grams of gold at that day's price. The gold sits in a contract
 
 A shop can also put bonus gold into a pool and promise part of it to each family. It cannot promise the same gold twice.
 
+At the end both confirm at the counter, and the gold goes to the shop in return for the jewellery. If nobody is at the shop, the family knocks. A shop that is open answers with one tap. A shop that stays silent for a quarter of a month loses the bonus, and the family goes home with its gold and the bonus.
+
 ## Try it
 
 You need [Node.js](https://nodejs.org) 22.18 or later. No wallet, no key, no account.
@@ -29,11 +31,12 @@ The same from the command line, on the live test network:
 
 | Command | What you see |
 |---|---|
-| `npm run proof` | All four checks below at once, in about a minute |
+| `npm run proof` | The five checks below at once, in about two minutes |
 | `npm run first-payment` | One payment, checked against the gold price the oracle published |
 | `npm run crowd` | Eight families join, pay and go home at the same time |
 | `npm run refusals` | Thefts and forbidden actions, each one refused, with links |
 | `npm run replay` | Six real collapses, one example saver each. Every gram paid for comes home. About two minutes |
+| `npm run collection-day` | Four endings: both turn up, the shop stays silent, the shop answers, a month was missed |
 | `npm run check:deployment` | Nobody can create the test gold or the test dollars, us included |
 
 Results of the last runs are in [`proof`](proof). Contract addresses are in [`deployments/testnet.json`](deployments/testnet.json).
@@ -42,9 +45,9 @@ Results of the last runs are in [`proof`](proof). Contract addresses are in [`de
 
 | | |
 |---|---|
-| Opening a plan, paying, leaving with all the gold | Works on the test network |
-| A shop's bonus pool | Written and tested, not used by the demo page yet |
-| Collecting jewellery at the counter, and the bonus when the shop is not there | Designed in [ARCHITECTURE.md](ARCHITECTURE.md), not built yet |
+| Opening a plan, paying, leaving with all the gold | Works on the test network, and on the demo page |
+| A shop's bonus pool | Works on the test network, no page yet |
+| Collecting at the counter, and the knock when the shop is not there | Works on the test network, no page yet |
 | The website | One plain demo page |
 
 ## Real or stand-in
