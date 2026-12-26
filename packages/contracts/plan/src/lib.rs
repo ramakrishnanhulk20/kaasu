@@ -8,7 +8,9 @@
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
-    token::TokenClient, unwrap::UnwrapOptimized, Address, Env, IntoVal, Val,
+    token::{StellarAssetClient, TokenClient},
+    unwrap::UnwrapOptimized,
+    Address, Env, IntoVal, Val,
 };
 
 /// The most months a plan can run.
@@ -126,6 +128,9 @@ pub enum Error {
     BelowMinimum = 310,
     /// An amount is not above zero.
     BadAmount = 311,
+    /// A figure that cannot happen: a sum past the largest number, or a
+    /// total below one of its parts.
+    BooksBroken = 312,
 }
 
 /// Where the plan contract keeps its records. `Config` lives in instance
@@ -184,6 +189,49 @@ pub struct Paid {
     pub paid: u32,
     /// Grams saved on the plan after this payment.
     pub saved: i128,
+}
+
+/// Published when a shop adds gold to its free pool, with the pool read back
+/// after the change.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Funded {
+    #[topic]
+    pub shop: Address,
+    /// Grams added this time.
+    pub grams: i128,
+    /// The shop's free pool after this call.
+    pub free: i128,
+}
+
+/// Published when a shop takes gold back from its free pool, with the pool
+/// read back after the change.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Withdrawn {
+    #[topic]
+    pub shop: Address,
+    /// Grams sent back to the shop this time.
+    pub grams: i128,
+    /// The shop's free pool after this call.
+    pub free: i128,
+}
+
+/// Published when a family closes a plan and takes its gold home.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Left {
+    #[topic]
+    pub family: Address,
+    /// The family's own number for the plan closed.
+    #[topic]
+    pub plan: u32,
+    /// The plan's shop, whose free pool took the bonus back.
+    pub shop: Address,
+    /// Grams sent to the family.
+    pub grams: i128,
+    /// Bonus grams returned to the shop's free pool.
+    pub bonus_returned: i128,
 }
 
 #[contract]
@@ -302,6 +350,17 @@ fn next_due(plan: &Plan) -> Option<u64> {
         .and_then(|span| plan.start.checked_add(span))
 }
 
+/// `total - part` for a figure in the books. Every such total is a sum of
+/// parts that are never below zero, so a part larger than its total means
+/// the books no longer match the plans, and the call stops instead of
+/// writing a negative figure.
+fn deduct(total: i128, part: i128) -> Result<i128, Error> {
+    total
+        .checked_sub(part)
+        .filter(|left| *left >= 0)
+        .ok_or(Error::BooksBroken)
+}
+
 #[contractimpl]
 impl PlanContract {
     /// Fixes the gold token and the gold desk for good. Runs once, at deploy.
@@ -312,6 +371,92 @@ impl PlanContract {
             .set(&DataKey::Config, &Config { gold, desk });
         store_counters(&env, &Counters { owed: 0, pooled: 0 });
         keep_instance(&env);
+    }
+
+    /// Moves `grams` of the shop's own gold into this contract and adds them
+    /// to the shop's free pool, where they can back bonuses on new plans.
+    /// Gold that reaches this contract any other way joins no pool.
+    ///
+    /// Signed by `shop`. That one signature covers the single gold transfer
+    /// of `grams` from `shop` to this contract.
+    ///
+    /// Refuses with `BadAmount` when `grams` is not above zero, and with the
+    /// gold token's own refusal when the shop holds fewer grams. A refused
+    /// call moves nothing.
+    ///
+    /// Emits `Funded { shop, grams, free }`. Returns the shop's free pool
+    /// after the call.
+    pub fn fund_pool(env: Env, shop: Address, grams: i128) -> Result<i128, Error> {
+        shop.require_auth();
+        if grams <= 0 {
+            return Err(Error::BadAmount);
+        }
+
+        // The gold token is the Stellar Asset Contract fixed at deploy, which
+        // moves exactly the amount asked or refuses. So the pool is credited
+        // with `grams` itself, where `pay` has to measure what an outside desk
+        // really delivered.
+        let gold = TokenClient::new(&env, &load_config(&env).gold);
+        gold.transfer(&shop, env.current_contract_address(), &grams);
+
+        let mut pool = load_shop(&env, &shop);
+        let mut counters = load_counters(&env);
+        pool.free = pool.free.checked_add(grams).ok_or(Error::BooksBroken)?;
+        counters.pooled = counters
+            .pooled
+            .checked_add(grams)
+            .ok_or(Error::BooksBroken)?;
+        store_shop(&env, &shop, &pool);
+        store_counters(&env, &counters);
+        keep_instance(&env);
+
+        Funded {
+            shop,
+            grams,
+            free: pool.free,
+        }
+        .publish(&env);
+        Ok(pool.free)
+    }
+
+    /// Sends `grams` from the shop's free pool back to the shop. Bonuses
+    /// reserved for open plans stay where they are, and no plan changes.
+    ///
+    /// Signed by `shop`. The transfer out is this contract's own.
+    ///
+    /// Refuses with `BadAmount` when `grams` is not above zero, and with
+    /// `PoolTooSmall` when it is more than the shop's free pool. A refused
+    /// call moves nothing.
+    ///
+    /// Emits `Withdrawn { shop, grams, free }`. Returns the shop's free pool
+    /// after the call.
+    pub fn withdraw_pool(env: Env, shop: Address, grams: i128) -> Result<i128, Error> {
+        shop.require_auth();
+        if grams <= 0 {
+            return Err(Error::BadAmount);
+        }
+        let mut pool = load_shop(&env, &shop);
+        if grams > pool.free {
+            return Err(Error::PoolTooSmall);
+        }
+
+        let mut counters = load_counters(&env);
+        pool.free = deduct(pool.free, grams)?;
+        counters.pooled = deduct(counters.pooled, grams)?;
+        store_shop(&env, &shop, &pool);
+        store_counters(&env, &counters);
+        keep_instance(&env);
+
+        let gold = TokenClient::new(&env, &load_config(&env).gold);
+        gold.transfer(&env.current_contract_address(), &shop, &grams);
+
+        Withdrawn {
+            shop,
+            grams,
+            free: pool.free,
+        }
+        .publish(&env);
+        Ok(pool.free)
     }
 
     /// Opens a plan between `family` and `shop` on `terms`, starting now.
@@ -351,15 +496,15 @@ impl PlanContract {
         pool.reserved = pool
             .reserved
             .checked_add(terms.bonus_grams)
-            .ok_or(Error::PoolTooSmall)?;
+            .ok_or(Error::BooksBroken)?;
 
         // Each count grows by one per join, so it reaches the top of its type
         // only after billions of paid joins. Refusing then still beats
         // wrapping to zero and overwriting a record.
-        pool.open_plans = pool.open_plans.checked_add(1).ok_or(Error::BadTerms)?;
+        pool.open_plans = pool.open_plans.checked_add(1).ok_or(Error::BooksBroken)?;
         let number = load_plan_count(&env, &family)
             .checked_add(1)
-            .ok_or(Error::BadTerms)?;
+            .ok_or(Error::BooksBroken)?;
 
         // The bonus only moves inside the shop's own pool, so the totals stay
         // as they are and the join never names them.
@@ -468,10 +613,10 @@ impl PlanContract {
         // An overflow could only mean they no longer match.
         let mut shop = load_shop(&env, &record.shop);
         let mut counters = load_counters(&env);
-        record.grams = record.grams.checked_add(rise).ok_or(Error::GoldMismatch)?;
-        shop.owed = shop.owed.checked_add(rise).ok_or(Error::GoldMismatch)?;
-        counters.owed = counters.owed.checked_add(rise).ok_or(Error::GoldMismatch)?;
-        record.paid = record.paid.checked_add(1).ok_or(Error::AllPaid)?;
+        record.grams = record.grams.checked_add(rise).ok_or(Error::BooksBroken)?;
+        shop.owed = shop.owed.checked_add(rise).ok_or(Error::BooksBroken)?;
+        counters.owed = counters.owed.checked_add(rise).ok_or(Error::BooksBroken)?;
+        record.paid = record.paid.checked_add(1).ok_or(Error::BooksBroken)?;
 
         store_plan(&env, &family, plan, &record);
         store_shop(&env, &record.shop, &shop);
@@ -488,6 +633,71 @@ impl PlanContract {
         }
         .publish(&env);
         Ok(rise)
+    }
+
+    /// Closes `family`'s plan with that family's own number `plan` and sends
+    /// every gram saved on it to the family. The bonus reserved for the plan
+    /// goes back to the shop's free pool, never to the family. Allowed at
+    /// any second while the plan is open, before or after its end, whether
+    /// or not every month was paid, whatever the shop has done.
+    ///
+    /// Signed by `family`. When the family is an account with no gold line,
+    /// the same signature opens one. The transfer out is this contract's
+    /// own. Reads no price and calls nothing but the gold token.
+    ///
+    /// Refuses, checking in this order: `NoSuchPlan` when `family` has no
+    /// plan with that number; a missing signature of `family`; `PlanClosed`.
+    ///
+    /// The closed plan stays as a record, holding no grams and no bonus.
+    /// When it held no grams, no gold moves and no gold line is opened.
+    ///
+    /// Emits `Left { family, plan, shop, grams, bonus_returned }`. Returns
+    /// the grams sent.
+    pub fn leave(env: Env, family: Address, plan: u32) -> Result<i128, Error> {
+        let mut record = load_plan(&env, &family, plan)?;
+        family.require_auth();
+        if !record.open {
+            return Err(Error::PlanClosed);
+        }
+
+        let grams = record.grams;
+        let bonus = record.bonus;
+        let mut shop = load_shop(&env, &record.shop);
+        let mut counters = load_counters(&env);
+        shop.owed = deduct(shop.owed, grams)?;
+        shop.reserved = deduct(shop.reserved, bonus)?;
+        shop.free = shop.free.checked_add(bonus).ok_or(Error::BooksBroken)?;
+        shop.open_plans = shop.open_plans.checked_sub(1).ok_or(Error::BooksBroken)?;
+        counters.owed = deduct(counters.owed, grams)?;
+        record.open = false;
+        record.grams = 0;
+        record.bonus = 0;
+        record.knocked_at = None;
+
+        // The plan is stored closed and empty before any gold moves, so no
+        // moment exists where gold has gone out while the books still show
+        // it owed. A refused transfer undoes the whole call, closing
+        // included, and the family keeps its open plan.
+        store_plan(&env, &family, plan, &record);
+        store_shop(&env, &record.shop, &shop);
+        store_counters(&env, &counters);
+        keep_instance(&env);
+
+        if grams > 0 {
+            let gold = StellarAssetClient::new(&env, &load_config(&env).gold);
+            gold.trust(&family);
+            gold.transfer(&env.current_contract_address(), &family, &grams);
+        }
+
+        Left {
+            family,
+            plan,
+            shop: record.shop,
+            grams,
+            bonus_returned: bonus,
+        }
+        .publish(&env);
+        Ok(grams)
     }
 
     /// Returns `family`'s plan with that family's own number `plan`. Nobody

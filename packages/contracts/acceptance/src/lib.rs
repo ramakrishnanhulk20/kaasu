@@ -4,9 +4,13 @@
 //! Contracts the way the deploy script will.
 //!
 //! The tests themselves live in `tests/`. Nothing here asserts a contract
-//! rule except `World::assert_books`, which several files share.
+//! rule except `World::assert_books` and `World::with_life_rule_checked`,
+//! which several files share.
 
-use std::{collections::BTreeMap, rc::Rc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+};
 
 use soroban_sdk::{
     testutils::{
@@ -119,6 +123,13 @@ pub mod reflector {
     enum FeedKey {
         Decimals,
         Gold,
+        Down,
+    }
+
+    fn fail_when_down(env: &Env) {
+        if env.storage().instance().has(&FeedKey::Down) {
+            panic!("the oracle is down");
+        }
     }
 
     #[contract]
@@ -154,9 +165,16 @@ pub mod reflector {
             env.storage().instance().set(&FeedKey::Decimals, &decimals);
         }
 
+        /// From now on every price call fails outright, as when the oracle's
+        /// code is broken or replaced by its admin.
+        pub fn break_down(env: Env) {
+            env.storage().instance().set(&FeedKey::Down, &true);
+        }
+
         /// Answers only for gold, as Reflector answers `None` for an asset it
         /// does not list. A desk that asks for anything else sees no price.
         pub fn lastprice(env: Env, asset: Asset) -> Option<PriceData> {
+            fail_when_down(&env);
             if asset != Asset::Other(symbol_short!("XAU")) {
                 return None;
             }
@@ -164,6 +182,7 @@ pub mod reflector {
         }
 
         pub fn decimals(env: Env) -> u32 {
+            fail_when_down(&env);
             env.storage()
                 .instance()
                 .get(&FeedKey::Decimals)
@@ -174,6 +193,7 @@ pub mod reflector {
 
 /// Gold desks that lie to the plan contract. Each takes the family's dollars
 /// like the real desk, then breaks one promise.
+/// `Honest` breaks none, until `shut_down` makes every call fail.
 pub mod fake_desk {
     use soroban_sdk::{
         contract, contractimpl, contracttype, symbol_short,
@@ -201,6 +221,9 @@ pub mod fake_desk {
         IgnoresMinimum,
         /// Creates nothing and reports nothing.
         SellsNothing,
+        /// Keeps every promise: creates and reports `REPORTED_GRAMS`. For a
+        /// desk that works until `shut_down`.
+        Honest,
     }
 
     #[contracttype]
@@ -227,7 +250,16 @@ pub mod fake_desk {
             );
         }
 
+        /// From now on every call fails, as when the desk's code is broken or
+        /// its record archived.
+        pub fn shut_down(env: Env) {
+            env.storage().instance().set(&symbol_short!("shut"), &true);
+        }
+
         pub fn buy(env: Env, payer: Address, usd: i128, min_grams: i128, to: Address) -> i128 {
+            if env.storage().instance().has(&symbol_short!("shut")) {
+                panic!("the desk is shut");
+            }
             payer.require_auth();
             let setup: Setup = env
                 .storage()
@@ -244,6 +276,7 @@ pub mod fake_desk {
                 Misbehaviour::ExtraTransfer => (REPORTED_GRAMS, REPORTED_GRAMS),
                 Misbehaviour::IgnoresMinimum => (min_grams - 1, min_grams - 1),
                 Misbehaviour::SellsNothing => (0, 0),
+                Misbehaviour::Honest => (REPORTED_GRAMS, REPORTED_GRAMS),
             };
             let gold = StellarAssetClient::new(&env, &setup.gold);
             if minted > 0 {
@@ -349,6 +382,26 @@ pub struct PlanState {
     pub plan_gold: i128,
 }
 
+/// Everything a refused call must leave exactly as it was: every record the
+/// plan contract holds, value and life together, and the gold and dollars of
+/// each address named.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Snapshot {
+    pub records: Records,
+    pub gold: std::vec::Vec<i128>,
+    pub usd: std::vec::Vec<i128>,
+}
+
+/// One contract call, as the network's own log records it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Call {
+    pub contract: Address,
+    pub function: std::string::String,
+    /// The arguments folded the way the log folds them: none is `Void`, one
+    /// is that argument, more are a list.
+    pub args: xdr::ScVal,
+}
+
 /// The real contracts, two real Stellar Asset Contracts and a fake oracle,
 /// on a ledger that starts at the live price's time.
 pub struct World {
@@ -359,6 +412,7 @@ pub struct World {
     pub usd: Address,
     pub gold: Address,
     usd_asset: xdr::Asset,
+    gold_asset: xdr::Asset,
     pub oracle: Address,
     pub faucet: Address,
     /// The desk the plan contract buys from: the real one, or a fake.
@@ -432,6 +486,7 @@ impl World {
             usd,
             gold,
             usd_asset: usd_sac.asset(),
+            gold_asset: gold_sac.asset(),
             oracle,
             faucet,
             desk,
@@ -672,6 +727,167 @@ impl World {
             totals.owed,
             totals.pooled
         );
+    }
+}
+
+impl World {
+    /// The fake desk's client. Only meaningful in a world built by
+    /// `with_fake_desk`.
+    pub fn fake_desk(&self) -> FakeDeskClient<'_> {
+        FakeDeskClient::new(&self.env, &self.desk)
+    }
+
+    /// Creates `grams` of gold for `to` under the desk's admin role, as a
+    /// sale would, without spending dollars. Every signature is allowed.
+    pub fn mint_gold(&self, to: &Address, grams: i128) {
+        StellarAssetClient::new(&self.env, &self.gold)
+            .mock_all_auths()
+            .mint(to, &grams);
+    }
+
+    /// A new shop whose free pool holds `grams`, paid from gold created for
+    /// it. Every signature is allowed.
+    pub fn shop_with_pool(&self, grams: i128) -> Address {
+        let shop = self.someone();
+        self.mint_gold(&shop, grams);
+        self.plan().mock_all_auths().fund_pool(&shop, &grams);
+        shop
+    }
+
+    /// The balance on an account's gold line, read from the ledger entry
+    /// itself, or `None` when the account has no such line.
+    pub fn gold_line(&self, account: &Address) -> Option<i64> {
+        let xdr::ScAddress::Account(account_id) = account.into() else {
+            panic!("only a G address has token lines")
+        };
+        let xdr::Asset::CreditAlphanum4(code) = self.gold_asset.clone() else {
+            unreachable!("the test host issues 4-letter assets")
+        };
+        let key = xdr::LedgerKey::Trustline(xdr::LedgerKeyTrustLine {
+            account_id,
+            asset: xdr::TrustLineAsset::CreditAlphanum4(code),
+        });
+        let found = self.env.host().get_ledger_entry(&Rc::new(key)).unwrap();
+        found.map(|(entry, _)| match &entry.data {
+            xdr::LedgerEntryData::Trustline(line) => line.balance,
+            other => panic!("expected a trustline, found {other:?}"),
+        })
+    }
+
+    /// The plan contract's records and the balances of `holders`. Only
+    /// contract addresses can be named: a G address without a gold line has
+    /// no gold balance to read.
+    pub fn snapshot(&self, holders: &[&Address]) -> Snapshot {
+        Snapshot {
+            records: self.records(&self.plan),
+            gold: holders.iter().map(|who| self.gold_of(who)).collect(),
+            usd: holders.iter().map(|who| self.usd_of(who)).collect(),
+        }
+    }
+
+    /// Runs `call` and returns its outcome with the keys of the plan
+    /// contract's records that are new, gone, or changed in value or life.
+    /// The instance is left out: every call reads it, and lifetimes.rs
+    /// checks it.
+    pub fn records_touched_by<R>(&self, call: impl FnOnce() -> R) -> (R, BTreeSet<xdr::ScVal>) {
+        let before = self.records(&self.plan);
+        let outcome = call();
+        let after = self.records(&self.plan);
+        let mut keys: BTreeSet<xdr::ScVal> = after
+            .iter()
+            .filter(|(key, record)| before.get(*key) != Some(*record))
+            .map(|(key, _)| key.clone())
+            .collect();
+        keys.extend(
+            before
+                .keys()
+                .filter(|key| !after.contains_key(*key))
+                .cloned(),
+        );
+        keys.remove(&xdr::ScVal::LedgerKeyContractInstance);
+        (outcome, keys)
+    }
+
+    /// Runs `call` and checks the once-a-day rule on every record `contract`
+    /// holds: a new record starts at the longest life; a record written
+    /// while due (more than 17,280 ledgers short of the longest life) ends at
+    /// the longest life; a record written while not due keeps the life it
+    /// had. The instance counts as written by every call.
+    pub fn with_life_rule_checked<R>(&self, contract: &Address, call: impl FnOnce() -> R) -> R {
+        let before = self.records(contract);
+        let outcome = call();
+        let after = self.records(contract);
+        let longest = self.max_life();
+        for (key, (value, until)) in &after {
+            let Some((old_value, old_until)) = before.get(key) else {
+                assert_eq!(self.life_left(*until), longest, "new record {key:?}");
+                continue;
+            };
+            let written = key == &xdr::ScVal::LedgerKeyContractInstance
+                || old_value != value
+                || old_until != until;
+            if !written {
+                continue;
+            }
+            if self.life_left(*old_until) < longest - RENEW_AFTER_LEDGERS {
+                assert_eq!(self.life_left(*until), longest, "{key:?} was due");
+            } else {
+                assert_eq!(until, old_until, "{key:?} was renewed before it was due");
+            }
+        }
+        outcome
+    }
+
+    /// Every contract call the last top-level call made, that call first,
+    /// in the order they started, failed calls included. Read from the
+    /// network's diagnostic log, which the test host clears at the start of
+    /// each top-level call, so read it before making another.
+    pub fn calls(&self) -> std::vec::Vec<Call> {
+        let log = self.env.host().get_diagnostic_events().unwrap();
+        let mut found = std::vec::Vec::new();
+        for event in log.0 {
+            let xdr::ContractEventBody::V0(body) = event.event.body;
+            let [xdr::ScVal::Symbol(topic), xdr::ScVal::Bytes(id), xdr::ScVal::Symbol(function)] =
+                body.topics.as_slice()
+            else {
+                continue;
+            };
+            if topic.as_slice() != b"fn_call" {
+                continue;
+            }
+            let id: [u8; 32] = id.as_slice().try_into().unwrap();
+            let contract = xdr::ScAddress::Contract(xdr::ContractId(xdr::Hash(id)));
+            found.push(Call {
+                contract: Address::try_from_val(&self.env, &contract).unwrap(),
+                function: std::string::String::from_utf8_lossy(function.as_slice()).into_owned(),
+                args: body.data,
+            });
+        }
+        found
+    }
+
+    /// The call `calls` reports for `function` on `contract` with `args`.
+    pub fn call<A: IntoVal<Env, Vec<Val>>>(
+        &self,
+        contract: &Address,
+        function: &str,
+        args: A,
+    ) -> Call {
+        let args: Vec<Val> = args.into_val(&self.env);
+        let mut values: std::vec::Vec<xdr::ScVal> = args
+            .iter()
+            .map(|arg| xdr::ScVal::try_from_val(&self.env, &arg).unwrap())
+            .collect();
+        let args = match values.len() {
+            0 => xdr::ScVal::Void,
+            1 => values.remove(0),
+            _ => xdr::ScVal::Vec(Some(xdr::ScVec(values.try_into().unwrap()))),
+        };
+        Call {
+            contract: contract.clone(),
+            function: function.into(),
+            args,
+        }
     }
 }
 
