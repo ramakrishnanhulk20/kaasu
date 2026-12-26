@@ -147,6 +147,63 @@ export async function leave(
   return { sent, grams: bigintOf(sent.value, "leave result") };
 }
 
+/** Buys gold from the desk into the buyer's own account, which must be able to hold it. */
+export async function buyGold(net: Network, contracts: Contracts, buyer: Keypair, usd: bigint, minGrams: bigint): Promise<{ sent: Sent; grams: bigint }> {
+  const who = addressArg(buyer.publicKey());
+  const sent = await send(net, call(contracts.goldDesk, "buy", [who, i128Arg(usd), i128Arg(minGrams), who]), buyer);
+  return { sent, grams: bigintOf(sent.value, "buy result") };
+}
+
+/** Moves a shop's own gold into its bonus pool. Returns the pool's free grams. */
+export function fundPool(net: Network, contracts: Contracts, shop: Keypair, grams: bigint): Promise<{ sent: Sent; free: bigint }> {
+  return movePool(net, contracts, "fund_pool", shop, grams);
+}
+
+/** Takes back pool gold that no plan has been promised. Returns the pool's free grams. */
+export function withdrawPool(net: Network, contracts: Contracts, shop: Keypair, grams: bigint): Promise<{ sent: Sent; free: bigint }> {
+  return movePool(net, contracts, "withdraw_pool", shop, grams);
+}
+
+async function movePool(net: Network, contracts: Contracts, method: string, shop: Keypair, grams: bigint): Promise<{ sent: Sent; free: bigint }> {
+  const sent = await send(net, call(contracts.plan, method, [addressArg(shop.publicKey()), i128Arg(grams)]), shop);
+  return { sent, free: bigintOf(sent.value, `${method} result`) };
+}
+
+/**
+ * The counter: family and shop both sign the same weight, the gold goes to
+ * the shop and the plan closes. `grams` is everything saved, plus the bonus
+ * when every month was paid. The family sends it, so no shop can sit on a
+ * signed collection.
+ */
+export async function collect(net: Network, contracts: Contracts, family: Keypair, shop: Keypair, plan: number, grams: bigint): Promise<{ sent: Sent; grams: bigint }> {
+  const op = call(contracts.plan, "collect", [addressArg(family.publicKey()), u32Arg(plan), i128Arg(grams)]);
+  const sent = await send(net, op, family, [shop]);
+  return { sent, grams: bigintOf(sent.value, "collect result") };
+}
+
+/** The family says it came to collect. Returns the first second at which the shop is too late to answer. */
+export async function knock(net: Network, contracts: Contracts, family: Keypair, plan: number): Promise<{ sent: Sent; answerBy: bigint }> {
+  const sent = await send(net, call(contracts.plan, "knock", [addressArg(family.publicKey()), u32Arg(plan)]), family);
+  return { sent, answerBy: bigintOf(sent.value, "knock result") };
+}
+
+/** The shop says it is there. */
+export function answer(net: Network, contracts: Contracts, shop: Keypair, family: string, plan: number): Promise<Sent> {
+  return send(net, call(contracts.plan, "answer", [addressArg(family), u32Arg(plan)]), shop);
+}
+
+/** After a knock nobody answered in time: every gram saved and the shop's bonus go to the family. */
+export async function claimMissed(net: Network, contracts: Contracts, family: Keypair, plan: number): Promise<{ sent: Sent; grams: bigint }> {
+  const sent = await send(net, call(contracts.plan, "claim_missed", [addressArg(family.publicKey()), u32Arg(plan)]), family);
+  return { sent, grams: bigintOf(sent.value, "claim_missed result") };
+}
+
+/** Puts a bonus that was not earned, or not collected in time, back in the shop's pool. */
+export async function releaseBonus(net: Network, contracts: Contracts, shop: Keypair, family: string, plan: number): Promise<{ sent: Sent; bonus: bigint }> {
+  const sent = await send(net, call(contracts.plan, "release_bonus", [addressArg(family), u32Arg(plan)]), shop);
+  return { sent, bonus: bigintOf(sent.value, "release_bonus result") };
+}
+
 /** Lets an account hold gold. Does nothing when it already can. */
 export function openGoldLine(net: Network, contracts: Contracts, holder: Keypair): Promise<Sent> {
   return send(net, call(contracts.gold, "trust", [addressArg(holder.publicKey())]), holder);

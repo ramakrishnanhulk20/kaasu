@@ -1,19 +1,23 @@
-//! The books over random sequences of 30 to 35 calls by 3 families and 2
-//! shops: funding, withdrawing, joining with and without a bonus, paying,
-//! leaving, time moving on, the gold price moving, and gold sent straight to
-//! the contract. Each sequence opens with both shops funding and every
-//! family joining, with random figures, so that most later calls land on a
-//! pool or a plan. A plain model kept beside the contract predicts every
-//! outcome and every figure. After every call, accepted or refused, each
-//! total must equal the sum of its parts, the contract's real gold must equal
-//! what it owes plus what it pools plus what was sent straight in, every
-//! family's and every shop's gold must be accounted for, and no figure may
-//! fall below zero. A refused call must change no record.
+//! The books over random sequences of calls by 3 families and 2 shops:
+//! funding, withdrawing, joining with and without a bonus, paying, leaving,
+//! time moving on, the gold price moving, and gold sent straight to the
+//! contract. A second test adds collection day: collecting, knocking,
+//! answering, claiming a missed answer and releasing a bonus, with months
+//! short enough that families reach the end of their plans and the close of
+//! collection within a sequence. Each sequence opens with both shops funding
+//! and every family joining, with random figures, so that most later calls
+//! land on a pool or a plan. A plain model kept beside the contract predicts
+//! every outcome and every figure. After every call, accepted or refused,
+//! each total must equal the sum of its parts, the contract's real gold must
+//! equal what it owes plus what it pools plus what was sent straight in,
+//! every family's and every shop's gold must be accounted for, and no figure
+//! may fall below zero. A refused call must change no record.
 //!
-//! Not covered here: who signs (every call here is fully signed; pool.rs and
-//! leave.rs cover signatures), record lives, desks or oracles that
-//! misbehave, G accounts, and the M4 calls. Proptest picks fresh sequences on
-//! every run; a failure prints the shortest sequence that still fails.
+//! Not covered here: who signs (every call here is fully signed; pool.rs,
+//! leave.rs, collect.rs and knock.rs cover signatures), record lives, desks
+//! or oracles that misbehave, G accounts, and month lengths other than one
+//! minute. Proptest picks fresh sequences on every run; a failure prints the
+//! shortest sequence that still fails.
 
 use std::{cell::RefCell, collections::BTreeMap};
 
@@ -49,6 +53,10 @@ const TOKEN_BALANCE_TOO_LOW: u32 = 10;
 
 const CASES: u32 = 32;
 
+/// A quarter of a one-minute month is 15 seconds, so the shop has the
+/// 30-second floor to answer a knock.
+const ANSWER_SECS: u64 = 30;
+
 #[derive(Clone, Debug)]
 enum Step {
     Fund {
@@ -82,6 +90,27 @@ enum Step {
     SendStraightIn {
         grams: i128,
     },
+    Collect {
+        family: usize,
+        plan: Pick,
+        grams: Figure,
+    },
+    Knock {
+        family: usize,
+        plan: Pick,
+    },
+    Answer {
+        family: usize,
+        plan: Pick,
+    },
+    Claim {
+        family: usize,
+        plan: Pick,
+    },
+    Release {
+        family: usize,
+        plan: Pick,
+    },
 }
 
 /// Which of a family's plans a call names.
@@ -93,6 +122,14 @@ enum Pick {
     Back(u32),
     /// This number, which the family may not have.
     Number(u32),
+    /// A plan with an open knock, counted by the model: this family's, or
+    /// failing that the next family's that has one. Without any, the
+    /// family's latest plan. Knocks are few and answers must come within
+    /// 30 seconds, so plans named at random would rarely meet one in time.
+    Knocked,
+    /// In the same way, an open plan paid in full with a bonus and no open
+    /// knock: one a family could knock on, or a shop could release.
+    Waiting,
 }
 
 impl Pick {
@@ -100,7 +137,29 @@ impl Pick {
     fn number(self) -> u32 {
         match self {
             Pick::Number(number) => number,
-            Pick::Back(_) => unreachable!("every pick is resolved before use"),
+            Pick::Back(_) | Pick::Knocked | Pick::Waiting => {
+                unreachable!("every pick is resolved before use")
+            }
+        }
+    }
+}
+
+/// The grams a collection names.
+#[derive(Clone, Copy, Debug)]
+enum Figure {
+    /// The payout the model expects for the plan named, give or take this
+    /// much.
+    Payout(i128),
+    /// This figure.
+    Grams(i128),
+}
+
+impl Figure {
+    /// The figure named, once `Model::resolve` has worked it out.
+    fn grams(self) -> i128 {
+        match self {
+            Figure::Grams(grams) => grams,
+            Figure::Payout(_) => unreachable!("every figure is resolved before use"),
         }
     }
 }
@@ -111,6 +170,16 @@ fn pick() -> impl Strategy<Value = Pick> {
         2 => (1..=2_u32).prop_map(Pick::Back),
         1 => prop_oneof![Just(0_u32), 1..=6_u32].prop_map(Pick::Number),
     ]
+}
+
+/// Mostly a plan with an open knock, sometimes any pick.
+fn knocked_or_any() -> impl Strategy<Value = Pick> {
+    prop_oneof![3 => Just(Pick::Knocked), 1 => pick()]
+}
+
+/// Mostly a plan waiting for collection day, sometimes any pick.
+fn waiting_or_any() -> impl Strategy<Value = Pick> {
+    prop_oneof![2 => Just(Pick::Waiting), 1 => pick()]
 }
 
 /// Up to `most` grams, with the amounts that must be refused mixed in.
@@ -189,6 +258,117 @@ fn step() -> impl Strategy<Value = Step> {
     ]
 }
 
+/// A join for collection day: mostly one-month plans with a bonus, so that
+/// families reach the end of their plans within a sequence.
+fn collection_join(family: impl Strategy<Value = usize>) -> impl Strategy<Value = Step> {
+    (
+        family,
+        0..SHOPS,
+        prop_oneof![3 => Just(1_u32), 1 => 2..=3_u32],
+        prop_oneof![1 => Just(0), 3 => 1..=2 * ONE_GRAM],
+    )
+        .prop_map(|(family, shop, months, bonus)| Step::Join {
+            family,
+            shop,
+            months,
+            bonus,
+        })
+}
+
+/// Both shops fund at least 4 grams, every family joins for collection
+/// day, then every family pays once, so one-month plans are paid in full
+/// from the start.
+fn collection_opening() -> impl Strategy<Value = std::vec::Vec<Step>> {
+    (
+        [4 * ONE_GRAM..=8 * ONE_GRAM, 4 * ONE_GRAM..=8 * ONE_GRAM],
+        [
+            collection_join(Just(0)),
+            collection_join(Just(1)),
+            collection_join(Just(2)),
+        ],
+    )
+        .prop_map(|([first, second], joins)| {
+            let mut steps = vec![
+                Step::Fund {
+                    shop: 0,
+                    grams: first,
+                },
+                Step::Fund {
+                    shop: 1,
+                    grams: second,
+                },
+            ];
+            steps.extend(joins);
+            steps.extend((0..FAMILIES).map(|family| Step::Pay {
+                family,
+                plan: Pick::Back(0),
+            }));
+            steps
+        })
+}
+
+/// The collection opening, then 40 to 46 random calls of every kind.
+fn collection_sequence() -> impl Strategy<Value = std::vec::Vec<Step>> {
+    (
+        collection_opening(),
+        prop::collection::vec(collection_step(), 40..=46),
+    )
+        .prop_map(|(mut steps, rest)| {
+            steps.extend(rest);
+            steps
+        })
+}
+
+/// One of the five collection-day calls on a family's plan.
+fn collection_call() -> impl Strategy<Value = Step> {
+    let on_plan = || (0..FAMILIES, pick());
+    prop_oneof![
+        2 => (
+            on_plan(),
+            prop_oneof![6 => Just(0_i128), 1 => Just(1), 1 => Just(-1)]
+        )
+            .prop_map(|((family, plan), off)| Step::Collect {
+                family,
+                plan,
+                grams: Figure::Payout(off),
+            }),
+        5 => (0..FAMILIES, waiting_or_any())
+            .prop_map(|(family, plan)| Step::Knock { family, plan }),
+        3 => (0..FAMILIES, prop_oneof![Just(Pick::Knocked), pick()])
+            .prop_map(|(family, plan)| Step::Answer { family, plan }),
+        5 => (0..FAMILIES, knocked_or_any())
+            .prop_map(|(family, plan)| Step::Claim { family, plan }),
+        3 => (0..FAMILIES, waiting_or_any())
+            .prop_map(|(family, plan)| Step::Release { family, plan }),
+    ]
+}
+
+fn collection_step() -> impl Strategy<Value = Step> {
+    let family = 0..FAMILIES;
+    let shop = 0..SHOPS;
+    prop_oneof![
+        2 => (shop.clone(), amount(12 * ONE_GRAM))
+            .prop_map(|(shop, grams)| Step::Fund { shop, grams }),
+        1 => (shop, amount(4 * ONE_GRAM))
+            .prop_map(|(shop, grams)| Step::Withdraw { shop, grams }),
+        2 => collection_join(family.clone()),
+        5 => (family.clone(), pick()).prop_map(|(family, plan)| Step::Pay { family, plan }),
+        1 => (family, pick()).prop_map(|(family, plan)| Step::Leave { family, plan }),
+        20 => collection_call(),
+        6 => prop_oneof![
+            3 => 1..=29_u64,
+            1 => Just(ANSWER_SECS),
+            1 => 31..=59_u64,
+            1 => Just(PERIOD_SECS),
+            2 => 61..=150_u64
+        ]
+        .prop_map(|secs| Step::Wait { secs }),
+        1 => (2_000 * 100_000_000_000_000_i128..=6_000 * 100_000_000_000_000_i128)
+            .prop_map(|price| Step::Price { price }),
+        1 => (1..=3 * ONE_GRAM).prop_map(|grams| Step::SendStraightIn { grams }),
+    ]
+}
+
 fn plan_terms(months: u32, bonus: i128) -> Terms {
     terms(MONTHLY_USD, months, PERIOD_SECS, bonus)
 }
@@ -201,7 +381,35 @@ struct ModelPlan {
     paid: u32,
     grams: i128,
     bonus: i128,
+    knocked_at: Option<u64>,
+    answered_at: Option<u64>,
     open: bool,
+}
+
+impl ModelPlan {
+    /// `start + months * period`.
+    fn end(&self) -> u64 {
+        self.start + u64::from(self.terms.months) * PERIOD_SECS
+    }
+
+    fn all_paid(&self) -> bool {
+        self.paid == self.terms.months
+    }
+
+    fn knocked(&self) -> bool {
+        self.open && self.knocked_at.is_some()
+    }
+
+    fn waiting(&self) -> bool {
+        self.open && self.all_paid() && self.bonus > 0 && self.knocked_at.is_none()
+    }
+
+    fn close(&mut self) {
+        self.grams = 0;
+        self.bonus = 0;
+        self.knocked_at = None;
+        self.open = false;
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -209,6 +417,10 @@ struct ModelShop {
     hands: i128,
     free: i128,
     reserved: i128,
+    /// Families' grams this shop has collected.
+    received: i128,
+    /// Bonus grams families have claimed from this shop.
+    bonus_lost: i128,
 }
 
 /// What the contract and the tokens should hold, worked out with nothing
@@ -221,6 +433,10 @@ struct Model {
     at_home: [i128; FAMILIES],
     bought: [i128; FAMILIES],
     dollars: [i128; FAMILIES],
+    /// Grams each family has handed to a shop by collecting.
+    given: [i128; FAMILIES],
+    /// Bonus grams each family has claimed.
+    won: [i128; FAMILIES],
     shops: [ModelShop; SHOPS],
     sent_straight_in: i128,
 }
@@ -238,10 +454,14 @@ impl Model {
             at_home: [0; FAMILIES],
             bought: [0; FAMILIES],
             dollars: [1_000 * ONE_DOLLAR; FAMILIES],
+            given: [0; FAMILIES],
+            won: [0; FAMILIES],
             shops: std::array::from_fn(|_| ModelShop {
                 hands: SHOP_GOLD,
                 free: 0,
                 reserved: 0,
+                received: 0,
+                bonus_lost: 0,
             }),
             sent_straight_in: 0,
         }
@@ -256,6 +476,46 @@ impl Model {
             number => number,
         };
         match *step {
+            Step::Knock {
+                family,
+                plan: Pick::Waiting,
+            } => {
+                let (family, number) = self.first(family, ModelPlan::waiting);
+                Step::Knock {
+                    family,
+                    plan: Pick::Number(number),
+                }
+            }
+            Step::Release {
+                family,
+                plan: Pick::Waiting,
+            } => {
+                let (family, number) = self.first(family, ModelPlan::waiting);
+                Step::Release {
+                    family,
+                    plan: Pick::Number(number),
+                }
+            }
+            Step::Answer {
+                family,
+                plan: Pick::Knocked,
+            } => {
+                let (family, number) = self.first(family, ModelPlan::knocked);
+                Step::Answer {
+                    family,
+                    plan: Pick::Number(number),
+                }
+            }
+            Step::Claim {
+                family,
+                plan: Pick::Knocked,
+            } => {
+                let (family, number) = self.first(family, ModelPlan::knocked);
+                Step::Claim {
+                    family,
+                    plan: Pick::Number(number),
+                }
+            }
             Step::Pay { family, plan } => Step::Pay {
                 family,
                 plan: named(family, plan),
@@ -264,8 +524,66 @@ impl Model {
                 family,
                 plan: named(family, plan),
             },
+            Step::Collect {
+                family,
+                plan,
+                grams,
+            } => {
+                let plan = named(family, plan);
+                let grams = match grams {
+                    Figure::Payout(off) => Figure::Grams(self.payout(family, plan.number()) + off),
+                    exact => exact,
+                };
+                Step::Collect {
+                    family,
+                    plan,
+                    grams,
+                }
+            }
+            Step::Knock { family, plan } => Step::Knock {
+                family,
+                plan: named(family, plan),
+            },
+            Step::Answer { family, plan } => Step::Answer {
+                family,
+                plan: named(family, plan),
+            },
+            Step::Claim { family, plan } => Step::Claim {
+                family,
+                plan: named(family, plan),
+            },
+            Step::Release { family, plan } => Step::Release {
+                family,
+                plan: named(family, plan),
+            },
             ref other => other.clone(),
         }
+    }
+
+    /// The first plan that passes `test`, this family's first, as the
+    /// family and the plan's number. Without any, this family and its
+    /// latest plan.
+    fn first(&self, family: usize, test: fn(&ModelPlan) -> bool) -> (usize, u32) {
+        (0..FAMILIES)
+            .map(|offset| (family + offset) % FAMILIES)
+            .find_map(|f| {
+                self.plans[f]
+                    .iter()
+                    .position(test)
+                    .map(|index| (f, index as u32 + 1))
+            })
+            .unwrap_or((family, self.plans[family].len() as u32))
+    }
+
+    /// The family's plan `number`'s grams, plus its bonus when every month
+    /// was paid. 0 for a plan the family does not have.
+    fn payout(&self, family: usize, number: u32) -> i128 {
+        number
+            .checked_sub(1)
+            .and_then(|index| self.plans[family].get(index as usize))
+            .map_or(0, |record| {
+                record.grams + if record.all_paid() { record.bonus } else { 0 }
+            })
     }
 
     /// The outcome the plan contract must give, with the model moved on
@@ -315,6 +633,8 @@ impl Model {
                         paid: 0,
                         grams: 0,
                         bonus,
+                        knocked_at: None,
+                        answered_at: None,
                         open: true,
                     });
                     Ok(self.plans[family].len() as i128)
@@ -364,10 +684,142 @@ impl Model {
                     pool.free += record.bonus;
                     pool.reserved -= record.bonus;
                     self.at_home[family] += grams;
-                    record.grams = 0;
-                    record.bonus = 0;
-                    record.open = false;
+                    record.close();
                     Ok(grams)
+                }
+            }
+            Step::Collect {
+                family,
+                plan,
+                grams,
+            } => {
+                let Some(record) = plan
+                    .number()
+                    .checked_sub(1)
+                    .and_then(|index| self.plans[family].get_mut(index as usize))
+                else {
+                    return Some(refused(Error::NoSuchPlan));
+                };
+                let bonus_paid = if record.all_paid() { record.bonus } else { 0 };
+                let payout = record.grams + bonus_paid;
+                if !record.open {
+                    refused(Error::PlanClosed)
+                } else if payout <= 0 {
+                    refused(Error::NothingSaved)
+                } else if grams.grams() != payout {
+                    refused(Error::WrongAmount)
+                } else {
+                    let shop = &mut self.shops[record.shop];
+                    shop.reserved -= record.bonus;
+                    shop.free += record.bonus - bonus_paid;
+                    shop.hands += payout;
+                    shop.received += record.grams;
+                    self.given[family] += record.grams;
+                    record.close();
+                    Ok(payout)
+                }
+            }
+            Step::Knock { family, plan } => {
+                let now = self.now;
+                let Some(record) = plan
+                    .number()
+                    .checked_sub(1)
+                    .and_then(|index| self.plans[family].get_mut(index as usize))
+                else {
+                    return Some(refused(Error::NoSuchPlan));
+                };
+                if !record.open {
+                    refused(Error::PlanClosed)
+                } else if !record.all_paid() {
+                    refused(Error::NotAllPaid)
+                } else if record.bonus == 0 {
+                    refused(Error::NoBonus)
+                } else if record.knocked_at.is_some() {
+                    refused(Error::AlreadyKnocked)
+                } else if now < record.end() {
+                    refused(Error::TooEarly)
+                } else if now >= record.end() + 4 * ANSWER_SECS {
+                    refused(Error::TooLate)
+                } else {
+                    record.knocked_at = Some(now);
+                    Ok(i128::from(now + ANSWER_SECS))
+                }
+            }
+            Step::Answer { family, plan } => {
+                let now = self.now;
+                let Some(record) = plan
+                    .number()
+                    .checked_sub(1)
+                    .and_then(|index| self.plans[family].get_mut(index as usize))
+                else {
+                    return Some(refused(Error::NoSuchPlan));
+                };
+                match record.knocked_at {
+                    _ if !record.open => refused(Error::PlanClosed),
+                    None => refused(Error::NoKnock),
+                    Some(at) if now >= at + ANSWER_SECS => refused(Error::TooLate),
+                    Some(_) => {
+                        record.knocked_at = None;
+                        record.answered_at = Some(now);
+                        Ok(0)
+                    }
+                }
+            }
+            Step::Claim { family, plan } => {
+                let now = self.now;
+                let Some(record) = plan
+                    .number()
+                    .checked_sub(1)
+                    .and_then(|index| self.plans[family].get_mut(index as usize))
+                else {
+                    return Some(refused(Error::NoSuchPlan));
+                };
+                match record.knocked_at {
+                    _ if !record.open => refused(Error::PlanClosed),
+                    None => refused(Error::NoKnock),
+                    Some(at) if now < at + ANSWER_SECS => refused(Error::TooEarly),
+                    Some(_) => {
+                        let sum = record.grams + record.bonus;
+                        let shop = &mut self.shops[record.shop];
+                        shop.reserved -= record.bonus;
+                        shop.bonus_lost += record.bonus;
+                        self.at_home[family] += sum;
+                        self.won[family] += record.bonus;
+                        record.close();
+                        Ok(sum)
+                    }
+                }
+            }
+            Step::Release { family, plan } => {
+                let now = self.now;
+                let Some(record) = plan
+                    .number()
+                    .checked_sub(1)
+                    .and_then(|index| self.plans[family].get_mut(index as usize))
+                else {
+                    return Some(refused(Error::NoSuchPlan));
+                };
+                let too_early = if record.all_paid() {
+                    now < record.end() + 4 * ANSWER_SECS
+                        || record.answered_at.is_some_and(|at| now < at + ANSWER_SECS)
+                } else {
+                    now < record.end()
+                };
+                if !record.open {
+                    refused(Error::PlanClosed)
+                } else if record.bonus == 0 {
+                    refused(Error::NoBonus)
+                } else if record.all_paid() && record.knocked_at.is_some() {
+                    refused(Error::KnockOpen)
+                } else if too_early {
+                    refused(Error::TooEarly)
+                } else {
+                    let bonus = record.bonus;
+                    let shop = &mut self.shops[record.shop];
+                    shop.free += bonus;
+                    shop.reserved -= bonus;
+                    record.bonus = 0;
+                    Ok(bonus)
                 }
             }
             Step::Wait { secs } => {
@@ -473,6 +925,34 @@ impl Run {
                 "leave",
                 (self.families[family].clone(), plan.number()).into_val(env),
             ),
+            Step::Collect {
+                family,
+                plan,
+                grams,
+            } => self.invoke::<i128>(
+                "collect",
+                (self.families[family].clone(), plan.number(), grams.grams()).into_val(env),
+            ),
+            Step::Knock { family, plan } => self
+                .invoke::<u64>(
+                    "knock",
+                    (self.families[family].clone(), plan.number()).into_val(env),
+                )
+                .map(i128::from),
+            Step::Answer { family, plan } => self
+                .invoke::<()>(
+                    "answer",
+                    (self.families[family].clone(), plan.number()).into_val(env),
+                )
+                .map(|()| 0),
+            Step::Claim { family, plan } => self.invoke::<i128>(
+                "claim_missed",
+                (self.families[family].clone(), plan.number()).into_val(env),
+            ),
+            Step::Release { family, plan } => self.invoke::<i128>(
+                "release_bonus",
+                (self.families[family].clone(), plan.number()).into_val(env),
+            ),
             Step::Wait { secs } => {
                 world.move_to(world.now() + secs);
                 return None;
@@ -528,13 +1008,15 @@ impl Run {
                 prop_assert_eq!(plan.paid, expected.paid);
                 prop_assert_eq!(plan.grams, expected.grams);
                 prop_assert_eq!(plan.bonus, expected.bonus);
+                prop_assert_eq!(plan.knocked_at, expected.knocked_at);
+                prop_assert_eq!(plan.answered_at, expected.answered_at);
                 prop_assert_eq!(plan.open, expected.open);
             }
             let at_home = world.gold_of(family);
             prop_assert_eq!(at_home, model.at_home[f]);
             prop_assert_eq!(
                 at_home + on_plans,
-                model.bought[f],
+                model.bought[f] - model.given[f] + model.won[f],
                 "family {} has lost or gained gold",
                 f
             );
@@ -558,7 +1040,7 @@ impl Run {
             prop_assert_eq!(hands, model.shops[s].hands);
             prop_assert_eq!(
                 hands + shop.free + shop.reserved,
-                SHOP_GOLD,
+                SHOP_GOLD + model.shops[s].received - model.shops[s].bonus_lost,
                 "shop {} has lost or gained gold",
                 s
             );
@@ -604,6 +1086,11 @@ fn kind(step: &Step) -> &'static str {
         Step::Join { .. } => "join with a bonus",
         Step::Pay { .. } => "pay",
         Step::Leave { .. } => "leave",
+        Step::Collect { .. } => "collect",
+        Step::Knock { .. } => "knock",
+        Step::Answer { .. } => "answer",
+        Step::Claim { .. } => "claim_missed",
+        Step::Release { .. } => "release_bonus",
         Step::Wait { .. } | Step::Price { .. } | Step::SendStraightIn { .. } => "outside the plan",
     }
 }
@@ -673,6 +1160,58 @@ fn the_books_balance_after_every_call_in_random_sequences() {
         ("leave", "accepted"),
         ("leave", "NoSuchPlan"),
         ("leave", "PlanClosed"),
+    ];
+    for (name, ending) in reached {
+        assert!(
+            seen.contains_key(&(name, ending.into())),
+            "no {name} ended {ending} in {seen:?}"
+        );
+    }
+}
+
+// C2, C3, C4, C6, C9, C14
+#[test]
+fn the_books_balance_after_every_call_in_random_sequences_with_collection_day() {
+    let seen = Seen::default();
+    let mut runner = TestRunner::new(Config {
+        cases: CASES,
+        failure_persistence: None,
+        ..Config::default()
+    });
+    runner
+        .run(&collection_sequence(), |steps| run_steps(&steps, &seen))
+        .unwrap();
+
+    // Only endings common enough to appear in every run are required: each
+    // came up at least 5 times in every one of eight runs measured while
+    // this was written. The rarer refusals (a wrong figure, a late answer,
+    // a knock already open, a release during a knock) have their own tests
+    // in collect.rs and knock.rs.
+    let seen = seen.into_inner();
+    let reached = [
+        ("pay", "accepted"),
+        ("pay", "PlanClosed"),
+        ("leave", "accepted"),
+        ("collect", "accepted"),
+        ("collect", "NothingSaved"),
+        ("collect", "PlanClosed"),
+        ("knock", "accepted"),
+        ("knock", "NotAllPaid"),
+        ("knock", "NoBonus"),
+        ("knock", "TooEarly"),
+        ("knock", "TooLate"),
+        ("knock", "PlanClosed"),
+        ("answer", "accepted"),
+        ("answer", "NoKnock"),
+        ("answer", "PlanClosed"),
+        ("claim_missed", "accepted"),
+        ("claim_missed", "NoKnock"),
+        ("claim_missed", "TooEarly"),
+        ("claim_missed", "PlanClosed"),
+        ("release_bonus", "accepted"),
+        ("release_bonus", "NoBonus"),
+        ("release_bonus", "TooEarly"),
+        ("release_bonus", "PlanClosed"),
     ];
     for (name, ending) in reached {
         assert!(
