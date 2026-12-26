@@ -1,0 +1,217 @@
+{
+  "network": "testnet",
+  "deploymentLedger": 6451890,
+  "ranAt": "2026-12-26T11:05:55.961Z",
+  "families": 8,
+  "paymentsEach": 3,
+  "transactionsWanted": 40,
+  "transactionsPassed": 40,
+  "totals": {
+    "held": "22.648184",
+    "owed": "22.648184",
+    "pooled": "0"
+  },
+  "steps": [
+    {
+      "family": 2,
+      "step": "claim",
+      "hash": "e34275d55ffa61e08b5abef57f36085672ffcf737e50a15181d42f0efd05efdd"
+    },
+    {
+      "family": 0,
+      "step": "claim",
+      "hash": "a2db504a324328914d3d2d2ab42b4f08d4a1d20e25879685f700cde723d370b4"
+    },
+    {
+      "family": 4,
+      "step": "claim",
+      "hash": "57aa8ddaaeb4985b89c0807a7193b9a0c552c1855028bd2d2ae9ecc131686a97"
+    },
+    {
+      "family": 3,
+      "step": "join",
+      "hash": "cd5513060cadeb7c6a5645353d534c2de7b11e2affd070318532ca2c9dac0954"
+    },
+    {
+      "family": 2,
+      "step": "join",
+      "hash": "38ed130e435c74b0544ca8fd7b21fabc97462239b62de8f765b5db99ae095519"
+    },
+    {
+      "family": 7,
+      "step": "claim",
+      "hash": "f6e3bf8f1183c27f45cd12cf49aa6fe2ed7357dd6ed1a8c2a8589fb295322a9c"
+    },
+    {
+      "family": 5,
+      "step": "claim",
+      "hash": "c4370d7616dc98f636b1af6f4da13a35bedc9d0d25fe106b40e21a73d60d01cf"
+    },
+    {
+      "family": 4,
+      "step": "join",
+      "hash": "1902022dd312a9c3c7a4b410a273af1b0395615391c1fa27293e7098904e5f85"
+    },
+    {
+      "family": 6,
+      "step": "join",
+      "hash": "38cc627e7469367c1093b6f5cd07fef1aca4af29fee854ab3ae4ff7388968029"
+    },
+    {
+      "family": 7,
+      "step": "join",
+      "hash": "1c30bf9ac63aafb8ff4a3585ce321536786ba64e49645e504b8b5ce297d8b70b"
+    },
+    {
+      "family": 1,
+      "step": "claim",
+      "hash": "8ff71aff37382a5312ad9805a28825ddd45f967251e3f3d5b9bbad7ea81b9ff9"
+    },
+    {
+      "family": 2,
+      "step": "payment 1",
+      "hash": "4b45b902b43fafd91f84fc23c2f5f43148d9877d2a4a7a02b9d8f4071972e317"
+    },
+    {
+      "family": 0,
+      "step": "join",
+      "hash": "44c13d7cc782443a910c35af640ad92c46cc9695a0ea87d0052a11b969595353"
+    },
+    {
+      "family": 1,
+      "step": "join",
+      "hash": "524533d225744d6c5508498a43fe6d6e870458a062e515f0fad1b280c5e37eba"
+    },
+    {
+      "family": 3,
+      "step": "claim",
+      "hash": "8e5b11a68bce8e4e059a1aea5371e828d1ecc7a12adf59d2586b3c488eda22df"
+    },
+    {
+      "family": 5,
+      "step": "join",
+      "hash": "334d3141766963dd1ca56bb0726deb064996fc35f45c9a59f59f4f46ff137561"
+    },
+    {
+      "family": 6,
+      "step": "claim",
+      "hash": "1f8e8a3f0c1ffe3e438084c4c7f912d23d9819d30935f26467ed453fa1154de4"
+    },
+    {
+      "family": 5,
+      "step": "payment 1",
+      "hash": "d4195f5eb74d6eb1a1d3a61c53a12786a613c8389fbd0f2230bb9a74d0d63c32"
+    },
+    {
+      "family": 0,
+      "step": "payment 1",
+      "hash": "0351f946ade3111d08b23806904775091dd1bd2dac7add89a4326ae2857b1f5b"
+    },
+    {
+      "family": 3,
+      "step": "payment 1",
+      "hash": "c0e91b3b6d99347577d74de839d35ed3c35122320eef455030498abfb3f00779"
+    },
+    {
+      "family": 6,
+      "step": "payment 1",
+      "hash": "6f620a2edc9be458e31e890519786cd1371e5606a82d44a486e49c00cfc3c03e"
+    },
+    {
+      "family": 4,
+      "step": "payment 1",
+      "hash": "bf53e85fa314fe92f04f4be59a752457936ecf4d6812f058e7bd2914db493a2a"
+    },
+    {
+      "family": 7,
+      "step": "payment 1",
+      "hash": "ccfe96a434bf446aa46e26d6613f56e0b3163e72b260fe5a6dd4557cfaa26741"
+    },
+    {
+      "family": 1,
+      "step": "payment 1",
+      "hash": "c043cc539e8f947891539d7c0215e690e75190ee2dd9538b072d6fdcc218e81a"
+    },
+    {
+      "family": 2,
+      "step": "payment 2",
+      "hash": "bdb6591b033e68de248f492d5ef92a8d3bbb90c0313c5bf5891ef4d71543ba36"
+    },
+    {
+      "family": 1,
+      "step": "payment 2",
+      "hash": "05174a5576dfea5329ca49907c2352d42a51b9651a28dfe3c42e323de088dead"
+    },
+    {
+      "family": 3,
+      "step": "payment 2",
+      "hash": "edcb1851ce344eef2fe5d7c3bc644b9a78fce96adcd7838887555f88a0df6e3e"
+    },
+    {
+      "family": 5,
+      "step": "payment 2",
+      "hash": "c4e37bd08041665982cdc5cf6f67f101b64d636c70b082f55077eaff61ab48fc"
+    },
+    {
+      "family": 0,
+      "step": "payment 2",
+      "hash": "427b096af5e252819c2c17557292d1154367a036c5ab4b61651344e09db4c408"
+    },
+    {
+      "family": 4,
+      "step": "payment 2",
+      "hash": "af8e6384365d5964eceae119ddcf98d0495a669aaf31736a788560845bf00d68"
+    },
+    {
+      "family": 6,
+      "step": "payment 2",
+      "hash": "7315395dae4555ba422b06675acd57999f4ea3213b32e074ddc5efaa0d8693e5"
+    },
+    {
+      "family": 7,
+      "step": "payment 2",
+      "hash": "c8078bb850b31c8ba2d8b737a1e6cf1d374fc850f9f6513e808298bab9f21f10"
+    },
+    {
+      "family": 2,
+      "step": "payment 3",
+      "hash": "206656025c6b39f4a0a6d32c4985a214f4b6aaca48063133a54be2da6ec82248"
+    },
+    {
+      "family": 3,
+      "step": "payment 3",
+      "hash": "d47f6169f69bb3940c98d6222d9bb07373bdfb0ab547665feaf01b9cdc3910e0"
+    },
+    {
+      "family": 1,
+      "step": "payment 3",
+      "hash": "cc50e8a751ea71147de4e1301abb2bea8b86ebf438d6edade397c1d9ac30f654"
+    },
+    {
+      "family": 5,
+      "step": "payment 3",
+      "hash": "eceb85558a8b2d973d4e1675db4adb3ff2cf0df08f427b71be5f8cb81d260282"
+    },
+    {
+      "family": 0,
+      "step": "payment 3",
+      "hash": "882fb32259e94d2160523f7c179f4a96007d93bb451849647163f2c9c36933d4"
+    },
+    {
+      "family": 6,
+      "step": "payment 3",
+      "hash": "79ef4d38254c8d1805a13a2205642e47d3c488482fb744ffb1af528c6516deb1"
+    },
+    {
+      "family": 7,
+      "step": "payment 3",
+      "hash": "9ad2d5a18d150a926e7a65bd9b2e8c60af8be9174d87a9ab2aa629f5e6a2f4c9"
+    },
+    {
+      "family": 4,
+      "step": "payment 3",
+      "hash": "569d9b1a04561f6cad8d02193be666b6dc9cb6a3901112eeea69d5a6f2e5d9d9"
+    }
+  ],
+  "passed": true
+}

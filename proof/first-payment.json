@@ -1,0 +1,103 @@
+{
+  "network": "testnet",
+  "deploymentLedger": 6451890,
+  "paymentLedger": 6451894,
+  "paidAt": "2026-12-26T11:05:30.000Z",
+  "contracts": {
+    "plan": "CCGVPQWJRIJLK5AMUQKXSXXF76IH7VWANGSGSD3LROC46XWGVHEHTCW4",
+    "goldDesk": "CBLVJ2TZSZB67CUY5CIJ6TTONIVECGFYGZ2MB7KVJSLWHSX2RHIH4R63",
+    "faucet": "CC57A5XBXPMXOHURFSOKE7WW46DXUAOC5WPTPFJWU665HPVSXCTX5AKV",
+    "usd": "CCKW7MADOIEXSUCGZLY6DOU7GQNMCVW6E7XAXVLVKDWPL5RQ5GDOLHS5",
+    "gold": "CBTEZ4FMJWB52LDLFVYEZHZ6FA42HNNTCW4OXRRGASOH3QXPSKOBPBMR",
+    "oracle": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W"
+  },
+  "family": "GA2KIL5BBMFJ6FDBXHVAI56N7DBLIVA6HXNGLNK3BJP53ZTI6W464BA2",
+  "shop": "GC3M4RMRW5HBJJ3DQJMP3LIZDCOA4GG7W32L6ICM4OTJ4SEKD47DRAOP",
+  "plan": 1,
+  "terms": {
+    "monthlyUsd": "1000000000",
+    "months": 11,
+    "periodSecs": "2592000",
+    "bonusGrams": "0"
+  },
+  "goldPrice": {
+    "dollarsPerTroyOunce": "3570.66296420971513",
+    "raw": "357066296420971513",
+    "timestamp": "1798283100",
+    "ageSeconds": "30"
+  },
+  "quoteBeforePayment": {
+    "grams": "0.871084",
+    "price": "357066296420971513",
+    "timestamp": "1798283100"
+  },
+  "minGrams": "0.8623731",
+  "dollarsPaid": "100",
+  "gramsCredited": "0.871084",
+  "planGrams": "0.871084",
+  "totals": {
+    "held": "2.613252",
+    "owed": "2.613252",
+    "pooled": "0"
+  },
+  "checks": [
+    {
+      "name": "the desk used the gold price Reflector published for that time",
+      "ok": true,
+      "expected": "3570.66296420971513",
+      "found": "3570.66296420971513"
+    },
+    {
+      "name": "the grams are what 100 dollars buys at that price",
+      "ok": true,
+      "expected": "0.871084",
+      "found": "0.871084"
+    },
+    {
+      "name": "the plan's grams equal the grams the payment returned",
+      "ok": true,
+      "expected": "0.871084",
+      "found": "0.871084"
+    },
+    {
+      "name": "the family's dollars fell by exactly 100",
+      "ok": true,
+      "expected": "100",
+      "found": "100"
+    },
+    {
+      "name": "gold held is at least gold owed plus gold pooled",
+      "ok": true,
+      "expected": "at least 2.613252",
+      "found": "2.613252"
+    }
+  ],
+  "passed": true,
+  "transactions": [
+    {
+      "step": "fund family",
+      "hash": "889952a3928d23876f4993b56655c34c325ab0173ac2bead2f32fbc08cffea80",
+      "link": "https://stellar.expert/explorer/testnet/tx/889952a3928d23876f4993b56655c34c325ab0173ac2bead2f32fbc08cffea80"
+    },
+    {
+      "step": "fund shop",
+      "hash": "41c7e310ed9beddaa707797632b9dc85a912b7ec81e5f45439595e16b28bb977",
+      "link": "https://stellar.expert/explorer/testnet/tx/41c7e310ed9beddaa707797632b9dc85a912b7ec81e5f45439595e16b28bb977"
+    },
+    {
+      "step": "family claims dollars",
+      "hash": "9a7f4312c0c3b944c78cea41c11e213d2099b0d9ad11536ddfd56f82453705c9",
+      "link": "https://stellar.expert/explorer/testnet/tx/9a7f4312c0c3b944c78cea41c11e213d2099b0d9ad11536ddfd56f82453705c9"
+    },
+    {
+      "step": "family and shop join",
+      "hash": "654726a2173de1aa596795ba1daa492849bc784771089a8b0d13114913982cd7",
+      "link": "https://stellar.expert/explorer/testnet/tx/654726a2173de1aa596795ba1daa492849bc784771089a8b0d13114913982cd7"
+    },
+    {
+      "step": "family pays month 1",
+      "hash": "e28ea13de1d724c4185688b21670b7ba68354c8dc21f41bb3a93b2e8a7b9d91d",
+      "link": "https://stellar.expert/explorer/testnet/tx/e28ea13de1d724c4185688b21670b7ba68354c8dc21f41bb3a93b2e8a7b9d91d"
+    }
+  ]
+}

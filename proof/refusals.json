@@ -1,0 +1,71 @@
+{
+  "network": "testnet",
+  "deploymentLedger": 6451890,
+  "ranAt": "2026-12-26T11:09:06.591Z",
+  "family": "GAMGNIDNLILZZ6I4WIZPBK6FDIDZK4RIN74JFUUADM55VWHHI7QIFUXC",
+  "shop": "GB5KNQBR7OJQUVWR5VHP2HSY26DVZE3H6SND7JFMAOHA6IS4FH37C7PY",
+  "results": [
+    {
+      "attempt": "The shop sends the plan's gold to itself",
+      "refused": true,
+      "why": "not signed by CCGVPQWJRIJLK5AMUQKXSXXF76IH7VWANGSGSD3LROC46XWGVHEHTCW4",
+      "link": "https://stellar.expert/explorer/testnet/tx/b55e961a7b81138bdee601005e541f04345c3e9502eac5ee506d89e800f5f1f1"
+    },
+    {
+      "attempt": "The shop creates gold for itself",
+      "refused": true,
+      "why": "not signed by CBLVJ2TZSZB67CUY5CIJ6TTONIVECGFYGZ2MB7KVJSLWHSX2RHIH4R63",
+      "link": "https://stellar.expert/explorer/testnet/tx/f3d3368d8a8b24321463538c67a1d39e0f731a21ca009bc7cf0b25e7a8a041a3"
+    },
+    {
+      "attempt": "The shop takes over the gold token",
+      "refused": true,
+      "why": "not signed by CBLVJ2TZSZB67CUY5CIJ6TTONIVECGFYGZ2MB7KVJSLWHSX2RHIH4R63",
+      "link": "https://stellar.expert/explorer/testnet/tx/814c3f45d7c6fdfa950193db39516c2c92648bc9a2cc7e45b25021b28485e44c"
+    },
+    {
+      "attempt": "The shop spends the family's dollars through its plan",
+      "refused": true,
+      "why": "not signed by GAMGNIDNLILZZ6I4WIZPBK6FDIDZK4RIN74JFUUADM55VWHHI7QIFUXC",
+      "link": "https://stellar.expert/explorer/testnet/tx/254014e37d75ee3c8e49ab090622260ef77c8891121b3b135bbb709b19289272"
+    },
+    {
+      "attempt": "The shop sends the family's dollars to itself",
+      "refused": true,
+      "why": "not signed by GAMGNIDNLILZZ6I4WIZPBK6FDIDZK4RIN74JFUUADM55VWHHI7QIFUXC",
+      "link": "https://stellar.expert/explorer/testnet/tx/8242a32ff761eb309870125d0b356ff42a4fb46f42558c1179f12544f24d8004"
+    },
+    {
+      "attempt": "The shop pays under its own name with the family's plan number",
+      "refused": true,
+      "why": "contract error 1"
+    },
+    {
+      "attempt": "A family opens a plan with itself",
+      "refused": true,
+      "why": "contract error 3"
+    },
+    {
+      "attempt": "A shop promises a bonus it has no gold for",
+      "refused": true,
+      "why": "contract error 5"
+    },
+    {
+      "attempt": "A family asks for more gold than its dollars buy",
+      "refused": true,
+      "why": "contract error 109"
+    },
+    {
+      "attempt": "A family claims test dollars twice",
+      "refused": true,
+      "why": "contract error 201"
+    },
+    {
+      "attempt": "A family pays two months on the same day",
+      "refused": true,
+      "why": "contract error 6"
+    }
+  ],
+  "untouched": true,
+  "passed": true
+}
