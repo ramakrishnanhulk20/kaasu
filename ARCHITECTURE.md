@@ -51,8 +51,8 @@ pub struct Plan {
     pub paid: u32,
     pub grams: i128,
     pub bonus: i128,              // still reserved
-    pub knocked_at: Option<u64>,  // open knock
-    pub answered_at: Option<u64>, // latest answer
+    pub knocked_at: u64,          // open knock, 0 for none
+    pub answered_at: u64,         // latest answer, 0 for never
     pub open: bool,
 }
 ```
@@ -61,20 +61,22 @@ A plan is found by its family and that family's own plan number, counted from 1.
 
 A payment names its month. If it is sent twice, the second one is refused and never pays the month after. A plan never holds more, bonus included, than one Stellar account can receive.
 
-`end` is `start + months * period_secs`. `W`, the time a shop has to answer, is `max(period_secs / 4, 30)`. The collection window is `4 * W`, one month for any month of two minutes or longer.
+Month k runs from `start + (k - 1) * period_secs` up to `start + k * period_secs`, the last second not included. `end` is `start + months * period_secs`.
+
+**The bonus is for paying every month on time.** A month paid after it is over still buys gold, and the shop gets its bonus back in the same call. One late month is enough. `W`, the time a shop has to answer, is `max(period_secs / 4, 30)`. The collection window is `4 * W`, one month for any month of two minutes or longer.
 
 | Function | Signed by | Allowed | Effect |
 |---|---|---|---|
 | `fund_pool(shop, grams)` | shop | always | shop's gold into its free pool |
 | `withdraw_pool(shop, grams)` | shop | up to the free pool | free pool back to the shop |
 | `join(family, shop, terms) -> u32` | family and shop | free pool covers the bonus | opens a plan, reserves the bonus |
-| `pay(family, plan, month, min_grams) -> i128` | family | the next unpaid month, from `start + (month - 1) * period_secs`, before `end` | buys gold into the plan |
+| `pay(family, plan, month, min_grams) -> i128` | family | the next unpaid month, from `start + (month - 1) * period_secs`, before `end` | buys gold into the plan. A late month also gives the bonus back to the shop |
 | `leave(family, plan) -> i128` | family | while open | all grams to the family, bonus to the free pool |
-| `collect(family, plan, grams)` | family and shop | while open, `grams` matches exactly | grams to the shop, with the bonus when every month was paid |
-| `knock(family, plan)` | family | every month paid, bonus reserved, no open knock, from `end`, before `end + 4W` | records the visit |
+| `collect(family, plan, grams)` | family and shop | while open, `grams` matches exactly | grams to the shop, with the bonus when every month was paid on time |
+| `knock(family, plan)` | family | every month paid on time, bonus reserved, no open knock, from `end`, before `end + 4W` | records the visit |
 | `answer(family, plan)` | the plan's shop | before knock + W | clears the knock |
 | `claim_missed(family, plan) -> i128` | family | from knock + W | grams and bonus to the family |
-| `release_bonus(family, plan)` | the plan's shop | months missing: from `end`. All paid: no open knock, from `end + 4W` and from the last answer + W | bonus to the free pool, the family's grams stay |
+| `release_bonus(family, plan)` | the plan's shop | a month missed: from the second it is over. All paid: no open knock, from `end + 4W` and from the last answer + W | bonus to the free pool, the family's grams stay |
 
 Reads: `get_plan(family, plan)`, `get_shop(shop)`, `plan_count(family)`, `totals()`, `config()`. `totals` puts the gold owed and pooled next to the gold really held.
 
@@ -116,7 +118,7 @@ sequenceDiagram
   Desk->>Gold: create the grams in the plan contract
   Desk-->>Plan: grams sold
   Plan->>Gold: how much do I hold now?
-  Plan->>Plan: credit the rise when it matches
+  Plan->>Plan: credit the rise when it matches, return the bonus when late
   Plan-->>Family: grams credited
 ```
 
@@ -124,8 +126,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-  paid{Every month paid?}
-  paid -->|no| short[From the end the shop may take its bonus back]
+  paid{Every month paid on time?}
+  paid -->|no| short[The bonus is back with the shop]
   short --> home1[Family leaves with every gram, or both collect]
   paid -->|yes| come{Is the shop there?}
   come -->|yes| counter[Both sign: gold and bonus to the shop, jewellery to the family]

@@ -16,6 +16,8 @@ A shop can also put bonus gold into a pool and promise part of it to each family
 
 At the end both confirm at the counter, and the gold goes to the shop in return for the jewellery. If nobody is at the shop, the family knocks. A shop that is open answers with one tap. A shop that stays silent for a quarter of a month loses the bonus, and the family goes home with its gold and the bonus.
 
+The bonus is for paying every month within that month. A late month still buys its gold in full, and the bonus is gone.
+
 ## Try it
 
 You need [Node.js](https://nodejs.org) 22.18 or later. No wallet, no key, no account.
@@ -36,8 +38,9 @@ The same from the command line, on the live test network:
 | `npm run crowd` | Eight families at two shops join, pay and go home at the same time |
 | `npm run refusals` | Thefts and forbidden actions, each one refused, with links |
 | `npm run replay` | Six real collapses, one example saver each. Every gram paid for comes home. About two minutes |
-| `npm run collection-day` | Four endings: both turn up, the shop stays silent, the shop answers, a month was missed |
-| `npm run check:deployment` | Nobody can create the test gold or the test dollars, us included |
+| `npm run collection-day` | Five endings: both turn up, the shop stays silent, the shop answers, a month was missed, a month was paid late |
+| `npm run check:deployment` | Nobody can create the test gold or the test dollars, us included, and nobody ever did |
+| `npm run keep-alive` | Keeps the contracts awake for another half year. Anyone can run it |
 
 Results of the last runs are in [`proof`](proof). Contract addresses are in [`deployments/testnet.json`](deployments/testnet.json).
 
