@@ -113,7 +113,7 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 - **Gold sent straight to the contract** without `fund_pool` or `pay`. It cannot be returned.
 - **A test network reset,** which erases everything on it.
 - **An account with no coins for the fee.** Leaving costs well under 1 XLM, also after months of silence, and 0.5 XLM is held back when it opens the family's gold line. Anyone else can pay the fee for the family.
-- **Silence for more than half a year.** The network then puts the contracts to sleep. The next call wakes them and pays for it. Anyone can prevent it with `npm run keep-alive`.
+- **Very little use for more than half a year.** Each call adds one day of life, so contracts used once a month run low after about six months, and the network puts them to sleep. The next call wakes them and pays for about a week. Anyone can prevent it with `npm run keep-alive`.
 - **A paid flood.** Calls that move gold share one total, so somebody willing to outbid everyone can delay them for as long as they pay. The client raises its own offer when it is crowded out.
 - **A slow network in a very short demo month.** The 30 seconds to answer are for demos. In a real month the shop has about a week.
 - **One family opening two plans in the same second.** The second one can fail and has to be sent again.

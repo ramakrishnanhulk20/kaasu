@@ -681,8 +681,6 @@ impl World {
         })
     }
 
-    /// Opens a plan with both sides' signatures allowed. For tests that are
-    /// not about who signs. Returns the family's own plan number.
     /// The month `family`'s next payment on plan `id` has to name. 1 for a
     /// plan that does not exist, so the contract gets to refuse it.
     pub fn next_month(&self, family: &Address, id: u32) -> u32 {
@@ -692,6 +690,8 @@ impl World {
         }
     }
 
+    /// Opens a plan with both sides' signatures allowed. For tests that are
+    /// not about who signs. Returns the family's own plan number.
     pub fn open_plan(&self, family: &Address, shop: &Address, terms: &Terms) -> u32 {
         self.plan().mock_all_auths().join(family, shop, terms)
     }
