@@ -4,7 +4,10 @@
 //! contract. A second test adds collection day: collecting, knocking,
 //! answering, claiming a missed answer and releasing a bonus, with months
 //! short enough that families reach the end of their plans and the close of
-//! collection within a sequence. Each sequence opens with both shops funding
+//! collection within a sequence. A payment made after its month still buys
+//! gold but sends the plan's bonus back to the shop's free pool, and the
+//! shop may take the bonus of a plan with a month missing from the second
+//! that month is over. Each sequence opens with both shops funding
 //! and every family joining, with random figures, so that most later calls
 //! land on a pool or a plan. A plain model kept beside the contract predicts
 //! every outcome and every figure. After every call, accepted or refused,
@@ -137,6 +140,12 @@ enum Pick {
     /// In the same way, an open plan paid in full with a bonus and no open
     /// knock: one a family could knock on, or a shop could release.
     Waiting,
+    /// In the same way, an open plan that still holds a bonus and still
+    /// runs, but whose next unpaid month is over: a payment on it now is
+    /// late. Only plans of more than a month with a bonus can fall behind,
+    /// and only across a long wait, so plans named at random would rarely
+    /// be one.
+    Behind,
 }
 
 impl Pick {
@@ -144,7 +153,7 @@ impl Pick {
     fn number(self) -> u32 {
         match self {
             Pick::Number(number) => number,
-            Pick::Back(_) | Pick::Knocked | Pick::Waiting => {
+            Pick::Back(_) | Pick::Knocked | Pick::Waiting | Pick::Behind => {
                 unreachable!("every pick is resolved before use")
             }
         }
@@ -216,7 +225,9 @@ fn join(family: impl Strategy<Value = usize>) -> impl Strategy<Value = Step> {
 }
 
 /// Both shops fund and every family joins, with random figures, so the
-/// random calls that follow find pools and plans to work on.
+/// random calls that follow find pools and plans to work on. The first
+/// family also opens a three-month plan backed by half the first shop's
+/// funding, so every run has a plan that can fall behind with its bonus.
 fn opening() -> impl Strategy<Value = std::vec::Vec<Step>> {
     (
         [1..=8 * ONE_GRAM, 1..=8 * ONE_GRAM],
@@ -231,6 +242,12 @@ fn opening() -> impl Strategy<Value = std::vec::Vec<Step>> {
                 Step::Fund {
                     shop: 1,
                     grams: second,
+                },
+                Step::Join {
+                    family: 0,
+                    shop: 0,
+                    months: 3,
+                    bonus: (first + 1) / 2,
                 },
             ];
             steps.extend(joins);
@@ -257,6 +274,11 @@ fn step() -> impl Strategy<Value = Step> {
         6 => join(family.clone()),
         6 => (family.clone(), pick(), slip())
             .prop_map(|(family, plan, slip)| Step::Pay { family, plan, slip }),
+        2 => (family.clone(), slip()).prop_map(|(family, slip)| Step::Pay {
+            family,
+            plan: Pick::Behind,
+            slip
+        }),
         4 => (family, pick()).prop_map(|(family, plan)| Step::Leave { family, plan }),
         2 => prop_oneof![1..=59_u64, Just(PERIOD_SECS), 61..=150_u64]
             .prop_map(|secs| Step::Wait { secs }),
@@ -283,9 +305,11 @@ fn collection_join(family: impl Strategy<Value = usize>) -> impl Strategy<Value 
         })
 }
 
-/// Both shops fund at least 4 grams, every family joins for collection
-/// day, then every family pays once, so one-month plans are paid in full
-/// from the start.
+/// Both shops fund at least 4 grams, the first family opens a three-month
+/// plan with a bonus that nobody pays yet, so every run has a plan that can
+/// fall behind with its bonus, every family joins for collection day, then
+/// every family pays its latest plan once, so one-month plans are paid in
+/// full from the start.
 fn collection_opening() -> impl Strategy<Value = std::vec::Vec<Step>> {
     (
         [4 * ONE_GRAM..=8 * ONE_GRAM, 4 * ONE_GRAM..=8 * ONE_GRAM],
@@ -304,6 +328,12 @@ fn collection_opening() -> impl Strategy<Value = std::vec::Vec<Step>> {
                 Step::Fund {
                     shop: 1,
                     grams: second,
+                },
+                Step::Join {
+                    family: 0,
+                    shop: 0,
+                    months: 3,
+                    bonus: ONE_GRAM,
                 },
             ];
             steps.extend(joins);
@@ -363,6 +393,11 @@ fn collection_step() -> impl Strategy<Value = Step> {
         2 => collection_join(family.clone()),
         5 => (family.clone(), pick(), slip())
             .prop_map(|(family, plan, slip)| Step::Pay { family, plan, slip }),
+        2 => (family.clone(), slip()).prop_map(|(family, slip)| Step::Pay {
+            family,
+            plan: Pick::Behind,
+            slip
+        }),
         1 => (family, pick()).prop_map(|(family, plan)| Step::Leave { family, plan }),
         20 => collection_call(),
         6 => prop_oneof![
@@ -402,6 +437,12 @@ impl ModelPlan {
         self.start + u64::from(self.terms.months) * PERIOD_SECS
     }
 
+    /// The first second after the next unpaid month: a payment for it from
+    /// here on is late, and with it missing the shop may take the bonus back.
+    fn next_month_over(&self) -> u64 {
+        self.start + u64::from(self.paid + 1) * PERIOD_SECS
+    }
+
     fn all_paid(&self) -> bool {
         self.paid == self.terms.months
     }
@@ -412,6 +453,10 @@ impl ModelPlan {
 
     fn waiting(&self) -> bool {
         self.open && self.all_paid() && self.bonus > 0 && self.knocked_at.is_none()
+    }
+
+    fn behind(&self, now: u64) -> bool {
+        self.open && self.bonus > 0 && now >= self.next_month_over() && now < self.end()
     }
 
     fn close(&mut self) {
@@ -526,6 +571,18 @@ impl Model {
                     plan: Pick::Number(number),
                 }
             }
+            Step::Pay {
+                family,
+                plan: Pick::Behind,
+                slip,
+            } => {
+                let (family, number) = self.first(family, |plan| plan.behind(self.now));
+                Step::Pay {
+                    family,
+                    plan: Pick::Number(number),
+                    slip,
+                }
+            }
             Step::Pay { family, plan, slip } => Step::Pay {
                 family,
                 plan: named(family, plan),
@@ -574,16 +631,35 @@ impl Model {
     /// The first plan that passes `test`, this family's first, as the
     /// family and the plan's number. Without any, this family and its
     /// latest plan.
-    fn first(&self, family: usize, test: fn(&ModelPlan) -> bool) -> (usize, u32) {
+    fn first(&self, family: usize, test: impl Fn(&ModelPlan) -> bool) -> (usize, u32) {
         (0..FAMILIES)
             .map(|offset| (family + offset) % FAMILIES)
             .find_map(|f| {
                 self.plans[f]
                     .iter()
-                    .position(test)
+                    .position(&test)
                     .map(|index| (f, index as u32 + 1))
             })
             .unwrap_or((family, self.plans[family].len() as u32))
+    }
+
+    /// Names a payment on a plan that still holds a bonus by whether it
+    /// falls within the month it pays. `None` for every other step.
+    fn bonus_payment(&self, step: &Step) -> Option<&'static str> {
+        let Step::Pay { family, plan, .. } = *step else {
+            return None;
+        };
+        let record = plan
+            .number()
+            .checked_sub(1)
+            .and_then(|index| self.plans[family].get(index as usize))?;
+        (record.bonus > 0).then(|| {
+            if self.now < record.next_month_over() {
+                "pay on time with a bonus"
+            } else {
+                "pay late with a bonus"
+            }
+        })
     }
 
     /// The family's plan `number`'s grams, plus its bonus when every month
@@ -674,6 +750,12 @@ impl Model {
                 } else if now < due {
                     refused(Error::NotDueYet)
                 } else {
+                    if now >= record.next_month_over() {
+                        let pool = &mut self.shops[record.shop];
+                        pool.free += record.bonus;
+                        pool.reserved -= record.bonus;
+                        record.bonus = 0;
+                    }
                     record.grams += grams;
                     record.paid += 1;
                     self.bought[family] += grams;
@@ -816,7 +898,7 @@ impl Model {
                     now < record.end() + 4 * ANSWER_SECS
                         || record.answered_at.is_some_and(|at| now < at + ANSWER_SECS)
                 } else {
-                    now < record.end()
+                    now < record.next_month_over()
                 };
                 if !record.open {
                     refused(Error::PlanClosed)
@@ -1026,8 +1108,8 @@ impl Run {
                 prop_assert_eq!(plan.paid, expected.paid);
                 prop_assert_eq!(plan.grams, expected.grams);
                 prop_assert_eq!(plan.bonus, expected.bonus);
-                prop_assert_eq!(plan.knocked_at, expected.knocked_at);
-                prop_assert_eq!(plan.answered_at, expected.answered_at);
+                prop_assert_eq!(plan.knocked_at, expected.knocked_at.unwrap_or(0));
+                prop_assert_eq!(plan.answered_at, expected.answered_at.unwrap_or(0));
                 prop_assert_eq!(plan.open, expected.open);
             }
             let at_home = world.gold_of(family);
@@ -1119,6 +1201,7 @@ fn run_steps(steps: &[Step], seen: &Seen) -> Result<(), TestCaseError> {
     run.check(&model)?;
     for step in steps {
         let step = &model.resolve(step);
+        let bonus_payment = model.bonus_payment(step);
         // Any call the model and the contract disagree on fails the
         // comparison below, so a snapshot is needed only when the model
         // predicts a refusal.
@@ -1127,10 +1210,11 @@ fn run_steps(steps: &[Step], seen: &Seen) -> Result<(), TestCaseError> {
         let outcome = run.perform(step);
         prop_assert_eq!(&outcome, &expected, "{:?}", step);
         if let Some(outcome) = &outcome {
-            *seen
-                .borrow_mut()
-                .entry((kind(step), ending(outcome)))
-                .or_default() += 1;
+            let mut seen = seen.borrow_mut();
+            *seen.entry((kind(step), ending(outcome))).or_default() += 1;
+            if let Some(name) = bonus_payment {
+                *seen.entry((name, ending(outcome))).or_default() += 1;
+            }
         }
         if let Some(before) = before {
             prop_assert_eq!(
@@ -1159,8 +1243,9 @@ fn the_books_balance_after_every_call_in_random_sequences() {
         .unwrap();
 
     // Only endings common enough to appear in every run are required: each
-    // came up at least 13 times in every run measured while this was
-    // written. A join without a bonus has nothing that could refuse it.
+    // came up at least 9 times in every one of eight runs measured when the
+    // rule for late payments was added. A join without a bonus has nothing
+    // that could refuse it.
     let seen = seen.into_inner();
     let reached = [
         ("fund_pool", "accepted"),
@@ -1176,6 +1261,8 @@ fn the_books_balance_after_every_call_in_random_sequences() {
         ("pay", "NoSuchPlan"),
         ("pay", "WrongMonth"),
         ("pay", "PlanClosed"),
+        ("pay on time with a bonus", "accepted"),
+        ("pay late with a bonus", "accepted"),
         ("leave", "accepted"),
         ("leave", "NoSuchPlan"),
         ("leave", "PlanClosed"),
@@ -1202,14 +1289,17 @@ fn the_books_balance_after_every_call_in_random_sequences_with_collection_day() 
         .unwrap();
 
     // Only endings common enough to appear in every run are required: each
-    // came up at least 5 times in every one of eight runs measured while
-    // this was written. The rarer refusals (a wrong figure, a late answer,
+    // came up at least 3 times in every one of eight runs measured when the
+    // rule for late payments was added, an accepted answer being the
+    // rarest. The rarer refusals (a wrong figure, a late answer,
     // a knock already open, a release during a knock) have their own tests
     // in collect.rs and knock.rs.
     let seen = seen.into_inner();
     let reached = [
         ("pay", "accepted"),
         ("pay", "PlanClosed"),
+        ("pay on time with a bonus", "accepted"),
+        ("pay late with a bonus", "accepted"),
         ("leave", "accepted"),
         ("collect", "accepted"),
         ("collect", "NothingSaved"),

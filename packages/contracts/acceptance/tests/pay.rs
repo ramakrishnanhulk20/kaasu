@@ -1,8 +1,9 @@
 //! Paying a month: what is credited, when a payment is allowed, who must
 //! sign, and that a refused payment changes nothing.
 //!
-//! Not covered here: closed plans (leave.rs, collect.rs), bonuses (pool.rs),
-//! how much a plan can hold (limits.rs), record
+//! Not covered here: closed plans (leave.rs, collect.rs), bonuses (pool.rs,
+//! and on_time.rs for payments made after their month), how much a plan can
+//! hold (limits.rs), record
 //! lives (lifetimes.rs), which records a payment touches (crowd.rs), a
 //! family that is a contract with its own signature rules, and what a
 //! payment costs on the network.
@@ -11,7 +12,7 @@ use acceptance::{
     call_signed, missing_signature, refusal, standard_terms, terms, Misbehaviour, World,
     LIVE_ROUND, ONE_DOLLAR, REPORTED_GRAMS, ROUND_SECS, START_TIME,
 };
-use plan::{Error, Paid, Terms};
+use plan::{Error, Paid, Shop, Terms};
 use soroban_sdk::{
     events::Event,
     symbol_short,
@@ -23,6 +24,9 @@ const HUNDRED_DOLLARS: i128 = 100 * ONE_DOLLAR;
 
 /// What 100 dollars buys at the live price, worked out by hand in desk.rs.
 const HUNDRED_DOLLARS_OF_GOLD: i128 = 8_710_840;
+
+/// Two grams.
+const BONUS: i128 = 20_000_000;
 
 /// 4,000 dollars per troy ounce, 14 decimals.
 const HIGHER_PRICE: i128 = 400_000_000_000_000_000;
@@ -300,29 +304,52 @@ fn the_last_payment_is_accepted_at_end_minus_one_and_refused_at_end() {
     }
 }
 
-// C2, C6
+// C2, C4, C6
 #[test]
-fn missed_months_can_be_caught_up_in_one_go() {
-    let opened = opened(&terms(HUNDRED_DOLLARS, 5, 60, 0));
-    let world = &opened.world;
+fn missed_months_can_be_caught_up_in_one_go_but_the_bonus_goes_back_to_the_shop() {
+    let world = World::new();
+    let shop = world.shop_with_pool(BONUS);
+    let (family, id) = world.family_with_plan(&shop, &terms(HUNDRED_DOLLARS, 5, 60, BONUS));
+    let holders = [&family, &shop, &world.plan];
+    let books = || world.assert_books(&[(family.clone(), id)], std::slice::from_ref(&shop));
 
-    // Payment 4 falls due now; payments 1 to 3 were missed.
+    // Payment 4 falls due now; payments 1 to 3 were missed. The first late
+    // payment sends the bonus back to the shop in the same call; the
+    // others find none left. Every payment still buys its gold.
     world.move_to(START_TIME + 3 * 60);
     for k in 1..=4 {
-        assert_eq!(opened.pay(1), Ok(HUNDRED_DOLLARS_OF_GOLD), "payment {k}");
-        assert_eq!(world.plan().get_plan(&opened.family, &opened.id).paid, k);
-        opened.books();
+        assert_eq!(
+            world.assert_pays(&family, id),
+            HUNDRED_DOLLARS_OF_GOLD,
+            "payment {k}"
+        );
+        let plan = world.plan().get_plan(&family, &id);
+        assert_eq!((plan.paid, plan.bonus), (k, 0));
+        books();
     }
-    let before = opened.state();
-    assert_eq!(opened.pay(1), Err(Error::NotDueYet));
-    assert_eq!(opened.state(), before);
+    world.assert_refused(&holders, Error::NotDueYet, || world.pay(&family, id));
 
     assert_eq!(
-        world.plan().get_plan(&opened.family, &opened.id).grams,
+        world.plan().get_plan(&family, &id).grams,
         4 * HUNDRED_DOLLARS_OF_GOLD
     );
-    assert_eq!(world.usd_of(&opened.family), 600 * ONE_DOLLAR);
-    opened.books();
+    assert_eq!(world.usd_of(&family), 600 * ONE_DOLLAR);
+    assert_eq!(
+        world.plan().get_shop(&shop),
+        Shop {
+            free: BONUS,
+            reserved: 0,
+            owed: 4 * HUNDRED_DOLLARS_OF_GOLD,
+            open_plans: 1,
+        }
+    );
+
+    // The last month paid on time does not bring the bonus back.
+    world.move_to(START_TIME + 4 * 60);
+    assert_eq!(world.assert_pays(&family, id), HUNDRED_DOLLARS_OF_GOLD);
+    world.move_to(START_TIME + 5 * 60);
+    world.assert_refused(&holders, Error::NoBonus, || world.knock(&family, id));
+    books();
 }
 
 // C2, C6

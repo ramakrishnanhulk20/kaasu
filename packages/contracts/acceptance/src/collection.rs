@@ -1,11 +1,13 @@
-//! Calls and checks the collection-day files share: collect, knock, answer,
-//! claim_missed and release_bonus, each made with every signature allowed,
-//! with everything that must follow an accepted call, and the check that a
-//! refused call changed nothing.
+//! Calls and checks the collection-day files share: pay, collect, knock,
+//! answer, claim_missed and release_bonus, each made with every signature
+//! allowed, with everything that must follow an accepted call, and the
+//! check that a refused call changed nothing.
 
 use core::fmt::Debug;
 
-use plan::{Answered, BonusReleased, ClaimedMissed, Collected, Error, Knocked, Plan, Shop, Terms};
+use plan::{
+    Answered, BonusReleased, ClaimedMissed, Collected, Error, Knocked, Paid, Plan, Shop, Terms,
+};
 use soroban_sdk::{
     events::Event,
     symbol_short,
@@ -32,6 +34,13 @@ pub fn is_account(who: &Address) -> bool {
     matches!(who.into(), xdr::ScAddress::Account(_))
 }
 
+/// The first second after month `month` of `plan`, counting from 1:
+/// `start + month * period_secs`. A payment for that month made at or after
+/// it is late.
+pub fn month_end(plan: &Plan, month: u32) -> u64 {
+    plan.start + u64::from(month) * plan.terms.period_secs
+}
+
 impl World {
     /// The gold in an address's own hands. An account without a gold line
     /// has none.
@@ -52,14 +61,113 @@ impl World {
         (family, id)
     }
 
-    /// Makes `count` payments on the family's plan `id` at the current
-    /// time, each with every signature allowed. Returns the grams saved.
+    /// Makes `count` payments on the family's plan `id`, each within its own
+    /// month, as `pay_on_time` does. Returns the grams saved.
     pub fn pay_months(&self, family: &Address, id: u32, count: u32) -> i128 {
-        for _ in 0..count {
-            let month = self.next_month(family, id);
-            self.plan().mock_all_auths().pay(family, &id, &month, &1);
-        }
+        self.pay_on_time(&[(family, id, count)]);
         self.plan().get_plan(family, &id).grams
+    }
+
+    /// Makes each entry's number of payments on that family's plan, with
+    /// every signature allowed, month by month across all entries. A month
+    /// is paid at the current second when it has begun, otherwise the clock
+    /// moves on to its first second; it never moves back. Every payment
+    /// lands within its own month, so no bonus is lost: a month already
+    /// over fails the test.
+    pub fn pay_on_time(&self, entries: &[(&Address, u32, u32)]) {
+        let most = entries.iter().map(|(_, _, count)| *count).max();
+        for month in 1..=most.unwrap_or(0) {
+            for (family, id, count) in entries {
+                if month > *count {
+                    continue;
+                }
+                let plan = self.plan().get_plan(family, id);
+                let begins = month_end(&plan, month - 1);
+                if self.now() < begins {
+                    self.move_to(begins);
+                }
+                assert!(
+                    self.now() < month_end(&plan, month),
+                    "month {month} of plan {id} is over at {}",
+                    self.now()
+                );
+                self.plan().mock_all_auths().pay(family, id, &month, &1);
+            }
+        }
+    }
+
+    /// Pays the next month of the family's plan `id` at the current second,
+    /// with every signature allowed, and checks everything that must
+    /// follow. The plan gains the grams bought and the month, and the shop
+    /// owes them. When that month is already over, the bonus still reserved
+    /// goes back to the shop's free pool in the same call: the plan's bonus
+    /// becomes 0 and the shop's reserved pool falls by it, while the totals
+    /// stay as they are for it. `Paid` is published, then `BonusReleased`
+    /// only when a bonus moved. Returns the grams credited.
+    pub fn assert_pays(&self, family: &Address, id: u32) -> i128 {
+        let env = &self.env;
+        let before = self.plan().get_plan(family, &id);
+        let shop = before.shop.clone();
+        let shop_before = self.plan().get_shop(&shop);
+        let totals_before = self.plan().totals();
+        let dollars_before = self.usd_of(family);
+        let month = before.paid + 1;
+        let lost = if self.now() >= month_end(&before, month) {
+            before.bonus
+        } else {
+            0
+        };
+
+        let grams = self.plan().mock_all_auths().pay(family, &id, &month, &1);
+        let events = env.events().all().filter_by_contract(&self.plan);
+
+        assert!(grams > 0);
+        let paid = Paid {
+            family: family.clone(),
+            plan: id,
+            usd: before.terms.monthly_usd,
+            grams,
+            paid: month,
+            saved: before.grams + grams,
+        };
+        let mut expected = vec![paid.to_xdr(env, &self.plan)];
+        if lost > 0 {
+            let released = BonusReleased {
+                family: family.clone(),
+                plan: id,
+                shop: shop.clone(),
+                bonus: lost,
+            };
+            expected.push(released.to_xdr(env, &self.plan));
+        }
+        assert_eq!(events, expected, "month {month} paid at {}", self.now());
+        assert_eq!(
+            self.plan().get_plan(family, &id),
+            Plan {
+                paid: month,
+                grams: before.grams + grams,
+                bonus: before.bonus - lost,
+                ..before.clone()
+            }
+        );
+        assert_eq!(
+            self.plan().get_shop(&shop),
+            Shop {
+                free: shop_before.free + lost,
+                reserved: shop_before.reserved - lost,
+                owed: shop_before.owed + grams,
+                ..shop_before
+            }
+        );
+        let totals = self.plan().totals();
+        assert_eq!(totals.owed, totals_before.owed + grams);
+        assert_eq!(totals.pooled, totals_before.pooled);
+        assert_eq!(totals.held, totals_before.held + grams);
+        assert_eq!(
+            self.usd_of(family),
+            dollars_before - before.terms.monthly_usd
+        );
+        grams
     }
 
     pub fn pay(&self, family: &Address, id: u32) -> Result<i128, Error> {
@@ -258,7 +366,7 @@ impl World {
                 grams: 0,
                 bonus: 0,
                 open: false,
-                knocked_at: None,
+                knocked_at: 0,
                 ..before.clone()
             }
         );
@@ -316,7 +424,7 @@ impl World {
         assert_eq!(
             self.plan().get_plan(family, &id),
             Plan {
-                knocked_at: Some(now),
+                knocked_at: now,
                 ..before.clone()
             }
         );
@@ -359,8 +467,8 @@ impl World {
         assert_eq!(
             self.plan().get_plan(family, &id),
             Plan {
-                knocked_at: None,
-                answered_at: Some(now),
+                knocked_at: 0,
+                answered_at: now,
                 ..before.clone()
             }
         );
@@ -419,7 +527,7 @@ impl World {
                 grams: 0,
                 bonus: 0,
                 open: false,
-                knocked_at: None,
+                knocked_at: 0,
                 ..before.clone()
             }
         );
