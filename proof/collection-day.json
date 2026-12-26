@@ -1,0 +1,127 @@
+{
+  "network": "testnet",
+  "deploymentLedger": 6453811,
+  "ranAt": "2026-12-26T13:50:32.667Z",
+  "days": [
+    {
+      "title": "Both turn up",
+      "facts": [
+        {
+          "fact": "The shop cannot collect alone",
+          "ok": true,
+          "found": "not signed by the family",
+          "link": "https://stellar.expert/explorer/testnet/tx/f66dacc36d244fad06a43fc2e7d0313aa5ccf3efc4f12cd5868583af70eb3eb0"
+        },
+        {
+          "fact": "A weight that leaves out the bonus is refused",
+          "ok": true,
+          "found": "contract error 313"
+        },
+        {
+          "fact": "With both signatures the shop gets the savings and its bonus",
+          "ok": true,
+          "found": "2.242168 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/ad1fdca9a69c35bd2ba8d2f270dbfd12a2422369f14243a8ac73b6113f4fe84b"
+        },
+        {
+          "fact": "The plan is closed and empty",
+          "ok": true,
+          "found": "closed"
+        }
+      ]
+    },
+    {
+      "title": "The shop stays silent",
+      "facts": [
+        {
+          "fact": "The family knocks",
+          "ok": true,
+          "found": "30 seconds to answer",
+          "link": "https://stellar.expert/explorer/testnet/tx/6ec18385bf3aab7d67acae02900036abe636d0c89384bd062598d72ab98eba29"
+        },
+        {
+          "fact": "It cannot claim before the time is up",
+          "ok": true,
+          "found": "contract error 320"
+        },
+        {
+          "fact": "Then every gram and the shop's bonus go home",
+          "ok": true,
+          "found": "2.242168 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/6cfbc0c10699a6f651305a6cfc169c07bf0d8f4e02763b1695c7c6462a1b91cd"
+        },
+        {
+          "fact": "An answer after that changes nothing",
+          "ok": true,
+          "found": "contract error 302"
+        },
+        {
+          "fact": "The shop's pool no longer holds that bonus",
+          "ok": true,
+          "found": "0 reserved"
+        }
+      ]
+    },
+    {
+      "title": "The shop answers in time",
+      "facts": [
+        {
+          "fact": "The shop answers the knock",
+          "ok": true,
+          "found": "in time",
+          "link": "https://stellar.expert/explorer/testnet/tx/c0de6fcedfeb7495789af6a1d8e7a45cd0b3e581a4949346e2a2929d5e95e0e3"
+        },
+        {
+          "fact": "The family cannot take the bonus after an answer",
+          "ok": true,
+          "found": "contract error 318"
+        },
+        {
+          "fact": "The shop cannot pull the bonus back while the family may still come",
+          "ok": true,
+          "found": "contract error 320"
+        },
+        {
+          "fact": "A family that changes its mind still takes home every gram it paid for",
+          "ok": true,
+          "found": "1.742168 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/1bf2722ce2615f0c91c10f13059a48e9c09e2a38a24cb61fd2532ce2d88750b9"
+        },
+        {
+          "fact": "The bonus is back in the shop's free pool",
+          "ok": true,
+          "found": "0.5 grams"
+        }
+      ]
+    },
+    {
+      "title": "A month was missed",
+      "facts": [
+        {
+          "fact": "After the end the shop gets its bonus back",
+          "ok": true,
+          "found": "0.5 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/881711bd85846e111d9cf985208385c540f3844894cfd63f55bc4143fc75b875"
+        },
+        {
+          "fact": "The family cannot knock for a bonus it did not earn",
+          "ok": true,
+          "found": "contract error 315"
+        },
+        {
+          "fact": "The shop can take that gold out of the pool",
+          "ok": true,
+          "found": "0.5 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/4342cdce1f8b7a45f9754ef10a00aecca169150bb05a27a1e88a28cc4db59170"
+        },
+        {
+          "fact": "The family still takes home every gram it paid for",
+          "ok": true,
+          "found": "0.871084 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/fdd71e53e8010b30fb3dd829899d7789bc82d26c8a668ac883b9e59e4d6b91ab"
+        }
+      ]
+    }
+  ],
+  "passed": true
+}

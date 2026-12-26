@@ -10,6 +10,7 @@ const PARTS: Part[] = [
   { script: "check-deployment.ts", claim: "Nobody can create the gold or the dollars, us included" },
   { script: "first-payment.ts", claim: "A payment buys the right gold at the price the oracle published" },
   { script: "crowd.ts", claim: "Eight families at once all get in, pay and go home with their gold" },
+  { script: "collection-day.ts", claim: "A silent shop loses its bonus, a shop that answers keeps it" },
   { script: "refusals.ts", claim: "Thefts and forbidden actions are refused, for the right reason" },
 ];
 
@@ -18,7 +19,7 @@ const PARTS: Part[] = [
  * Running together is part of the proof: each one is a crowd for the others.
  */
 async function proof(): Promise<boolean> {
-  console.log("Kaasu: every claim, checked on the live test network. About a minute.\n");
+  console.log("Kaasu: every claim, checked on the live test network. About two minutes.\n");
   const outcomes = await Promise.all(PARTS.map(run));
   for (const { claim, ok, seconds } of outcomes) console.log(`  ${ok ? "ok  " : "FAIL"}  ${claim} (${seconds} s)`);
   for (const { script, ok, output } of outcomes) if (!ok) console.log(`\n--- ${script}\n${output.trim()}`);
