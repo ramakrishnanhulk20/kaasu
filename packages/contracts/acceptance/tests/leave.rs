@@ -2,11 +2,11 @@
 //! at any second, whoever else has failed, and the bonus goes back to the
 //! shop's free pool.
 //!
-//! Not covered here: the M4 ways of closing a plan (collect, claim_missed,
-//! release_bonus) and a knock open at the moment of leaving, a family that
-//! is a contract with its own signature rules, an account too short of XLM
-//! to open a gold line, a gold line that is full or frozen, token records
-//! archived by a long absence, and what leaving costs on the network.
+//! Not covered here: the other ways of closing a plan (collect.rs, knock.rs)
+//! and leaving during an open knock (knock.rs), a family that is a contract
+//! with its own signature rules, an account too short of XLM to open a gold
+//! line, a gold line that is full or frozen, token records archived by a
+//! long absence, and what leaving costs on the network.
 
 use acceptance::{
     call_signed, missing_signature, refusal, terms, Misbehaviour, PlanKey, World, LIVE_ROUND,

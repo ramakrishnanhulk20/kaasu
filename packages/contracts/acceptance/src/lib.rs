@@ -6,6 +6,11 @@
 //! The tests themselves live in `tests/`. Nothing here asserts a contract
 //! rule except `World::assert_books` and `World::with_life_rule_checked`,
 //! which several files share.
+//!
+//! The `collection` module adds the calls and checks the collection-day
+//! files share.
+
+pub mod collection;
 
 use std::{
     collections::{BTreeMap, BTreeSet},

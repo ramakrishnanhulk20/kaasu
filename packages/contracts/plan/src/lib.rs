@@ -23,6 +23,11 @@ pub const MIN_PERIOD_SECS: u64 = 5;
 /// The longest month a plan can use, in seconds: 30 days.
 pub const MAX_PERIOD_SECS: u64 = 30 * 24 * 60 * 60;
 
+/// The shortest time a shop has to answer a knock, in seconds, however short
+/// the plan's month. The time a shop has is `W = max(period_secs / 4,
+/// MIN_ANSWER_SECS)`.
+pub const MIN_ANSWER_SECS: u64 = 30;
+
 /// What the family and the shop both sign when they open a plan.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -128,9 +133,27 @@ pub enum Error {
     BelowMinimum = 310,
     /// An amount is not above zero.
     BadAmount = 311,
-    /// A figure that cannot happen: a sum past the largest number, or a
-    /// total below one of its parts.
+    /// A figure that cannot happen: a sum past the largest number, a total
+    /// below one of its parts, or a missed-answer claim worth nothing.
     BooksBroken = 312,
+    /// The grams named are not the plan's payout.
+    WrongAmount = 313,
+    /// The plan has nothing to pay out.
+    NothingSaved = 314,
+    /// Not every month is paid.
+    NotAllPaid = 315,
+    /// The plan has no bonus reserved.
+    NoBonus = 316,
+    /// A knock is already open.
+    AlreadyKnocked = 317,
+    /// No knock is open.
+    NoKnock = 318,
+    /// A knock is open.
+    KnockOpen = 319,
+    /// The window for this call has not opened yet.
+    TooEarly = 320,
+    /// The window for this call has closed.
+    TooLate = 321,
 }
 
 /// Where the plan contract keeps its records. `Config` lives in instance
@@ -232,6 +255,86 @@ pub struct Left {
     pub grams: i128,
     /// Bonus grams returned to the shop's free pool.
     pub bonus_returned: i128,
+}
+
+/// Published when a family collects its jewellery and the plan's gold goes
+/// to the shop.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Collected {
+    #[topic]
+    pub family: Address,
+    /// The family's own number for the plan closed.
+    #[topic]
+    pub plan: u32,
+    #[topic]
+    pub shop: Address,
+    /// The family's part of the payout: the grams saved on the plan.
+    pub grams: i128,
+    /// The bonus part of the payout: the bonus still reserved when every
+    /// month was paid, otherwise 0.
+    pub bonus: i128,
+}
+
+/// Published when a family that paid every month asks the shop to answer.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Knocked {
+    #[topic]
+    pub family: Address,
+    /// The family's own number for the plan.
+    #[topic]
+    pub plan: u32,
+    #[topic]
+    pub shop: Address,
+    /// The first second the shop's answer is too late.
+    pub answer_by: u64,
+}
+
+/// Published when the shop answers the family's open knock.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Answered {
+    #[topic]
+    pub family: Address,
+    /// The family's own number for the plan.
+    #[topic]
+    pub plan: u32,
+    #[topic]
+    pub shop: Address,
+}
+
+/// Published when a family whose knock went unanswered closes the plan and
+/// takes its grams and the bonus home.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ClaimedMissed {
+    #[topic]
+    pub family: Address,
+    /// The family's own number for the plan closed.
+    #[topic]
+    pub plan: u32,
+    #[topic]
+    pub shop: Address,
+    /// The grams saved on the plan, sent to the family.
+    pub grams: i128,
+    /// The bonus sent to the family with them.
+    pub bonus: i128,
+}
+
+/// Published when a plan's reserved bonus goes back to the shop's free pool.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BonusReleased {
+    #[topic]
+    pub family: Address,
+    /// The family's own number for the plan.
+    #[topic]
+    pub plan: u32,
+    #[topic]
+    pub shop: Address,
+    /// Bonus grams moved from reserved to free.
+    pub bonus: i128,
 }
 
 #[contract]
@@ -350,6 +453,22 @@ fn next_due(plan: &Plan) -> Option<u64> {
         .and_then(|span| plan.start.checked_add(span))
 }
 
+/// W, the time a shop has to answer a knock:
+/// `max(period_secs / 4, MIN_ANSWER_SECS)`. A quarter month and a floor
+/// cannot pass the largest number, so this needs no check.
+fn answer_secs(plan: &Plan) -> u64 {
+    (plan.terms.period_secs / 4).max(MIN_ANSWER_SECS)
+}
+
+/// The close of collection, `end + 4 * W`: the first second a family can
+/// no longer knock, and the earliest a shop can release the bonus of a plan
+/// where every month was paid.
+fn collection_close(plan: &Plan) -> Option<u64> {
+    answer_secs(plan)
+        .checked_mul(4)
+        .and_then(|span| plan_end(plan)?.checked_add(span))
+}
+
 /// `total - part` for a figure in the books. Every such total is a sum of
 /// parts that are never below zero, so a part larger than its total means
 /// the books no longer match the plans, and the call stops instead of
@@ -359,6 +478,56 @@ fn deduct(total: i128, part: i128) -> Result<i128, Error> {
         .checked_sub(part)
         .filter(|left| *left >= 0)
         .ok_or(Error::BooksBroken)
+}
+
+/// Where a closing plan's reserved bonus goes.
+enum BonusTo {
+    /// Back to the shop's free pool, so it can back a new plan.
+    Pool,
+    /// Out of the contract, in the same transfer as the plan's grams.
+    Payout,
+}
+
+/// Closes a plan in the books: takes its grams and its bonus off the shop
+/// and the totals, leaves it closed and empty with no open knock, and
+/// stores the plan, the shop and the totals. Every closing goes through
+/// here, so no way out can forget a figure the others lower.
+///
+/// Called before any gold moves, so no moment exists where gold has gone
+/// out while the books still show it owed. A refused transfer afterwards
+/// undoes the whole call, closing included.
+fn close_plan(
+    env: &Env,
+    family: &Address,
+    number: u32,
+    record: &mut Plan,
+    bonus_to: BonusTo,
+) -> Result<(), Error> {
+    let mut shop = load_shop(env, &record.shop);
+    let mut counters = load_counters(env);
+    shop.owed = deduct(shop.owed, record.grams)?;
+    shop.reserved = deduct(shop.reserved, record.bonus)?;
+    shop.open_plans = shop.open_plans.checked_sub(1).ok_or(Error::BooksBroken)?;
+    counters.owed = deduct(counters.owed, record.grams)?;
+    match bonus_to {
+        BonusTo::Pool => {
+            shop.free = shop
+                .free
+                .checked_add(record.bonus)
+                .ok_or(Error::BooksBroken)?;
+        }
+        BonusTo::Payout => counters.pooled = deduct(counters.pooled, record.bonus)?,
+    }
+    record.open = false;
+    record.grams = 0;
+    record.bonus = 0;
+    record.knocked_at = None;
+
+    store_plan(env, family, number, record);
+    store_shop(env, &record.shop, &shop);
+    store_counters(env, &counters);
+    keep_instance(env);
+    Ok(())
 }
 
 #[contractimpl]
@@ -380,9 +549,11 @@ impl PlanContract {
     /// Signed by `shop`. That one signature covers the single gold transfer
     /// of `grams` from `shop` to this contract.
     ///
-    /// Refuses with `BadAmount` when `grams` is not above zero, and with the
-    /// gold token's own refusal when the shop holds fewer grams. A refused
-    /// call moves nothing.
+    /// Refuses with `BadAmount` when `grams` is not above zero. The gold
+    /// token's own refusals come through, for example when the shop holds
+    /// fewer grams or has no gold line. A refused call moves nothing.
+    ///
+    /// Refuses with `BooksBroken` if the books no longer add up.
     ///
     /// Emits `Funded { shop, grams, free }`. Returns the shop's free pool
     /// after the call.
@@ -425,8 +596,11 @@ impl PlanContract {
     /// Signed by `shop`. The transfer out is this contract's own.
     ///
     /// Refuses with `BadAmount` when `grams` is not above zero, and with
-    /// `PoolTooSmall` when it is more than the shop's free pool. A refused
-    /// call moves nothing.
+    /// `PoolTooSmall` when it is more than the shop's free pool. The gold
+    /// token's own refusals come through, for example a shop account with
+    /// no gold line, or one that is full. A refused call moves nothing.
+    ///
+    /// Refuses with `BooksBroken` if the books no longer add up.
     ///
     /// Emits `Withdrawn { shop, grams, free }`. Returns the shop's free pool
     /// after the call.
@@ -469,6 +643,8 @@ impl PlanContract {
     /// `months` is outside 1 to 11, `period_secs` is outside 5 seconds to 30
     /// days, or `bonus_grams` is below zero; `PoolTooSmall` when the bonus is
     /// more than the shop's free pool.
+    ///
+    /// Refuses with `BooksBroken` if the books no longer add up.
     ///
     /// Emits `Joined { family, shop, plan, terms }`. Returns the family's own
     /// number for the new plan. Each family's numbers start at 1, whatever
@@ -554,6 +730,8 @@ impl PlanContract {
     /// `GoldMismatch` when the rise differs from the grams the desk reported
     /// or is zero; `BelowMinimum` when the rise is less than `min_grams`. A
     /// refused payment moves nothing.
+    ///
+    /// Refuses with `BooksBroken` if the books no longer add up.
     ///
     /// Emits `Paid { family, plan, usd, grams, paid, saved }`. Returns the
     /// grams credited.
@@ -647,9 +825,14 @@ impl PlanContract {
     ///
     /// Refuses, checking in this order: `NoSuchPlan` when `family` has no
     /// plan with that number; a missing signature of `family`; `PlanClosed`.
+    /// The gold token's own refusals come through, for example a family
+    /// account that cannot pay for a gold line, or one that is full.
     ///
-    /// The closed plan stays as a record, holding no grams and no bonus.
-    /// When it held no grams, no gold moves and no gold line is opened.
+    /// Refuses with `BooksBroken` if the books no longer add up.
+    ///
+    /// The closed plan stays as a record, holding no grams, no bonus and no
+    /// knock. When it held no grams, no gold moves and no gold line is
+    /// opened.
     ///
     /// Emits `Left { family, plan, shop, grams, bonus_returned }`. Returns
     /// the grams sent.
@@ -662,26 +845,7 @@ impl PlanContract {
 
         let grams = record.grams;
         let bonus = record.bonus;
-        let mut shop = load_shop(&env, &record.shop);
-        let mut counters = load_counters(&env);
-        shop.owed = deduct(shop.owed, grams)?;
-        shop.reserved = deduct(shop.reserved, bonus)?;
-        shop.free = shop.free.checked_add(bonus).ok_or(Error::BooksBroken)?;
-        shop.open_plans = shop.open_plans.checked_sub(1).ok_or(Error::BooksBroken)?;
-        counters.owed = deduct(counters.owed, grams)?;
-        record.open = false;
-        record.grams = 0;
-        record.bonus = 0;
-        record.knocked_at = None;
-
-        // The plan is stored closed and empty before any gold moves, so no
-        // moment exists where gold has gone out while the books still show
-        // it owed. A refused transfer undoes the whole call, closing
-        // included, and the family keeps its open plan.
-        store_plan(&env, &family, plan, &record);
-        store_shop(&env, &record.shop, &shop);
-        store_counters(&env, &counters);
-        keep_instance(&env);
+        close_plan(&env, &family, plan, &mut record, BonusTo::Pool)?;
 
         if grams > 0 {
             let gold = StellarAssetClient::new(&env, &load_config(&env).gold);
@@ -698,6 +862,323 @@ impl PlanContract {
         }
         .publish(&env);
         Ok(grams)
+    }
+
+    /// Closes `family`'s plan with that family's own number `plan` on
+    /// collection day: the family takes its jewellery and the plan's gold
+    /// goes to the shop. The payout is the grams saved, plus the bonus still
+    /// reserved when every month was paid. A bonus that does not go along
+    /// goes back to the shop's free pool. Allowed at any second while the
+    /// plan is open, a knock open or not.
+    ///
+    /// Signed by both `family` and the plan's own shop, each on these exact
+    /// arguments. When the shop is an account with no gold line, the shop's
+    /// signature opens one. The transfer out is this contract's own.
+    ///
+    /// Refuses, checking in this order: `NoSuchPlan` when `family` has no
+    /// plan with that number; a missing signature of `family` or of the
+    /// plan's shop; `PlanClosed`; `NothingSaved` when the payout is 0;
+    /// `WrongAmount` when `grams` is not exactly the payout. The gold token's
+    /// own refusals come through, for example a shop account that cannot pay
+    /// for a gold line, or one that is full.
+    ///
+    /// Refuses with `BooksBroken` if the books no longer add up.
+    ///
+    /// The closed plan stays as a record, holding no grams, no bonus and no
+    /// knock.
+    ///
+    /// Emits `Collected { family, plan, shop, grams, bonus }`. Returns the
+    /// payout.
+    pub fn collect(env: Env, family: Address, plan: u32, grams: i128) -> Result<i128, Error> {
+        let mut record = load_plan(&env, &family, plan)?;
+        family.require_auth();
+        record.shop.require_auth();
+        if !record.open {
+            return Err(Error::PlanClosed);
+        }
+
+        // Only the bonus still reserved can go along, so a bonus the shop
+        // has already taken back is never paid out a second time.
+        let every_month_paid = record.paid >= record.terms.months;
+        let (bonus, bonus_to) = if every_month_paid {
+            (record.bonus, BonusTo::Payout)
+        } else {
+            (0, BonusTo::Pool)
+        };
+        let saved = record.grams;
+        let payout = saved.checked_add(bonus).ok_or(Error::BooksBroken)?;
+        if payout <= 0 {
+            return Err(Error::NothingSaved);
+        }
+        // Both parties signed this figure, so the shop knows the exact
+        // grams it is taking before it hands over the jewellery.
+        if grams != payout {
+            return Err(Error::WrongAmount);
+        }
+
+        close_plan(&env, &family, plan, &mut record, bonus_to)?;
+
+        let gold = StellarAssetClient::new(&env, &load_config(&env).gold);
+        gold.trust(&record.shop);
+        gold.transfer(&env.current_contract_address(), &record.shop, &payout);
+
+        Collected {
+            family,
+            plan,
+            shop: record.shop,
+            grams: saved,
+            bonus,
+        }
+        .publish(&env);
+        Ok(payout)
+    }
+
+    /// Asks the shop to answer, on a plan where every month is paid and a
+    /// bonus is still reserved. A shop that does not answer within `W`
+    /// seconds lets the family take its grams and the bonus with
+    /// `claim_missed`.
+    ///
+    /// `end` is `start + months * period_secs` and `W` is
+    /// `max(period_secs / 4, MIN_ANSWER_SECS)`. A knock is accepted from
+    /// `end` and before `end + 4 * W`, the close of collection. The family
+    /// may knock again after each answer.
+    ///
+    /// Signed by `family`.
+    ///
+    /// Refuses, checking in this order: `NoSuchPlan`; a missing signature of
+    /// `family`; `PlanClosed`; `NotAllPaid`; `NoBonus`; `AlreadyKnocked`;
+    /// `TooEarly` before `end`; `TooLate` from the close of collection.
+    ///
+    /// Emits `Knocked { family, plan, shop, answer_by }`. Returns
+    /// `answer_by`, the first second the shop's answer is too late: now
+    /// plus `W`.
+    pub fn knock(env: Env, family: Address, plan: u32) -> Result<u64, Error> {
+        let mut record = load_plan(&env, &family, plan)?;
+        family.require_auth();
+        if !record.open {
+            return Err(Error::PlanClosed);
+        }
+        if record.paid < record.terms.months {
+            return Err(Error::NotAllPaid);
+        }
+        if record.bonus <= 0 {
+            return Err(Error::NoBonus);
+        }
+        if record.knocked_at.is_some() {
+            return Err(Error::AlreadyKnocked);
+        }
+        let now = env.ledger().timestamp();
+        // A time too late to write down keeps the window shut, never open
+        // for ever: an end that cannot be written has not come yet, and a
+        // close or a deadline that cannot be written has already passed.
+        let end = plan_end(&record).ok_or(Error::TooEarly)?;
+        if now < end {
+            return Err(Error::TooEarly);
+        }
+        let close = collection_close(&record).ok_or(Error::TooLate)?;
+        if now >= close {
+            return Err(Error::TooLate);
+        }
+        let answer_by = now
+            .checked_add(answer_secs(&record))
+            .ok_or(Error::TooLate)?;
+
+        // A knock moves no gold and no pool, so only the plan is written and
+        // the call never meets other families' calls at the same shop.
+        record.knocked_at = Some(now);
+        store_plan(&env, &family, plan, &record);
+        keep_instance(&env);
+
+        Knocked {
+            family,
+            plan,
+            shop: record.shop,
+            answer_by,
+        }
+        .publish(&env);
+        Ok(answer_by)
+    }
+
+    /// Answers the family's open knock and clears it. The family then has
+    /// at least `W` seconds to come and collect before the shop may release
+    /// the bonus.
+    ///
+    /// Signed by the plan's own shop.
+    ///
+    /// Refuses, checking in this order: `NoSuchPlan`; a missing signature of
+    /// the plan's shop; `PlanClosed`; `NoKnock`; `TooLate` from `W` seconds
+    /// after the knock.
+    ///
+    /// Emits `Answered { family, plan, shop }`.
+    pub fn answer(env: Env, family: Address, plan: u32) -> Result<(), Error> {
+        let mut record = load_plan(&env, &family, plan)?;
+        record.shop.require_auth();
+        if !record.open {
+            return Err(Error::PlanClosed);
+        }
+        let knocked_at = record.knocked_at.ok_or(Error::NoKnock)?;
+        let now = env.ledger().timestamp();
+        // The answer window ends at the very second the claim window opens,
+        // so the two can never both be open in one ledger.
+        let answer_by = knocked_at
+            .checked_add(answer_secs(&record))
+            .ok_or(Error::TooLate)?;
+        if now >= answer_by {
+            return Err(Error::TooLate);
+        }
+
+        record.knocked_at = None;
+        record.answered_at = Some(now);
+        store_plan(&env, &family, plan, &record);
+        keep_instance(&env);
+
+        Answered {
+            family,
+            plan,
+            shop: record.shop,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// Closes the plan once the shop has left the family's knock unanswered
+    /// for `W` seconds, and sends the family every gram saved plus the
+    /// bonus, in one transfer. The claim never expires.
+    ///
+    /// Signed by `family`. When the family is an account with no gold line,
+    /// the same signature opens one. The transfer out is this contract's
+    /// own.
+    ///
+    /// Refuses, checking in this order: `NoSuchPlan`; a missing signature of
+    /// `family`; `PlanClosed`; `NoKnock`; `TooEarly` before `W` seconds
+    /// after the knock. The gold token's own refusals come through, for
+    /// example a family account that cannot pay for a gold line, or one that
+    /// is full.
+    ///
+    /// Refuses with `BooksBroken` if the books no longer add up.
+    ///
+    /// The closed plan stays as a record, holding no grams, no bonus and no
+    /// knock.
+    ///
+    /// Emits `ClaimedMissed { family, plan, shop, grams, bonus }`. Returns
+    /// the grams plus the bonus.
+    pub fn claim_missed(env: Env, family: Address, plan: u32) -> Result<i128, Error> {
+        let mut record = load_plan(&env, &family, plan)?;
+        family.require_auth();
+        if !record.open {
+            return Err(Error::PlanClosed);
+        }
+        let knocked_at = record.knocked_at.ok_or(Error::NoKnock)?;
+        let now = env.ledger().timestamp();
+        // No end to this window: a shop that let the knock pass cannot run
+        // the clock out on the family.
+        let missed_from = knocked_at
+            .checked_add(answer_secs(&record))
+            .ok_or(Error::TooEarly)?;
+        if now < missed_from {
+            return Err(Error::TooEarly);
+        }
+
+        // A knock opens only with every month paid and a bonus reserved, and
+        // nothing lowers the bonus while it stays open, so the sum is above
+        // zero. If it ever were not, the books no longer match the plans.
+        let grams = record.grams;
+        let bonus = record.bonus;
+        let sum = grams
+            .checked_add(bonus)
+            .filter(|sum| *sum > 0)
+            .ok_or(Error::BooksBroken)?;
+
+        close_plan(&env, &family, plan, &mut record, BonusTo::Payout)?;
+
+        let gold = StellarAssetClient::new(&env, &load_config(&env).gold);
+        gold.trust(&family);
+        gold.transfer(&env.current_contract_address(), &family, &sum);
+
+        ClaimedMissed {
+            family,
+            plan,
+            shop: record.shop,
+            grams,
+            bonus,
+        }
+        .publish(&env);
+        Ok(sum)
+    }
+
+    /// Moves the plan's reserved bonus back to the shop's free pool once
+    /// the family can no longer earn it. The plan stays open with its
+    /// grams, and no gold moves.
+    ///
+    /// With months missing, allowed from `end`. With every month paid,
+    /// allowed while no knock is open, from the close of collection
+    /// (`end + 4 * W`) or from `W` seconds after the shop's latest answer,
+    /// whichever is later.
+    ///
+    /// Signed by the plan's own shop.
+    ///
+    /// Refuses, checking in this order: `NoSuchPlan`; a missing signature of
+    /// the plan's shop; `PlanClosed`; `NoBonus`; then, with months missing,
+    /// `TooEarly`; with every month paid, `KnockOpen`, then `TooEarly`.
+    ///
+    /// Refuses with `BooksBroken` if the books no longer add up.
+    ///
+    /// Emits `BonusReleased { family, plan, shop, bonus }`. Returns the
+    /// bonus.
+    pub fn release_bonus(env: Env, family: Address, plan: u32) -> Result<i128, Error> {
+        let mut record = load_plan(&env, &family, plan)?;
+        record.shop.require_auth();
+        if !record.open {
+            return Err(Error::PlanClosed);
+        }
+        let bonus = record.bonus;
+        if bonus <= 0 {
+            return Err(Error::NoBonus);
+        }
+        let now = env.ledger().timestamp();
+        // A time too late to write down has not come yet, so the bonus
+        // stays reserved rather than being freed early.
+        let release_from = if record.paid < record.terms.months {
+            plan_end(&record).ok_or(Error::TooEarly)?
+        } else {
+            // With every month paid the family may still knock, so the shop
+            // waits out the whole collection and, after its latest answer,
+            // one more answer time for the family to come and collect.
+            if record.knocked_at.is_some() {
+                return Err(Error::KnockOpen);
+            }
+            let close = collection_close(&record).ok_or(Error::TooEarly)?;
+            let after_answer = match record.answered_at {
+                Some(at) => at
+                    .checked_add(answer_secs(&record))
+                    .ok_or(Error::TooEarly)?,
+                None => 0,
+            };
+            close.max(after_answer)
+        };
+        if now < release_from {
+            return Err(Error::TooEarly);
+        }
+
+        let mut shop = load_shop(&env, &record.shop);
+        shop.reserved = deduct(shop.reserved, bonus)?;
+        shop.free = shop.free.checked_add(bonus).ok_or(Error::BooksBroken)?;
+        record.bonus = 0;
+
+        // The bonus only moves inside the shop's own pool, so the totals stay
+        // as they are and the release never names them.
+        store_plan(&env, &family, plan, &record);
+        store_shop(&env, &record.shop, &shop);
+        keep_instance(&env);
+
+        BonusReleased {
+            family,
+            plan,
+            shop: record.shop,
+            bonus,
+        }
+        .publish(&env);
+        Ok(bonus)
     }
 
     /// Returns `family`'s plan with that family's own number `plan`. Nobody
