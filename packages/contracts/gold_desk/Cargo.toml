@@ -1,0 +1,14 @@
+[package]
+name = "gold_desk"
+version = "0.1.0"
+description = "Sells test gold for test dollars at the Reflector gold price."
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }

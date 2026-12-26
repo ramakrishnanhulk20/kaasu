@@ -30,3 +30,6 @@ dist/
 coverage/
 *.log
 *.tsbuildinfo
+
+# earlier test deployments
+deployments/archive/

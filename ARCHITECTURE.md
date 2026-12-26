@@ -23,7 +23,6 @@ pub struct Terms {
 }
 
 pub struct Plan {
-    pub family: Address,
     pub shop: Address,
     pub terms: Terms,
     pub start: u64,
@@ -36,22 +35,24 @@ pub struct Plan {
 }
 ```
 
+A plan is found by its family and that family's own plan number, counted from 1. There is no number shared by everyone, so two families joining in the same second never reach for the same record.
+
 `end` is `start + months * period_secs`. `W`, the time a shop has to answer, is `max(period_secs / 4, 30)`. The collection window is `4 * W`, one month for any month of two minutes or longer.
 
 | Function | Signed by | Allowed | Effect |
 |---|---|---|---|
 | `fund_pool(shop, grams)` | shop | always | shop's gold into its free pool |
 | `withdraw_pool(shop, grams)` | shop | up to the free pool | free pool back to the shop |
-| `join(family, shop, terms) -> u64` | family and shop | free pool covers the bonus | opens a plan, reserves the bonus |
-| `pay(plan, min_grams) -> i128` | family | payment k from `start + (k - 1) * period_secs`, before `end` | buys gold into the plan |
-| `leave(plan) -> i128` | family | while open | all grams to the family, bonus to the free pool |
-| `collect(plan, grams)` | family and shop | while open, `grams` matches exactly | grams to the shop, with the bonus when every month was paid |
-| `knock(plan)` | family | every month paid, bonus reserved, no open knock, from `end`, before `end + 4W` | records the visit |
-| `answer(plan)` | shop | before knock + W | clears the knock |
-| `claim_missed(plan) -> i128` | family | from knock + W | grams and bonus to the family |
-| `release_bonus(plan)` | shop | months missing: from `end`. All paid: no open knock, from `end + 4W` and from the last answer + W | bonus to the free pool, the family's grams stay |
+| `join(family, shop, terms) -> u32` | family and shop | free pool covers the bonus | opens a plan, reserves the bonus |
+| `pay(family, plan, min_grams) -> i128` | family | payment k from `start + (k - 1) * period_secs`, before `end` | buys gold into the plan |
+| `leave(family, plan) -> i128` | family | while open | all grams to the family, bonus to the free pool |
+| `collect(family, plan, grams)` | family and shop | while open, `grams` matches exactly | grams to the shop, with the bonus when every month was paid |
+| `knock(family, plan)` | family | every month paid, bonus reserved, no open knock, from `end`, before `end + 4W` | records the visit |
+| `answer(family, plan)` | the plan's shop | before knock + W | clears the knock |
+| `claim_missed(family, plan) -> i128` | family | from knock + W | grams and bonus to the family |
+| `release_bonus(family, plan)` | the plan's shop | months missing: from `end`. All paid: no open knock, from `end + 4W` and from the last answer + W | bonus to the free pool, the family's grams stay |
 
-Reads: `get_plan(plan)`, `get_shop(shop)`, `plans_of(family, from, limit)`, `totals()`, `config()`. `totals` puts the gold owed and pooled next to the gold really held.
+Reads: `get_plan(family, plan)`, `get_shop(shop)`, `plan_count(family)`, `totals()`, `config()`. `totals` puts the gold owed and pooled next to the gold really held.
 
 ## `gold_desk`
 

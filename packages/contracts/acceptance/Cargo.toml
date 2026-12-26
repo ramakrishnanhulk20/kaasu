@@ -1,0 +1,20 @@
+[package]
+name = "acceptance"
+version = "0.0.0"
+description = "Acceptance tests for the faucet, gold desk and plan contracts, written before their code."
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+faucet = { path = "../faucet" }
+gold_desk = { path = "../gold_desk" }
+plan = { path = "../plan" }
+
+[dev-dependencies]
+proptest = { workspace = true }
+num-bigint = { workspace = true }

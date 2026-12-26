@@ -70,6 +70,7 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 | C12 | There is no owner, no admin and no way to replace the code | A hidden way in, including ours |
 | C13 | No record that matters can be deleted by expiry. No call loops over a list that grows | A plan that vanishes, or a family that can no longer join |
 | C14 | A live shop that answers in time never loses its bonus, and no family can hold that bonus back without end | A family skipping the shop to keep the bonus |
+| C22 | One family's call never fails because another family acted at the same moment. The records a call touches depend only on its own family and shop | A busy hour, or an attacker flooding the contract, locking families out |
 
 ### The gold desk and the faucet
 
@@ -112,10 +113,16 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 
 | Before | After |
 |---|---|
-| Calls named the family or shop next to the plan number | Calls name only the plan. The signer is read from its record |
+| Calls named the family and the shop next to a plan number | A plan is found by its family. The shop is read from the plan's own record |
 | A plan collected early left its bonus reserved for ever | Every way of closing a plan clears the bonus |
 | A payment that bought zero grams counted as a month | It is refused |
 | The last payment and the release of the bonus could share a second | Windows no longer touch |
 | A very short month gave the shop one second to answer | Never less than 30 seconds |
 | A family could knock again and again and hold the bonus back | Knocks are allowed only in the collection window |
 | A shop could answer a knock and release the bonus a second later | The family gets a full W to come and collect |
+
+Found later, by letting six families use the test network at once:
+
+| Before | After |
+|---|---|
+| All plans shared one running number, so families joining together blocked each other | Each family counts its own plans |
