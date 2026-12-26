@@ -1,6 +1,6 @@
 //! Collecting: on collection day the family takes its jewellery, and both
 //! sides sign one call that closes the plan and sends its gold to the shop,
-//! with the bonus only when every month was paid.
+//! with the bonus only when every month was paid within its own month.
 //!
 //! Not covered here: knocks, answers, claims and releases on their own
 //! (knock.rs), long runs of good and bad faith (good_and_bad_faith.rs),
@@ -44,15 +44,19 @@ fn bonus_terms() -> Terms {
 }
 
 /// New families, one per entry, each with a plan opened now at the entry's
-/// shop on `bonus_terms`; then, at the third month's first second, each
-/// makes the entry's number of payments. Call it at the start time.
+/// shop on `bonus_terms`, each making the entry's number of payments, every
+/// one within its own month. The clock then stands at the third month's
+/// first second. Call it at the start time.
 fn paid_plans<const N: usize>(world: &World, entries: [(&Address, u32); N]) -> [(Address, u32); N] {
     assert_eq!(world.now(), START_TIME);
     let plans = entries.map(|(shop, _)| world.family_with_plan(shop, &bonus_terms()));
+    let paying: std::vec::Vec<(&Address, u32, u32)> = plans
+        .iter()
+        .zip(entries)
+        .map(|((family, id), (_, payments))| (family, *id, payments))
+        .collect();
+    world.pay_on_time(&paying);
     world.move_to(START_TIME + 120);
-    for ((family, id), (_, payments)) in plans.iter().zip(entries) {
-        world.pay_months(family, *id, payments);
-    }
     plans
 }
 
@@ -64,10 +68,13 @@ fn the_payout_is_the_grams_saved_plus_the_bonus_only_when_every_month_was_paid()
     let families: std::vec::Vec<(Address, u32)> = (0..4)
         .map(|_| world.family_with_plan(&shop, &bonus_terms()))
         .collect();
+    let paying: std::vec::Vec<(&Address, u32, u32)> = families
+        .iter()
+        .enumerate()
+        .map(|(payments, (family, id))| (family, *id, payments as u32))
+        .collect();
+    world.pay_on_time(&paying);
     world.move_to(START_TIME + 120);
-    for (payments, (family, id)) in families.iter().enumerate() {
-        world.pay_months(family, *id, payments as u32);
-    }
     let books = || world.assert_books(&families, std::slice::from_ref(&shop));
     books();
 
@@ -139,8 +146,9 @@ fn a_released_bonus_is_never_paid_out_again() {
     let plans = [(full.clone(), full_id), (short.clone(), short_id)];
     let holders = [&full, &short, &shop, &world.plan];
 
-    // Months missing: the bonus can be released from the end.
-    world.move_to(END);
+    // Months missing: the bonus can be released from the second the first
+    // unpaid month is over, here the second month, long before the end.
+    assert_eq!(world.now(), START_TIME + 120);
     assert_eq!(world.assert_releases(&short, short_id), BONUS);
     world.assert_refused(&holders, Error::WrongAmount, || {
         world.collect(&short, short_id, HUNDRED_DOLLARS_OF_GOLD + BONUS)
@@ -214,7 +222,7 @@ fn collecting_is_accepted_from_the_first_second_to_long_after_the_end() {
         HUNDRED_DOLLARS_OF_GOLD
     );
 
-    // Every month paid early, then collected one second before the end, at
+    // Every month paid on time, then collected one second before the end, at
     // it, after it, and twenty days after the close, with the bonus still
     // reserved each time.
     let full = paid_plans(&world, [(&shop, 3); 4]);
@@ -258,7 +266,7 @@ fn collecting_during_an_open_knock_closes_the_plan_and_ends_the_knock() {
         world.assert_collects(&family, id),
         3 * HUNDRED_DOLLARS_OF_GOLD + BONUS
     );
-    assert_eq!(world.plan().get_plan(&family, &id).knocked_at, None);
+    assert_eq!(world.plan().get_plan(&family, &id).knocked_at, 0);
 
     world.assert_refused(&holders, Error::PlanClosed, || world.answer(&family, id));
     world.move_to(END + ANSWER_SECS);
@@ -406,8 +414,8 @@ fn a_shop_account_with_no_gold_line_gets_its_payout_in_one_call() {
     let world = World::new();
     let shop = world.new_account();
     let (family, id) = world.family_with_plan(&shop, &terms(HUNDRED_DOLLARS, 3, 60, 0));
-    world.move_to(START_TIME + 60);
     world.pay_months(&family, id, 2);
+    assert_eq!(world.now(), START_TIME + 60);
     assert_eq!(world.gold_line(&shop), None);
 
     // The helper asserts the shop signed `collect` with `trust` inside it,
@@ -516,11 +524,10 @@ fn collecting_touches_only_its_plan_its_shop_and_the_totals_whatever_others_do()
         assert_eq!(world.open_plan(&other, &other_shop, &bonus_terms()), 1);
         others.push(other);
     }
-    world.move_to(START_TIME + 120);
-    world.pay_months(&family, 1, 3);
-    for other in &others {
-        world.pay_months(other, 1, 3);
-    }
+    let mut paying = vec![(&family, 1, 3)];
+    paying.extend(others.iter().map(|other| (other, 1, 3)));
+    world.pay_on_time(&paying);
+    assert_eq!(world.now(), START_TIME + 120);
     let payout = 3 * HUNDRED_DOLLARS_OF_GOLD + BONUS;
     for other in &others[..2] {
         assert_eq!(world.collect(other, 1, payout), Ok(payout));

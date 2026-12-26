@@ -13,7 +13,7 @@
 
 use acceptance::{
     call_signed, missing_signature, refusal, terms, PlanKey, World, ONE_DOLLAR,
-    RENEW_AFTER_LEDGERS, START_TIME,
+    RENEW_AFTER_LEDGERS, START_TIME, TOP_UP_LEDGERS,
 };
 use plan::{Error, Left, Terms, MIN_ANSWER_SECS};
 use soroban_sdk::{
@@ -54,16 +54,23 @@ fn bonus_terms() -> Terms {
 type PlanId = (Address, u32);
 
 /// New families, one per entry, each with a plan opened now at the entry's
-/// shop on its terms; then, at the last month's first second, each makes
-/// the entry's number of payments. All entries share one month length.
+/// shop on its terms, each making the entry's number of payments, every one
+/// within its own month. The clock then stands at the last month's first
+/// second. All entries share one month length.
 fn plans_paid<const N: usize>(world: &World, entries: [(&Address, &Terms, u32); N]) -> [PlanId; N] {
     let start = world.now();
     let plans = entries.map(|(shop, terms, _)| world.family_with_plan(shop, terms));
+    let paying: std::vec::Vec<(&Address, u32, u32)> = plans
+        .iter()
+        .zip(&entries)
+        .map(|((family, id), (_, _, payments))| (family, *id, *payments))
+        .collect();
+    world.pay_on_time(&paying);
     let last_month = u64::from(entries[0].1.months - 1) * entries[0].1.period_secs;
     world.move_to(start + last_month);
     for ((family, id), (_, _, payments)) in plans.iter().zip(entries) {
         assert_eq!(
-            world.pay_months(family, *id, payments),
+            world.plan().get_plan(family, id).grams,
             i128::from(payments) * HUNDRED_DOLLARS_OF_GOLD
         );
     }
@@ -116,12 +123,13 @@ fn every_boundary_holds(period: u64, w: u64) {
     let close = end + 4 * w;
 
     let full = (&shop, &plan_terms, 3);
-    let one_month = (&shop, &plan_terms, 1);
+    // Only the last month is missing, so the bonus is free from the end.
+    let two_months = (&shop, &plan_terms, 2);
     let [answered_at_once, answered_last, answered_late, claimed, knocked_after, last_knock, last_knock_too, refused_late, quiet, short, short_too] =
         plans_paid(
             &world,
             [
-                full, full, full, full, full, full, full, full, full, one_month, one_month,
+                full, full, full, full, full, full, full, full, full, two_months, two_months,
             ],
         );
     let plans = [
@@ -363,11 +371,8 @@ fn only_the_plans_own_shop_can_answer() {
         assert_eq!(world.snapshot(&parties), before);
     }
     assert_eq!(signed_by::<()>(&world, "answer", &plan, &[&shop]), Ok(()));
-    assert_eq!(world.plan().get_plan(&plan.0, &plan.1).knocked_at, None);
-    assert_eq!(
-        world.plan().get_plan(&other.0, &other.1).knocked_at,
-        Some(END)
-    );
+    assert_eq!(world.plan().get_plan(&plan.0, &plan.1).knocked_at, 0);
+    assert_eq!(world.plan().get_plan(&other.0, &other.1).knocked_at, END);
 }
 
 // C1, C10
@@ -447,7 +452,6 @@ fn a_family_account_with_no_gold_line_gets_grams_and_bonus_in_one_claim() {
     // allowed here and the signatures actually asked for are asserted.
     world.faucet().mock_all_auths().claim(&account);
     let id = world.open_plan(&account, &shop, &bonus_terms());
-    world.move_to(START_TIME + 120);
     world.pay_months(&account, id, 3);
     world.move_to(END);
     world.assert_knocks(&account, id, ANSWER_SECS);
@@ -645,7 +649,7 @@ fn the_family_may_knock_again_after_each_answer_until_the_close() {
     world.assert_refused(&holders, Error::NoKnock, || world.claim_missed(&family, id));
     assert_eq!(
         world.plan().get_plan(&family, &id).answered_at,
-        Some(CLOSE + ANSWER_SECS - 2)
+        CLOSE + ANSWER_SECS - 2
     );
 
     // Every gram stays the family's to collect or take home.
@@ -681,10 +685,7 @@ fn leaving_during_an_open_knock_sends_every_gram_home_and_ends_the_knock() {
     );
     let closed = world.plan().get_plan(&family, &id);
     assert!(!closed.open);
-    assert_eq!(
-        (closed.grams, closed.bonus, closed.knocked_at),
-        (0, 0, None)
-    );
+    assert_eq!((closed.grams, closed.bonus, closed.knocked_at), (0, 0, 0));
     assert_eq!(world.gold_of(&family), 3 * HUNDRED_DOLLARS_OF_GOLD);
     assert_eq!(world.plan().get_shop(&shop).free, BONUS);
 
@@ -785,12 +786,9 @@ fn each_call_touches_only_its_own_plan_its_shop_and_for_gold_the_totals() {
         assert_eq!(world.open_plan(&other, &other_shop, &bonus_terms()), 1);
         others.push(other);
     }
-    world.move_to(START_TIME + 120);
-    world.pay_months(&family, 1, 3);
-    world.pay_months(&family, 2, 3);
-    for other in &others {
-        world.pay_months(other, 1, 3);
-    }
+    let mut paying = vec![(&family, 1, 3), (&family, 2, 3)];
+    paying.extend(others.iter().map(|other| (other, 1, 3)));
+    world.pay_on_time(&paying);
     let keys = |keys: &[PlanKey]| -> std::collections::BTreeSet<xdr::ScVal> {
         keys.iter().map(|key| world.key(key)).collect()
     };
@@ -856,32 +854,40 @@ fn knocks_and_answers_renew_the_plan_after_17_281_ledgers_and_not_at_17_280() {
         world.family_with_plan(&shop, &terms(HUNDRED_DOLLARS, 1, THIRTY_DAYS, BONUS));
     world.pay_months(&family, id, 1);
     let longest = world.max_life();
-    let lives = || {
+    let plan_life = || {
         let records = world.records(&world.plan);
-        [
-            world.key(&PlanKey::Plan(family.clone(), id)),
-            xdr::ScVal::LedgerKeyContractInstance,
-        ]
-        .map(|key| world.life_left(records[&key].1))
+        world.life_left(records[&world.key(&PlanKey::Plan(family.clone(), id))].1)
     };
-    let knock = || world.with_life_rule_checked(&world.plan, || world.knock(&family, id));
-    let answer = || world.with_life_rule_checked(&world.plan, || world.answer(&family, id));
+    // Thirty quiet days leave the instance far short of the longest life,
+    // so each call here adds exactly one top-up to it and no more.
+    let topped_up = |call: &dyn Fn() -> Result<(), Error>| {
+        let before = instance_until(&world);
+        world.with_life_rule_checked(&world.plan, call).unwrap();
+        assert_eq!(instance_until(&world), before + TOP_UP_LEDGERS);
+    };
+    let knock = || topped_up(&|| world.knock(&family, id).map(|_| ()));
+    let answer = || topped_up(&|| world.answer(&family, id));
 
     world.move_to(START_TIME + THIRTY_DAYS);
-    knock().unwrap();
-    assert_eq!(lives(), [longest; 2]);
+    knock();
+    assert_eq!(plan_life(), longest);
     world.advance_ledgers(RENEW_AFTER_LEDGERS);
-    answer().unwrap();
-    assert_eq!(lives(), [longest - RENEW_AFTER_LEDGERS; 2]);
+    answer();
+    assert_eq!(plan_life(), longest - RENEW_AFTER_LEDGERS);
     world.advance_ledgers(1);
-    knock().unwrap();
-    assert_eq!(lives(), [longest; 2]);
+    knock();
+    assert_eq!(plan_life(), longest);
     world.advance_ledgers(RENEW_AFTER_LEDGERS + 1);
-    answer().unwrap();
-    assert_eq!(lives(), [longest; 2]);
+    answer();
+    assert_eq!(plan_life(), longest);
     world.advance_ledgers(RENEW_AFTER_LEDGERS);
-    knock().unwrap();
-    assert_eq!(lives(), [longest - RENEW_AFTER_LEDGERS; 2]);
+    knock();
+    assert_eq!(plan_life(), longest - RENEW_AFTER_LEDGERS);
+}
+
+/// The last ledger the plan contract's instance lives to.
+fn instance_until(world: &World) -> u32 {
+    world.records(&world.plan)[&xdr::ScVal::LedgerKeyContractInstance].1
 }
 
 // C13
@@ -907,35 +913,52 @@ fn claims_and_releases_renew_what_they_write_after_17_281_ledgers_and_not_at_17_
         let records = world.records(&world.plan);
         let mut keys: std::vec::Vec<xdr::ScVal> = keys.iter().map(|key| world.key(key)).collect();
         keys.push(world.key(&PlanKey::Plan(family.clone(), *id)));
-        keys.push(xdr::ScVal::LedgerKeyContractInstance);
         keys.iter()
             .map(|key| world.life_left(records[key].1))
             .collect::<std::vec::Vec<u32>>()
     };
+    // Each returns its outcome and what it added to the instance.
     let claim = |(family, id): &PlanId| {
-        world.with_life_rule_checked(&world.plan, || world.claim_missed(family, *id))
+        let before = instance_until(&world);
+        let outcome = world.with_life_rule_checked(&world.plan, || world.claim_missed(family, *id));
+        (outcome, instance_until(&world) - before)
     };
     let release = |(family, id): &PlanId| {
-        world.with_life_rule_checked(&world.plan, || world.release_bonus(family, *id))
+        let before = instance_until(&world);
+        let outcome =
+            world.with_life_rule_checked(&world.plan, || world.release_bonus(family, *id));
+        (outcome, instance_until(&world) - before)
     };
     let with_totals = [PlanKey::Shop(shop.clone()), PlanKey::Counters];
     let shop_only = [PlanKey::Shop(shop.clone())];
 
     // A funding renews the shop and the totals, the knocks renew the plans.
+    // Those three calls also take the instance, four days short, to 17,277
+    // ledgers short of the longest life.
     world.move_to(end);
     world.plan().mock_all_auths().fund_pool(&shop, &1);
     world.knock(&claimed.0, claimed.1).unwrap();
     world.knock(&claimed_later.0, claimed_later.1).unwrap();
+    assert_eq!(
+        world.life_left(instance_until(&world)),
+        longest - (RENEW_AFTER_LEDGERS - 3)
+    );
     world.advance_ledgers(RENEW_AFTER_LEDGERS);
     assert_eq!(world.now(), end + w);
-    assert_eq!(claim(&claimed), Ok(HUNDRED_DOLLARS_OF_GOLD + BONUS));
+    assert_eq!(
+        claim(&claimed),
+        (Ok(HUNDRED_DOLLARS_OF_GOLD + BONUS), TOP_UP_LEDGERS)
+    );
     assert_eq!(
         lives(&claimed, &with_totals),
-        [longest - RENEW_AFTER_LEDGERS; 4]
+        [longest - RENEW_AFTER_LEDGERS; 3]
     );
     world.advance_ledgers(1);
-    assert_eq!(claim(&claimed_later), Ok(HUNDRED_DOLLARS_OF_GOLD + BONUS));
-    assert_eq!(lives(&claimed_later, &with_totals), [longest; 4]);
+    assert_eq!(
+        claim(&claimed_later),
+        (Ok(HUNDRED_DOLLARS_OF_GOLD + BONUS), 0)
+    );
+    assert_eq!(lives(&claimed_later, &with_totals), [longest; 3]);
 
     // Answered one answer time before the close, released at the close.
     world.move_to(close - w);
@@ -946,12 +969,12 @@ fn claims_and_releases_renew_what_they_write_after_17_281_ledgers_and_not_at_17_
     }
     world.advance_ledgers(RENEW_AFTER_LEDGERS);
     assert_eq!(world.now(), close);
-    assert_eq!(release(&released), Ok(BONUS));
+    assert_eq!(release(&released), (Ok(BONUS), TOP_UP_LEDGERS));
     assert_eq!(
         lives(&released, &shop_only),
-        [longest - RENEW_AFTER_LEDGERS; 3]
+        [longest - RENEW_AFTER_LEDGERS; 2]
     );
     world.advance_ledgers(1);
-    assert_eq!(release(&released_later), Ok(BONUS));
-    assert_eq!(lives(&released_later, &shop_only), [longest; 3]);
+    assert_eq!(release(&released_later), (Ok(BONUS), 0));
+    assert_eq!(lives(&released_later, &shop_only), [longest; 2]);
 }

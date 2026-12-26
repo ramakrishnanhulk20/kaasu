@@ -164,7 +164,7 @@ fn assert_leaves_in_full(world: &World, family: &Address, id: u32) -> i128 {
             grams: 0,
             bonus: 0,
             open: false,
-            knocked_at: None,
+            knocked_at: 0,
             ..before.clone()
         }
     );
@@ -280,7 +280,6 @@ fn the_closed_plan_holds_nothing_and_refuses_every_later_write() {
     let (family, id) = family_with_plan(&world, &shop, &bonus_terms());
     pay(&world, &family, id);
     world.move_to(START_TIME + 60);
-    let open = world.plan().get_plan(&family, &id);
 
     assert_eq!(
         assert_leaves_in_full(&world, &family, id),
@@ -296,8 +295,8 @@ fn the_closed_plan_holds_nothing_and_refuses_every_later_write() {
             paid: 1,
             grams: 0,
             bonus: 0,
-            knocked_at: None,
-            answered_at: open.answered_at,
+            knocked_at: 0,
+            answered_at: 0,
             open: false,
         }
     );

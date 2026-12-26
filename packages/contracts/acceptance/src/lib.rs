@@ -69,8 +69,14 @@ pub const MAX_ENTRY_TTL: u32 = 3_110_400;
 pub const FRIENDBOT_STROOPS: i64 = 100_000_000_000;
 
 /// About one day of ledgers. A record's life is renewed only once this many
-/// ledgers have passed since it was last at the maximum.
+/// ledgers have passed since it was last at the maximum, and a contract's
+/// instance gains nothing while it is this many or fewer short of it.
 pub const RENEW_AFTER_LEDGERS: u32 = 17_280;
+
+/// What a writing call adds to a contract's instance once more than a day
+/// of its life is missing, however much more is missing. The constructors
+/// alone lift an instance to the longest life.
+pub const TOP_UP_LEDGERS: u32 = 17_281;
 
 /// The storage keys the interface sheet fixes, copied here so the tests can
 /// name a contract's records without reaching into its code. A contract
@@ -826,7 +832,9 @@ impl World {
     /// holds: a new record starts at the longest life; a record written
     /// while due (more than 17,280 ledgers short of the longest life) ends at
     /// the longest life; a record written while not due keeps the life it
-    /// had. The instance counts as written by every call.
+    /// had. The instance counts as written by every call, and gains exactly
+    /// `TOP_UP_LEDGERS` when more than 17,280 ledgers of its life are
+    /// missing, nothing otherwise.
     pub fn with_life_rule_checked<R>(&self, contract: &Address, call: impl FnOnce() -> R) -> R {
         let before = self.records(contract);
         let outcome = call();
@@ -837,9 +845,21 @@ impl World {
                 assert_eq!(self.life_left(*until), longest, "new record {key:?}");
                 continue;
             };
-            let written = key == &xdr::ScVal::LedgerKeyContractInstance
-                || old_value != value
-                || old_until != until;
+            if key == &xdr::ScVal::LedgerKeyContractInstance {
+                let missing = longest - self.life_left(*old_until);
+                let added = if missing > RENEW_AFTER_LEDGERS {
+                    TOP_UP_LEDGERS
+                } else {
+                    0
+                };
+                assert_eq!(
+                    *until,
+                    old_until + added,
+                    "with {missing} ledgers missing the instance must gain {added}"
+                );
+                continue;
+            }
+            let written = old_value != value || old_until != until;
             if !written {
                 continue;
             }

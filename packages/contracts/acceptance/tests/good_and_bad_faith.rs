@@ -49,13 +49,19 @@ fn bonus_terms() -> Terms {
 }
 
 /// New families at `shop`, each with a plan opened now on `terms` and
-/// every month paid at the last month's first second.
+/// every month paid within its own month. The clock then stands at the
+/// last month's first second.
 fn full_plans<const N: usize>(world: &World, shop: &Address, terms: &Terms) -> [PlanId; N] {
     let start = world.now();
     let plans: [PlanId; N] = std::array::from_fn(|_| world.family_with_plan(shop, terms));
+    let paying: std::vec::Vec<(&Address, u32, u32)> = plans
+        .iter()
+        .map(|(family, id)| (family, *id, terms.months))
+        .collect();
+    world.pay_on_time(&paying);
     world.move_to(start + u64::from(terms.months - 1) * terms.period_secs);
     for (family, id) in &plans {
-        assert_eq!(world.pay_months(family, *id, terms.months), EVERY_GRAM);
+        assert_eq!(world.plan().get_plan(family, id).grams, EVERY_GRAM);
     }
     plans
 }
@@ -347,7 +353,8 @@ enum Act {
 }
 
 /// Plays `path`, each act at its own second, on a new plan with `payments`
-/// of its three months paid, until the plan is closed. Each act is checked
+/// of its three months paid, each within its own month, until the plan is
+/// closed. Each act is checked
 /// in full as it happens. Then every write that names the plan must be
 /// refused, and every gram of the savings and the bonus must sit in exactly
 /// one place: with the family, with the shop, or in the shop's free pool.
@@ -355,7 +362,6 @@ fn settle(payments: u32, path: &[(u64, Act)]) {
     let world = World::new();
     let shop = world.shop_with_pool(BONUS);
     let (family, id) = world.family_with_plan(&shop, &bonus_terms());
-    world.move_to(START_TIME + 120);
     let saved = world.pay_months(&family, id, payments);
     let full = payments == 3;
     let holders = [&family, &shop, &world.plan];
@@ -436,7 +442,13 @@ fn no_order_of_calls_pays_one_gram_twice() {
     let w = ANSWER_SECS;
     let mut played = 0;
     for payments in 0..=3 {
-        let release_from = if payments == 3 { CLOSE } else { END };
+        // With a month missing, the bonus is free from the second that
+        // month is over.
+        let release_from = if payments == 3 {
+            CLOSE
+        } else {
+            START_TIME + 60 * (u64::from(payments) + 1)
+        };
         let mut paths = vec![
             vec![(early, Leave)],
             vec![(release_from, Release), (release_from + 1, Leave)],

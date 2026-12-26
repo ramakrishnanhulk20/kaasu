@@ -249,8 +249,8 @@ fn the_stored_plan_matches_the_signed_terms_field_by_field() {
     assert_eq!(stored.paid, 0);
     assert_eq!(stored.grams, 0);
     assert_eq!(stored.bonus, 0);
-    assert_eq!(stored.knocked_at, None);
-    assert_eq!(stored.answered_at, None);
+    assert_eq!(stored.knocked_at, 0);
+    assert_eq!(stored.answered_at, 0);
     assert!(stored.open);
 
     assert_eq!(
