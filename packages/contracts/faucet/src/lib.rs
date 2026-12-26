@@ -59,6 +59,13 @@ fn dollar(env: &Env) -> Address {
 /// about 179 days left, so a record in use never gets near its end.
 const RENEW_AFTER_LEDGERS: u32 = 17_280;
 
+/// The most life one call buys for the contract's own code and instance:
+/// just over a day. After months of silence the first visitor back pays for one
+/// day and not for all the quiet ones, so coming back never costs more than a
+/// normal day does. Anyone can lift the contracts to the longest life at any
+/// time, without permission.
+pub const TOP_UP_LEDGERS: u32 = 17_281;
+
 /// The remaining life at or below which a record is renewed, and the life it
 /// is renewed to. The network renews when the remaining life equals the
 /// threshold too, so the threshold sits one ledger under
@@ -76,13 +83,21 @@ fn renewal(env: &Env) -> (u32, u32) {
     (threshold, max)
 }
 
-/// Lifts the contract instance and its code when they are due. The
-/// constructor calls it too: a new instance starts far below the threshold,
-/// so the deployer pays for the first long stretch and not the first person
-/// to use the contract.
+/// Buys one day of life for the instance and its code once a day is missing,
+/// and never more than that in one call.
 fn keep_instance(env: &Env) {
-    let (threshold, max) = renewal(env);
-    env.storage().instance().extend_ttl(threshold, max);
+    let max = env.storage().max_ttl();
+    env.storage()
+        .instance()
+        .extend_ttl_with_limits(max, TOP_UP_LEDGERS, TOP_UP_LEDGERS);
+}
+
+/// Lifts the new instance and its code to the longest life, so the deployer
+/// pays for the first long stretch and not the first person to use the
+/// contract.
+fn start_instance(env: &Env) {
+    let max = env.storage().max_ttl();
+    env.storage().instance().extend_ttl(max, max);
 }
 
 #[contractimpl]
@@ -93,7 +108,7 @@ impl Faucet {
     /// dollar's admin with the token's `set_admin`, or every claim fails.
     pub fn __constructor(env: Env, usd: Address) {
         env.storage().instance().set(&DataKey::Config, &usd);
-        keep_instance(&env);
+        start_instance(&env);
     }
 
     /// Gives `to` exactly `CLAIM_USD` test dollars, once per address.

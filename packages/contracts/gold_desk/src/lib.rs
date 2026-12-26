@@ -189,35 +189,28 @@ fn price_usd(env: &Env, oracle: &Address, usd: i128) -> Result<Quote, Error> {
     })
 }
 
-/// About one day of 5-second ledgers. The instance is renewed only once this
-/// many ledgers have passed since it was last at the longest life, so most
-/// sales carry no storage rent and the fee a simulation quotes still holds a
-/// few seconds later. Right after any sale the instance still has at least
-/// about 179 days left, so a desk in use never gets near its end.
-const RENEW_AFTER_LEDGERS: u32 = 17_280;
+/// The most life one call buys for the contract's own code and instance:
+/// just over a day. After months of silence the first buyer back pays for one
+/// day and not for all the quiet ones, so coming back never costs more than a
+/// normal day does. Anyone can lift the contracts to the longest life at any
+/// time, without permission.
+pub const TOP_UP_LEDGERS: u32 = 17_281;
 
-/// The remaining life at or below which the instance is renewed, and the
-/// life it is renewed to. The network renews when the remaining life equals
-/// the threshold too, so the threshold sits one ledger under
-/// `max - RENEW_AFTER_LEDGERS`: 17,280 ledgers after a renewal nothing
-/// happens, at 17,281 the instance is renewed. Should the network's longest
-/// life ever be shorter than a day, every sale renews.
-fn renewal(env: &Env) -> (u32, u32) {
+/// Buys one day of life for the instance and its code once a day is missing,
+/// and never more than that in one call.
+fn keep_instance(env: &Env) {
     let max = env.storage().max_ttl();
-    let threshold = max
-        .checked_sub(RENEW_AFTER_LEDGERS)
-        .and_then(|left| left.checked_sub(1))
-        .unwrap_or(max);
-    (threshold, max)
+    env.storage()
+        .instance()
+        .extend_ttl_with_limits(max, TOP_UP_LEDGERS, TOP_UP_LEDGERS);
 }
 
-/// Lifts the contract instance and its code when they are due. The
-/// constructor calls it too: a new instance starts far below the threshold,
-/// so the deployer pays for the first long stretch and not the first person
-/// to use the contract.
-fn keep_instance(env: &Env) {
-    let (threshold, max) = renewal(env);
-    env.storage().instance().extend_ttl(threshold, max);
+/// Lifts the new instance and its code to the longest life, so the deployer
+/// pays for the first long stretch and not the first person to use the
+/// contract.
+fn start_instance(env: &Env) {
+    let max = env.storage().max_ttl();
+    env.storage().instance().extend_ttl(max, max);
 }
 
 #[contractimpl]
@@ -231,7 +224,7 @@ impl GoldDesk {
         env.storage()
             .instance()
             .set(&DataKey::Config, &Config { usd, gold, oracle });
-        keep_instance(&env);
+        start_instance(&env);
     }
 
     /// Says how many grams `usd` buys at the oracle's latest gold price,

@@ -34,6 +34,9 @@ pub const MIN_ANSWER_SECS: u64 = 30;
 /// price comes from an oracle that somebody else can change.
 pub const MAX_PAYOUT: i128 = 9_223_372_036_854_775_807;
 
+/// Written where a time is kept and there is none. No ledger closes at 0.
+const NEVER: u64 = 0;
+
 /// What the family and the shop both sign when they open a plan.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -64,10 +67,12 @@ pub struct Plan {
     pub grams: i128,
     /// Bonus grams still reserved from the shop's pool.
     pub bonus: i128,
-    /// Time of the family's open knock, if any.
-    pub knocked_at: Option<u64>,
-    /// Time of the shop's latest answer, if any.
-    pub answered_at: Option<u64>,
+    /// Time of the family's open knock, 0 when none is open. Both times are
+    /// plain numbers and not optional ones, because a record that grows makes
+    /// a call fail that was prepared just before it grew.
+    pub knocked_at: u64,
+    /// Time of the shop's latest answer, 0 when it has never answered.
+    pub answered_at: u64,
     pub open: bool,
 }
 
@@ -332,7 +337,8 @@ pub struct ClaimedMissed {
     pub bonus: i128,
 }
 
-/// Published when a plan's reserved bonus goes back to the shop's free pool.
+/// Published when a plan's reserved bonus goes back to the shop's free pool:
+/// because the shop released it, or because a month was paid late.
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BonusReleased {
@@ -367,6 +373,13 @@ fn load_config(env: &Env) -> Config {
 /// about 179 days left, so a record in use never gets near its end.
 const RENEW_AFTER_LEDGERS: u32 = 17_280;
 
+/// The most life one call buys for the contract's own code and instance:
+/// just over a day. After months of silence the first family back pays for one
+/// day and not for all the quiet ones, so coming back never costs more than a
+/// normal day does. Anyone can lift the contracts to the longest life at any
+/// time, without permission.
+pub const TOP_UP_LEDGERS: u32 = 17_281;
+
 /// The remaining life at or below which a record is renewed, and the life it
 /// is renewed to. The network renews when the remaining life equals the
 /// threshold too, so the threshold sits one ledger under
@@ -393,11 +406,21 @@ fn save<V: IntoVal<Env, Val>>(env: &Env, key: &DataKey, value: &V) {
     records.extend_ttl(key, threshold, max);
 }
 
-/// Lifts the contract instance and its code when they are due, on the same
-/// rule as every record.
+/// Buys one day of life for the instance and its code once a day is missing,
+/// and never more than that in one call.
 fn keep_instance(env: &Env) {
-    let (threshold, max) = renewal(env);
-    env.storage().instance().extend_ttl(threshold, max);
+    let max = env.storage().max_ttl();
+    env.storage()
+        .instance()
+        .extend_ttl_with_limits(max, TOP_UP_LEDGERS, TOP_UP_LEDGERS);
+}
+
+/// Lifts the new instance and its code to the longest life, so the deployer
+/// pays for the first long stretch and not the first person to use the
+/// contract.
+fn start_instance(env: &Env) {
+    let max = env.storage().max_ttl();
+    env.storage().instance().extend_ttl(max, max);
 }
 
 fn load_plan(env: &Env, family: &Address, number: u32) -> Result<Plan, Error> {
@@ -450,7 +473,14 @@ fn store_counters(env: &Env, counters: &Counters) {
 
 /// The first second after the last month: `start + months * period_secs`.
 fn plan_end(plan: &Plan) -> Option<u64> {
-    u64::from(plan.terms.months)
+    month_end(plan, plan.terms.months)
+}
+
+/// The first second after month `month`, counted from 1:
+/// `start + month * period_secs`. A payment for it from this second on is
+/// late: it still buys gold, and the bonus is lost.
+fn month_end(plan: &Plan, month: u32) -> Option<u64> {
+    u64::from(month)
         .checked_mul(plan.terms.period_secs)
         .and_then(|span| plan.start.checked_add(span))
 }
@@ -531,7 +561,7 @@ fn close_plan(
     record.open = false;
     record.grams = 0;
     record.bonus = 0;
-    record.knocked_at = None;
+    record.knocked_at = NEVER;
 
     store_plan(env, family, number, record);
     store_shop(env, &record.shop, &shop);
@@ -549,7 +579,7 @@ impl PlanContract {
             .instance()
             .set(&DataKey::Config, &Config { gold, desk });
         store_counters(&env, &Counters { owed: 0, pooled: 0 });
-        keep_instance(&env);
+        start_instance(&env);
     }
 
     /// Moves `grams` of the shop's own gold into this contract and adds them
@@ -701,8 +731,8 @@ impl PlanContract {
             start: env.ledger().timestamp(),
             paid: 0,
             grams: 0,
-            knocked_at: None,
-            answered_at: None,
+            knocked_at: NEVER,
+            answered_at: NEVER,
             open: true,
         };
         store_shop(&env, &plan.shop, &pool);
@@ -733,6 +763,11 @@ impl PlanContract {
     /// `end = start + months * period_secs`, so missed months can be caught
     /// up before the end.
     ///
+    /// Month k is on time before `start + k * period_secs`. Paid later, it
+    /// buys gold like any other, and a bonus still reserved goes back to the
+    /// shop's free pool in this same call. One late month loses the bonus for
+    /// good.
+    ///
     /// Refuses, checking in this order: `NoSuchPlan` when `family` has no
     /// plan with that number; a missing signature of `family`; `BadAmount`
     /// when `min_grams` is not above zero; `PlanClosed`; `AllPaid`;
@@ -746,8 +781,9 @@ impl PlanContract {
     ///
     /// Refuses with `BooksBroken` if the books no longer add up.
     ///
-    /// Emits `Paid { family, plan, usd, grams, paid, saved }`. Returns the
-    /// grams credited.
+    /// Emits `Paid { family, plan, usd, grams, paid, saved }`, and
+    /// `BonusReleased { family, plan, shop, bonus }` when the payment was late
+    /// and a bonus was lost. Returns the grams credited.
     pub fn pay(
         env: Env,
         family: Address,
@@ -785,6 +821,8 @@ impl PlanContract {
         if now < due {
             return Err(Error::NotDueYet);
         }
+        // A month end too late to write down has not come yet.
+        let late = month_end(&record, month).is_some_and(|end| now >= end);
 
         // Nothing is stored before the desk returns, because the credit is
         // not known until then. That is safe here: the network refuses any
@@ -820,6 +858,15 @@ impl PlanContract {
         shop.owed = shop.owed.checked_add(rise).ok_or(Error::BooksBroken)?;
         counters.owed = counters.owed.checked_add(rise).ok_or(Error::BooksBroken)?;
         record.paid = next;
+        // One late month loses the bonus for good. It goes back to the shop's
+        // free pool here and now, so no later step has to remember why.
+        let lost_bonus = if late { record.bonus } else { 0 };
+        shop.reserved = deduct(shop.reserved, lost_bonus)?;
+        shop.free = shop
+            .free
+            .checked_add(lost_bonus)
+            .ok_or(Error::BooksBroken)?;
+        record.bonus = deduct(record.bonus, lost_bonus)?;
         let payout = record
             .grams
             .checked_add(record.bonus)
@@ -834,7 +881,7 @@ impl PlanContract {
         keep_instance(&env);
 
         Paid {
-            family,
+            family: family.clone(),
             plan,
             usd: record.terms.monthly_usd,
             grams: rise,
@@ -842,6 +889,15 @@ impl PlanContract {
             saved: record.grams,
         }
         .publish(&env);
+        if lost_bonus > 0 {
+            BonusReleased {
+                family,
+                plan,
+                shop: record.shop,
+                bonus: lost_bonus,
+            }
+            .publish(&env);
+        }
         Ok(rise)
     }
 
@@ -996,7 +1052,7 @@ impl PlanContract {
         if record.bonus <= 0 {
             return Err(Error::NoBonus);
         }
-        if record.knocked_at.is_some() {
+        if record.knocked_at != NEVER {
             return Err(Error::AlreadyKnocked);
         }
         let now = env.ledger().timestamp();
@@ -1017,7 +1073,7 @@ impl PlanContract {
 
         // A knock moves no gold and no pool, so only the plan is written and
         // the call never meets other families' calls at the same shop.
-        record.knocked_at = Some(now);
+        record.knocked_at = now;
         store_plan(&env, &family, plan, &record);
         keep_instance(&env);
 
@@ -1048,19 +1104,22 @@ impl PlanContract {
         if !record.open {
             return Err(Error::PlanClosed);
         }
-        let knocked_at = record.knocked_at.ok_or(Error::NoKnock)?;
+        if record.knocked_at == NEVER {
+            return Err(Error::NoKnock);
+        }
         let now = env.ledger().timestamp();
         // The answer window ends at the very second the claim window opens,
         // so the two can never both be open in one ledger.
-        let answer_by = knocked_at
+        let answer_by = record
+            .knocked_at
             .checked_add(answer_secs(&record))
             .ok_or(Error::TooLate)?;
         if now >= answer_by {
             return Err(Error::TooLate);
         }
 
-        record.knocked_at = None;
-        record.answered_at = Some(now);
+        record.knocked_at = NEVER;
+        record.answered_at = now;
         store_plan(&env, &family, plan, &record);
         keep_instance(&env);
 
@@ -1100,11 +1159,14 @@ impl PlanContract {
         if !record.open {
             return Err(Error::PlanClosed);
         }
-        let knocked_at = record.knocked_at.ok_or(Error::NoKnock)?;
+        if record.knocked_at == NEVER {
+            return Err(Error::NoKnock);
+        }
         let now = env.ledger().timestamp();
         // No end to this window: a shop that let the knock pass cannot run
         // the clock out on the family.
-        let missed_from = knocked_at
+        let missed_from = record
+            .knocked_at
             .checked_add(answer_secs(&record))
             .ok_or(Error::TooEarly)?;
         if now < missed_from {
@@ -1142,7 +1204,8 @@ impl PlanContract {
     /// the family can no longer earn it. The plan stays open with its
     /// grams, and no gold moves.
     ///
-    /// With months missing, allowed from `end`. With every month paid,
+    /// With months missing, allowed from the second the next unpaid month is
+    /// over, because no later payment can earn the bonus. With every month paid,
     /// allowed while no knock is open, from the close of collection
     /// (`end + 4 * W`) or from `W` seconds after the shop's latest answer,
     /// whichever is later.
@@ -1171,21 +1234,23 @@ impl PlanContract {
         // A time too late to write down has not come yet, so the bonus
         // stays reserved rather than being freed early.
         let release_from = if record.paid < record.terms.months {
-            plan_end(&record).ok_or(Error::TooEarly)?
+            // Once a month is over unpaid, nothing can earn the bonus any
+            // more, so the shop does not have to wait for the end.
+            let missed = record.paid.checked_add(1).ok_or(Error::BooksBroken)?;
+            month_end(&record, missed).ok_or(Error::TooEarly)?
         } else {
             // With every month paid the family may still knock, so the shop
             // waits out the whole collection and, after its latest answer,
             // one more answer time for the family to come and collect.
-            if record.knocked_at.is_some() {
+            if record.knocked_at != NEVER {
                 return Err(Error::KnockOpen);
             }
             let close = collection_close(&record).ok_or(Error::TooEarly)?;
-            let after_answer = match record.answered_at {
-                Some(at) => at
-                    .checked_add(answer_secs(&record))
-                    .ok_or(Error::TooEarly)?,
-                None => 0,
-            };
+            // A shop that never answered has 0 here, which is long past.
+            let after_answer = record
+                .answered_at
+                .checked_add(answer_secs(&record))
+                .ok_or(Error::TooEarly)?;
             close.max(after_answer)
         };
         if now < release_from {
