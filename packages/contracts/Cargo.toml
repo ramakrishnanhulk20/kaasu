@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = []
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.91.0"
+publish = false
+
+[workspace.dependencies]
+soroban-sdk = "=30.1.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+# Nobody steps into dependencies in a debugger, so their debug info is left out.
+[profile.dev.package."*"]
+debug = false

@@ -1,0 +1,32 @@
+# private planning files
+CLAUDE.md
+CLAUDE.local.md
+INTAKE.md
+PLAN.md
+STATE.md
+DECISIONS.md
+AGENT-RETROS.md
+SPEC.md
+SUBMISSION-DRAFTS.md
+docs/RD-BRIEF.md
+docs/AUDIT-PACKET.md
+.claude/
+scratchpad
+reference/
+
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+.stellar/
+
+# dependencies and build output
+node_modules/
+target/
+dist/
+.next/
+.next-*/
+coverage/
+*.log
+*.tsbuildinfo

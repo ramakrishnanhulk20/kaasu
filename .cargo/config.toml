@@ -1,0 +1,3 @@
+# MinGW's linker exports every symbol of a debug build and stops at 65,535 of them.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "link-arg=-Wl,--exclude-all-symbols"]
