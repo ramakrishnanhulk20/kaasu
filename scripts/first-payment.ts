@@ -62,7 +62,7 @@ async function firstPayment(): Promise<boolean> {
     quote(net, contracts, MONTHLY_USD),
   ]);
   const minGrams = (offer.grams * 99n) / 100n;
-  const paid = await pay(net, contracts, family, joined.plan, minGrams);
+  const paid = await pay(net, contracts, family, joined.plan, 1, minGrams);
   note("family pays month 1", paid.sent.hash);
 
   const [plan, sums, dollarsAfter] = await Promise.all([

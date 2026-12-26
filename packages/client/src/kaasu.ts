@@ -89,9 +89,9 @@ export async function quote(net: Network, contracts: Contracts, usd: bigint): Pr
 }
 
 /**
- * Opens a plan. Family and shop both sign the same full terms. The shop sends
- * the transaction and pays its fee, so the family's own transactions can run
- * at the same time.
+ * Opens a plan. Family and shop both sign the same full terms. One of them
+ * sends the transaction and pays its fee: the shop unless told otherwise, so
+ * the family's own transactions can run at the same time.
  *
  * @returns the family's own plan number, counted from 1.
  */
@@ -101,19 +101,22 @@ export async function join(
   family: Keypair,
   shop: Keypair,
   terms: Terms,
+  sender: "family" | "shop" = "shop",
 ): Promise<{ sent: Sent; plan: number }> {
   const op = call(contracts.plan, "join", [
     addressArg(family.publicKey()),
     addressArg(shop.publicKey()),
     termsArg(terms),
   ]);
-  const sent = await send(net, op, shop, [family]);
+  const sent = sender === "shop" ? await send(net, op, shop, [family]) : await send(net, op, family, [shop]);
   return { sent, plan: u32Of(sent.value, "join result") };
 }
 
 /**
- * Makes the next monthly payment on a plan. The family signs and pays.
- * `minGrams` is the least gold the family accepts for its dollars.
+ * Pays one month of a plan, by its number from 1. The family signs and pays.
+ * A month already paid is refused (#322), so sending a payment again after an
+ * unclear answer can never pay the month after. `minGrams` is the least gold
+ * the family accepts for its dollars.
  *
  * @returns the grams credited to the plan.
  */
@@ -122,9 +125,10 @@ export async function pay(
   contracts: Contracts,
   family: Keypair,
   plan: number,
+  month: number,
   minGrams: bigint,
 ): Promise<{ sent: Sent; grams: bigint }> {
-  const op = call(contracts.plan, "pay", [addressArg(family.publicKey()), u32Arg(plan), i128Arg(minGrams)]);
+  const op = call(contracts.plan, "pay", [addressArg(family.publicKey()), u32Arg(plan), u32Arg(month), i128Arg(minGrams)]);
   const sent = await send(net, op, family);
   return { sent, grams: bigintOf(sent.value, "pay result") };
 }

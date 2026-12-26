@@ -30,13 +30,14 @@ import { ROOT, readRecord, writeJson } from "./record.ts";
 const BONUS = UNIT / 2n;
 const PERIOD_SECS = 10n;
 const MONTHS = 2;
+const ANSWER_SECS = 30n;
 const TERMS: Terms = { monthlyUsd: 100n * UNIT, months: MONTHS, periodSecs: PERIOD_SECS, bonusGrams: BONUS };
 const NOT_DUE_YET = 306;
 const WRONG_AMOUNT = 313;
 const TOO_EARLY = 320;
 const PROOF_PATH = join(ROOT, "proof", "collection-day.json");
 
-type Pair = { family: Keypair; shop: Keypair; plan: number; saved: bigint; end: bigint };
+type Pair = { family: Keypair; shop: Keypair; plan: number; saved: bigint };
 type Fact = { fact: string; ok: boolean; found: string; link?: string };
 
 /**
@@ -99,7 +100,7 @@ async function shopStaysSilent(net: Network, c: Contracts): Promise<{ title: str
   return {
     title: "The shop stays silent",
     facts: [
-      { fact: "The family knocks", ok: knocked.answerBy > pair.end, found: "30 seconds to answer", link: txLink(knocked.sent.hash) },
+      { fact: "The family knocks, and the shop gets 30 seconds", ok: knocked.answerBy === BigInt(knocked.sent.closedAt) + ANSWER_SECS, found: `${knocked.answerBy - BigInt(knocked.sent.closedAt)} seconds to answer`, link: txLink(knocked.sent.hash) },
       early("It cannot claim before the time is up"),
       same("Then every gram and the shop's bonus go home", home, saved + BONUS, claimed.sent.hash),
       late("An answer after that changes nothing"),
@@ -167,10 +168,9 @@ async function savedUp(net: Network, c: Contracts, payments: number): Promise<Pa
   const { plan } = await joinPlan(net, c, family, shop, TERMS);
   let saved = 0n;
   for (let month = 0; month < payments; month += 1) {
-    saved += (await whenDue(() => pay(net, c, family, plan, 1n), NOT_DUE_YET)).grams;
+    saved += (await whenDue(() => pay(net, c, family, plan, month + 1, 1n), NOT_DUE_YET)).grams;
   }
-  const { start } = await getPlan(net, c, family.publicKey(), plan);
-  return { family, shop, plan, saved, end: start + BigInt(MONTHS) * PERIOD_SECS };
+  return { family, shop, plan, saved };
 }
 
 /** Tries once a second until the contract no longer says it is too early. */

@@ -14,6 +14,7 @@ import {
   parseDeployment,
   pay,
   quote,
+  sameAddress,
   sleep,
   tryToTakeGold,
   txLink,
@@ -27,9 +28,8 @@ const MONTHLY_USD = 100n * UNIT;
 const TERMS: Terms = { monthlyUsd: MONTHLY_USD, months: 11, periodSecs: 10n, bonusGrams: 0n };
 const MONTHS_SHOWN = 3;
 const MAX_NOT_DUE_RETRIES = 10;
-// The first number is the plan's error list from the next deploy, the second is the one on the contracts live today.
-const NOT_DUE_YET = [306, 6];
-const NO_SUCH_PLAN = [301, 1];
+const NOT_DUE_YET = 306;
+const NO_SUCH_PLAN = 301;
 const ALREADY_CLAIMED = 201;
 const PLAN_MONTHS_OVER = 307;
 const GOLD_PRICE_DOWN = [102, 103, 104, 105, 106];
@@ -228,12 +228,12 @@ export class Demo {
     for (let retries = 0; ; retries += 1) {
       const offer = await quote(net, contracts, MONTHLY_USD);
       try {
-        const paid = await pay(net, contracts, this.#family, planNumber, (offer.grams * 99n) / 100n);
+        const paid = await pay(net, contracts, this.#family, planNumber, month, (offer.grams * 99n) / 100n);
         const price = salePrice(paid.sent.events, contracts.goldDesk);
         this.#addCoin({ grams: paid.grams, price }, `Month ${month} paid`, paid.sent.hash);
         return;
       } catch (error) {
-        const notDue = error instanceof TxError && error.code !== undefined && NOT_DUE_YET.includes(error.code);
+        const notDue = error instanceof TxError && error.code === NOT_DUE_YET;
         if (!notDue || retries >= MAX_NOT_DUE_RETRIES) throw error;
         await sleep(1000);
       }
@@ -250,7 +250,7 @@ export class Demo {
         this.#addLog("Plan opened", this.#unseenHash);
         return 1;
       } catch (error) {
-        if (!(error instanceof TxError && error.code !== undefined && NO_SUCH_PLAN.includes(error.code))) throw error;
+        if (!(error instanceof TxError && error.code === NO_SUCH_PLAN)) throw error;
       }
     }
     this.#joinTried = true;
@@ -342,7 +342,8 @@ function salePrice(events: Sent["events"], desk: string): bigint | null {
   for (const event of events) {
     const data: unknown = event.data;
     if (
-      event.contractId === desk &&
+      typeof event.contractId === "string" &&
+      sameAddress(event.contractId, desk) &&
       typeof data === "object" &&
       data !== null &&
       "price" in data &&

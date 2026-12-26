@@ -18,6 +18,7 @@ import { isEntry, runScript } from "./cli.ts";
 import { ROOT, readRecord, writeJson } from "./record.ts";
 
 const FAMILIES = 8;
+const SHOPS = 2;
 const PAYMENTS = 3;
 const PERIOD_SECS = 5n;
 const TERMS: Terms = { monthlyUsd: 100n * UNIT, months: 11, periodSecs: PERIOD_SECS, bonusGrams: 0n };
@@ -26,7 +27,8 @@ const PROOF_PATH = join(ROOT, "proof", "crowd.json");
 type Step = { family: number; step: string; hash?: string; failed?: string };
 
 /**
- * Lets several families claim, join, pay and leave in the same few seconds. A unit
+ * Lets several families at a few shared shops claim, join, pay and leave in the
+ * same few seconds. A unit
  * test runs one call at a time, so it cannot see one family's transaction
  * making another's fail. This can, because the network decides the order.
  */
@@ -34,10 +36,11 @@ async function crowd(): Promise<boolean> {
   const net = await connectTestnet();
   const record = readRecord();
   const { contracts } = record;
-  console.log(`Kaasu: ${FAMILIES} families at the same time, ${PAYMENTS} payments each, then all go home\n`);
+  console.log(`Kaasu: ${FAMILIES} families at ${SHOPS} shops at the same time, ${PAYMENTS} payments each, then all go home\n`);
 
-  const pairs = Array.from({ length: FAMILIES }, () => ({ family: Keypair.random(), shop: Keypair.random() }));
-  await Promise.all(pairs.flatMap(({ family, shop }) => [fund(net, family.publicKey()), fund(net, shop.publicKey())]));
+  const shops = Array.from({ length: SHOPS }, () => Keypair.random());
+  const pairs = Array.from({ length: FAMILIES }, (_, index) => ({ family: Keypair.random(), shop: shops[index % SHOPS] as Keypair }));
+  await Promise.all([...shops, ...pairs.map(({ family }) => family)].map((key) => fund(net, key.publicKey())));
   console.log("Accounts funded. Everyone starts now.");
 
   const steps: Step[] = [];
@@ -54,14 +57,13 @@ async function crowd(): Promise<boolean> {
 
   const outcomes = await Promise.allSettled(
     pairs.map(async ({ family, shop }, index) => {
-      const [, { plan }] = await Promise.all([
-        attempt(index, "claim", claimDollars(net, contracts, family)),
-        attempt(index, "join", joinPlan(net, contracts, family, shop, TERMS)),
-      ]);
+      await attempt(index, "claim", claimDollars(net, contracts, family));
+      // The family sends, because one shop account can send only one transaction per ledger.
+      const { plan } = await attempt(index, "join", joinPlan(net, contracts, family, shop, TERMS, "family"));
       let paid = 0n;
       for (let month = 1; month <= PAYMENTS; month += 1) {
         if (month > 1) await sleep(Number(PERIOD_SECS) * 1_000);
-        paid += (await attempt(index, `payment ${month}`, pay(net, contracts, family, plan, 1n))).grams;
+        paid += (await attempt(index, `payment ${month}`, pay(net, contracts, family, plan, month, 1n))).grams;
       }
       const stored = await getPlan(net, contracts, family.publicKey(), plan);
       if (stored.paid !== PAYMENTS || stored.grams !== paid) {
@@ -91,6 +93,7 @@ async function crowd(): Promise<boolean> {
     deploymentLedger: record.ledger,
     ranAt: new Date().toISOString(),
     families: FAMILIES,
+    shops: SHOPS,
     paymentsEach: PAYMENTS,
     transactionsWanted: wanted,
     transactionsPassed: steps.length - failures.length,
