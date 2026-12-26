@@ -1,0 +1,74 @@
+# Architecture
+
+Three small contracts and a web page that talks to the network directly. No server, no database, no owner key, no way to change the contracts after launch.
+
+| Contract | One job |
+|---|---|
+| `plan` | Holds each family's gold and each shop's bonus pool |
+| `gold_desk` | Stand-in gold seller. Reads the gold price from Reflector, takes test dollars, creates test gold |
+| `faucet` | Gives a new account 1,000 test dollars, once |
+
+The test dollar and the test gold are ordinary Stellar assets with no freeze and no seizure. One unit of gold is one gram. The desk is the only thing that can create gold and the faucet is the only thing that can create dollars. The accounts that issued them are locked.
+
+## `plan`
+
+`__constructor(gold: Address, desk: Address)`
+
+```rust
+pub struct Terms {
+    pub monthly_usd: i128,  // above 0
+    pub months: u32,        // 1 to 11
+    pub period_secs: u64,   // 5 seconds to 30 days
+    pub bonus_grams: i128,  // 0 or more
+}
+
+pub struct Plan {
+    pub family: Address,
+    pub shop: Address,
+    pub terms: Terms,
+    pub start: u64,
+    pub paid: u32,
+    pub grams: i128,
+    pub bonus: i128,              // still reserved
+    pub knocked_at: Option<u64>,  // open knock
+    pub answered_at: Option<u64>, // latest answer
+    pub open: bool,
+}
+```
+
+`end` is `start + months * period_secs`. `W`, the time a shop has to answer, is `max(period_secs / 4, 30)`. The collection window is `4 * W`, one month for any month of two minutes or longer.
+
+| Function | Signed by | Allowed | Effect |
+|---|---|---|---|
+| `fund_pool(shop, grams)` | shop | always | shop's gold into its free pool |
+| `withdraw_pool(shop, grams)` | shop | up to the free pool | free pool back to the shop |
+| `join(family, shop, terms) -> u64` | family and shop | free pool covers the bonus | opens a plan, reserves the bonus |
+| `pay(plan, min_grams) -> i128` | family | payment k from `start + (k - 1) * period_secs`, before `end` | buys gold into the plan |
+| `leave(plan) -> i128` | family | while open | all grams to the family, bonus to the free pool |
+| `collect(plan, grams)` | family and shop | while open, `grams` matches exactly | grams to the shop, with the bonus when every month was paid |
+| `knock(plan)` | family | every month paid, bonus reserved, no open knock, from `end`, before `end + 4W` | records the visit |
+| `answer(plan)` | shop | before knock + W | clears the knock |
+| `claim_missed(plan) -> i128` | family | from knock + W | grams and bonus to the family |
+| `release_bonus(plan)` | shop | months missing: from `end`. All paid: no open knock, from `end + 4W` and from the last answer + W | bonus to the free pool, the family's grams stay |
+
+Reads: `get_plan(plan)`, `get_shop(shop)`, `plans_of(family, from, limit)`, `totals()`, `config()`. `totals` puts the gold owed and pooled next to the gold really held.
+
+## `gold_desk`
+
+`__constructor(usd: Address, gold: Address, oracle: Address)`
+
+- `quote(usd: i128) -> Quote { grams, price, timestamp }`
+- `buy(payer: Address, usd: i128, min_grams: i128, to: Address) -> i128`
+- `config() -> Config { usd, gold, oracle }`
+
+Grams are `usd * 31.1034768 / price`, rounded down. The price is refused when it is missing, zero, from the future, older than 900 seconds, or not in 14 decimals.
+
+## `faucet`
+
+`__constructor(usd: Address)`
+
+- `claim(to: Address)`
+
+## What each payment does
+
+`plan.pay` calls `gold_desk.buy`, which calls Reflector for the price, takes the dollars from the family and creates the grams in the plan contract. The plan contract then compares its own gold balance before and after. It credits that rise only when it equals what the desk reported. If any step fails, the dollars never leave the family.
