@@ -17,6 +17,7 @@
     "build": "npm run build --workspace @kaasu/web",
     "deploy:testnet": "node scripts/deploy.ts",
     "check:deployment": "node scripts/check-deployment.ts",
+    "proof": "node scripts/proof.ts",
     "first-payment": "node scripts/first-payment.ts",
     "crowd": "node scripts/crowd.ts",
     "refusals": "node scripts/refusals.ts",

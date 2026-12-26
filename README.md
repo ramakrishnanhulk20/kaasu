@@ -25,10 +25,11 @@ npm run dev
 
 Open http://localhost:3100/lab. You pay three months, the jeweller shuts and tries to take your gold, the network refuses, and the gold comes home. Every step is a real transaction with a link.
 
-The same story from the command line, on the live test network:
+The same from the command line, on the live test network:
 
 | Command | What you see |
 |---|---|
+| `npm run proof` | All four checks below at once, in about a minute |
 | `npm run first-payment` | One payment, checked against the gold price the oracle published |
 | `npm run crowd` | Eight families join, pay and go home at the same time |
 | `npm run refusals` | Thefts and forbidden actions, each one refused, with links |
