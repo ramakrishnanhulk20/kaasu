@@ -1,6 +1,16 @@
 import { join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { UNIT, claimDollars, formatAmount, getPlan, join as joinPlan, pay, totals } from "../packages/client/src/kaasu.ts";
+import {
+  UNIT,
+  balanceOf,
+  claimDollars,
+  formatAmount,
+  getPlan,
+  join as joinPlan,
+  leave,
+  pay,
+  totals,
+} from "../packages/client/src/kaasu.ts";
 import type { Terms } from "../packages/client/src/kaasu.ts";
 import { connectTestnet, fund, txLink } from "../packages/client/src/network.ts";
 import { sleep } from "../packages/client/src/send.ts";
@@ -16,7 +26,7 @@ const PROOF_PATH = join(ROOT, "proof", "crowd.json");
 type Step = { family: number; step: string; hash?: string; failed?: string };
 
 /**
- * Lets several families claim, join and pay in the same few seconds. A unit
+ * Lets several families claim, join, pay and leave in the same few seconds. A unit
  * test runs one call at a time, so it cannot see one family's transaction
  * making another's fail. This can, because the network decides the order.
  */
@@ -24,7 +34,7 @@ async function crowd(): Promise<boolean> {
   const net = await connectTestnet();
   const record = readRecord();
   const { contracts } = record;
-  console.log(`Kaasu: ${FAMILIES} families at the same time, ${PAYMENTS} payments each\n`);
+  console.log(`Kaasu: ${FAMILIES} families at the same time, ${PAYMENTS} payments each, then all go home\n`);
 
   const pairs = Array.from({ length: FAMILIES }, () => ({ family: Keypair.random(), shop: Keypair.random() }));
   await Promise.all(pairs.flatMap(({ family, shop }) => [fund(net, family.publicKey()), fund(net, shop.publicKey())]));
@@ -55,14 +65,17 @@ async function crowd(): Promise<boolean> {
       }
       const stored = await getPlan(net, contracts, family.publicKey(), plan);
       if (stored.paid !== PAYMENTS || stored.grams !== paid) {
-        throw new Error(`family ${index} paid ${formatAmount(paid)} grams, its plan says ${formatAmount(stored.grams)}`);
+        throw new Error(`family ${index} paid for ${formatAmount(paid)} grams, its plan says ${formatAmount(stored.grams)}`);
       }
+      await attempt(index, "leave", leave(net, contracts, family, plan));
+      const home = await balanceOf(net, contracts.gold, family.publicKey());
+      if (home !== paid) throw new Error(`family ${index} paid for ${formatAmount(paid)} grams and got ${formatAmount(home)} home`);
     }),
   );
 
   const sums = await totals(net, contracts);
   const failures = steps.filter((step) => step.failed !== undefined);
-  const wanted = FAMILIES * (2 + PAYMENTS);
+  const wanted = FAMILIES * (3 + PAYMENTS);
   const booksHold = sums.held >= sums.owed + sums.pooled;
   const passed = failures.length === 0 && steps.length === wanted && booksHold && outcomes.every((o) => o.status === "fulfilled");
 
@@ -85,7 +98,7 @@ async function crowd(): Promise<boolean> {
     steps,
     passed,
   });
-  console.log(passed ? "\nNobody was turned away." : "\nThe crowd run FAILED.");
+  console.log(passed ? "\nNobody was turned away, and every family got home exactly the gold it paid for." : "\nThe crowd run FAILED.");
   console.log("Saved to proof/crowd.json");
   return passed;
 }
