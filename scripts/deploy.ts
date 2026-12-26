@@ -11,6 +11,7 @@ import { DEPLOY_FEE_CAP_STROOPS, read, send, sendClassic, toHex } from "../packa
 import type { Sent } from "../packages/client/src/send.ts";
 import { checkDeployment } from "./check-deployment.ts";
 import { isEntry, runScript } from "./cli.ts";
+import { keepAlive } from "./keep-alive.ts";
 import { ROOT, jsonText, writeRecord } from "./record.ts";
 
 const WASM_DIR = join(ROOT, "packages", "contracts", "target", "wasm32v1-none", "release");
@@ -72,13 +73,12 @@ async function deploy(): Promise<boolean> {
 
   console.log("\ne. Deploy the faucet and the gold desk, then the plan");
   const [faucetSent, deskSent] = await Promise.all([
-    send(net, create(deployer, wasm.faucet, [addressArg(usd)]), deployer, [], DEPLOY_FEE_CAP_STROOPS),
+    send(net, create(deployer, wasm.faucet, [addressArg(usd)]), deployer, { feeCap: DEPLOY_FEE_CAP_STROOPS }),
     send(
       net,
       create(goldIssuer, wasm.goldDesk, [addressArg(usd), addressArg(gold), addressArg(REFLECTOR_TESTNET)]),
       goldIssuer,
-      [],
-      DEPLOY_FEE_CAP_STROOPS,
+      { feeCap: DEPLOY_FEE_CAP_STROOPS },
     ),
   ]);
   const faucet = createdContract(faucetSent, "faucet");
@@ -89,8 +89,7 @@ async function deploy(): Promise<boolean> {
     net,
     create(deployer, wasm.plan, [addressArg(gold), addressArg(desk)]),
     deployer,
-    [],
-    DEPLOY_FEE_CAP_STROOPS,
+    { feeCap: DEPLOY_FEE_CAP_STROOPS },
   );
   const plan = createdContract(planSent, "plan");
   note("deploy plan", planSent.hash);
@@ -135,7 +134,13 @@ async function deploy(): Promise<boolean> {
     return false;
   }
 
-  console.log("\ni. Write the deployment record");
+  console.log("\ni. Give everything the longest life");
+  if (!(await keepAlive(net, record, deployer))) {
+    console.error("\nThe contracts are live, but their life was not extended. Run npm run keep-alive.");
+    return false;
+  }
+
+  console.log("\nj. Write the deployment record");
   const archived = writeRecord(record);
   if (archived !== undefined) console.log(`   earlier record kept at ${relative(ROOT, archived)}`);
   console.log("   deployments/testnet.json written.");

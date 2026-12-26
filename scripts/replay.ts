@@ -114,7 +114,7 @@ async function liveRun(net: Network, contracts: Parameters<typeof pay>[1], item:
   let grams = 0n;
   for (let paid = 0; paid < payments; ) {
     try {
-      grams += (await pay(net, contracts, family, plan, paid + 1, 1n)).grams;
+      grams += (await pay(net, contracts, family, plan, paid + 1, monthlyUsd, 1n)).grams;
       paid += 1;
     } catch (error) {
       if (!(error instanceof TxError && error.code === NOT_DUE_YET)) throw error;

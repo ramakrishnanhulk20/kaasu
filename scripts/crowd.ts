@@ -63,7 +63,7 @@ async function crowd(): Promise<boolean> {
       let paid = 0n;
       for (let month = 1; month <= PAYMENTS; month += 1) {
         if (month > 1) await sleep(Number(PERIOD_SECS) * 1_000);
-        paid += (await attempt(index, `payment ${month}`, pay(net, contracts, family, plan, month, 1n))).grams;
+        paid += (await attempt(index, `payment ${month}`, pay(net, contracts, family, plan, month, TERMS.monthlyUsd, 1n))).grams;
       }
       const stored = await getPlan(net, contracts, family.publicKey(), plan);
       if (stored.paid !== PAYMENTS || stored.grams !== paid) {

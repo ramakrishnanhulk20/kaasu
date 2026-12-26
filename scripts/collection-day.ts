@@ -28,7 +28,8 @@ import { isEntry, runScript } from "./cli.ts";
 import { ROOT, readRecord, writeJson } from "./record.ts";
 
 const BONUS = UNIT / 2n;
-const PERIOD_SECS = 10n;
+/** Long enough for a payment to land well inside its own month. */
+const PERIOD_SECS = 20n;
 const MONTHS = 2;
 const ANSWER_SECS = 30n;
 const TERMS: Terms = { monthlyUsd: 100n * UNIT, months: MONTHS, periodSecs: PERIOD_SECS, bonusGrams: BONUS };
@@ -41,16 +42,16 @@ type Pair = { family: Keypair; shop: Keypair; plan: number; saved: bigint };
 type Fact = { fact: string; ok: boolean; found: string; link?: string };
 
 /**
- * Four collection days on the live network at the same time: both sides turn
- * up, the shop stays silent, the shop answers in time, and a family that
- * missed a month. Every figure is read back from the network.
+ * Five endings on the live network at the same time: both sides turn up, the
+ * shop stays silent, the shop answers in time, a month was missed, and a month
+ * was paid late. Every figure is read back from the network.
  */
 async function collectionDay(): Promise<boolean> {
   const net = await connectTestnet();
   const record = readRecord();
   const c = record.contracts;
-  console.log("Kaasu: four collection days at the same time. A month lasts 10 seconds, a shop has 30 seconds to answer.\n");
-  const days = await Promise.all([bothTurnUp(net, c), shopStaysSilent(net, c), shopAnswers(net, c), monthMissed(net, c)]);
+  console.log("Kaasu: five endings at the same time. A month lasts 20 seconds, a shop has 30 seconds to answer.\n");
+  const days = await Promise.all([bothTurnUp(net, c), shopStaysSilent(net, c), shopAnswers(net, c), monthMissed(net, c), monthPaidLate(net, c)]);
   for (const { title, facts } of days) {
     console.log(title);
     for (const { fact, ok, found, link } of facts) console.log(`  ${ok ? "ok  " : "FAIL"}  ${fact} (${found})${link === undefined ? "" : `\n        ${link}`}`);
@@ -153,6 +154,28 @@ async function monthMissed(net: Network, c: Contracts): Promise<{ title: string;
   };
 }
 
+async function monthPaidLate(net: Network, c: Contracts): Promise<{ title: string; facts: Fact[] }> {
+  const { family, shop, plan } = await savedUp(net, c, 0);
+  const owner = family.publicKey();
+  const { start } = await getPlan(net, c, owner, plan);
+  await sleep(Math.max(0, Number(start + PERIOD_SECS) * 1_000 - Date.now()) + 1_000);
+  const late = await whenDue(() => pay(net, c, family, plan, 1, TERMS.monthlyUsd, 1n), NOT_DUE_YET);
+  const [record, pool] = await Promise.all([getPlan(net, c, owner, plan), getShop(net, c, shop.publicKey())]);
+  const onTime = await whenDue(() => pay(net, c, family, plan, 2, TERMS.monthlyUsd, 1n), NOT_DUE_YET);
+  await sleep(Math.max(0, Number(start + BigInt(MONTHS) * PERIOD_SECS) * 1_000 - Date.now()) + 6_000);
+  const noKnock = await refusedWith(316, () => knock(net, c, family, plan));
+  const home = await leave(net, c, family, plan);
+  return {
+    title: "A month was paid late",
+    facts: [
+      same("The late month still buys all its gold", record.grams, late.grams, late.sent.hash),
+      same("The shop has its bonus back in the same moment", pool.free, BONUS),
+      noKnock("Paying the next month on time does not bring the bonus back"),
+      same("The family takes home every gram it paid for", await balanceOf(net, c.gold, owner), late.grams + onTime.grams, home.sent.hash),
+    ],
+  };
+}
+
 /** A shop with a funded pool and a family that has paid \`payments\` months of a plan with a bonus. */
 async function savedUp(net: Network, c: Contracts, payments: number): Promise<Pair> {
   const family = Keypair.random();
@@ -168,7 +191,7 @@ async function savedUp(net: Network, c: Contracts, payments: number): Promise<Pa
   const { plan } = await joinPlan(net, c, family, shop, TERMS);
   let saved = 0n;
   for (let month = 0; month < payments; month += 1) {
-    saved += (await whenDue(() => pay(net, c, family, plan, month + 1, 1n), NOT_DUE_YET)).grams;
+    saved += (await whenDue(() => pay(net, c, family, plan, month + 1, TERMS.monthlyUsd, 1n), NOT_DUE_YET)).grams;
   }
   return { family, shop, plan, saved };
 }

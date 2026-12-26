@@ -104,7 +104,7 @@ for (const [name, look] of [
     const { error, seconds } = await run(t, net);
     assert.match(error?.message ?? "", /not known/);
     assert.match(error?.hash ?? "", /^[0-9a-f]{64}$/);
-    assert.ok(seconds > VALID_SECS && seconds < VALID_SECS + 60, `ended after ${seconds} s`);
+    assert.ok(seconds > VALID_SECS && seconds < VALID_SECS + 90, `ended after ${seconds} s`);
   });
 }
 

@@ -228,7 +228,7 @@ export class Demo {
     for (let retries = 0; ; retries += 1) {
       const offer = await quote(net, contracts, MONTHLY_USD);
       try {
-        const paid = await pay(net, contracts, this.#family, planNumber, month, (offer.grams * 99n) / 100n);
+        const paid = await pay(net, contracts, this.#family, planNumber, month, MONTHLY_USD, (offer.grams * 99n) / 100n);
         const price = salePrice(paid.sent.events, contracts.goldDesk);
         this.#addCoin({ grams: paid.grams, price }, `Month ${month} paid`, paid.sent.hash);
         return;

@@ -17,13 +17,14 @@
     "build": "npm run build --workspace @kaasu/web",
     "deploy:testnet": "node scripts/deploy.ts",
     "check:deployment": "node scripts/check-deployment.ts",
+    "keep-alive": "node scripts/keep-alive.ts",
     "proof": "node scripts/proof.ts",
     "first-payment": "node scripts/first-payment.ts",
     "crowd": "node scripts/crowd.ts",
     "refusals": "node scripts/refusals.ts",
     "collection-day": "node scripts/collection-day.ts",
     "replay": "node scripts/replay.ts",
-    "test:client": "node --test packages/client/test/send.test.ts",
+    "test:client": "node --test packages/client/test/*.test.ts",
     "typecheck": "tsc --noEmit && npm run typecheck --workspace @kaasu/web"
   },
   "dependencies": {

@@ -49,7 +49,7 @@ async function refusals(): Promise<boolean> {
     };
     const funded = fund(net, family.publicKey());
     const [plan] = await Promise.all([funded.then(readyShop), funded.then(() => claimDollars(net, c, family))]);
-    return { family, shop, plan, grams: (await pay(net, c, family, plan, 1, 1n)).grams };
+    return { family, shop, plan, grams: (await pay(net, c, family, plan, 1, terms.monthlyUsd, 1n)).grams };
   };
   // Two pairs with accounts of their own, so nothing waits for anything else.
   const [quick, slow] = await Promise.all([open(TERMS, true), open(SLOW, false)]);
@@ -110,12 +110,12 @@ async function refusals(): Promise<boolean> {
     await Promise.all([
       byQuickShop(),
       bySlowShop(),
-      rule("The shop pays under its own name with the family's plan number", 301, () => pay(net, c, shop, quick.plan, 2, 1n)),
+      rule("The shop pays under its own name with the family's plan number", 301, () => pay(net, c, shop, quick.plan, 2, TERMS.monthlyUsd, 1n)),
       rule("A family opens a plan with itself", 303, () => joinPlan(net, c, family, family, TERMS)),
       rule("A shop promises a bonus it has no gold for", 305, () => joinPlan(net, c, family, shop, { ...TERMS, bonusGrams: 1n })),
-      rule("A family pays two months on the same day", 306, () => pay(net, c, slow.family, slow.plan, 2, 1n)),
-      rule("A family asks for more gold than its dollars buy", 109, () => pay(net, c, family, quick.plan, 2, UNIT)),
-      rule("A family's payment arrives twice", 322, () => pay(net, c, family, quick.plan, 1, 1n)),
+      rule("A family pays two months on the same day", 306, () => pay(net, c, slow.family, slow.plan, 2, SLOW.monthlyUsd, 1n)),
+      rule("A family asks for more gold than its dollars buy", 109, () => pay(net, c, family, quick.plan, 2, TERMS.monthlyUsd, UNIT)),
+      rule("A family's payment arrives twice", 322, () => pay(net, c, family, quick.plan, 1, TERMS.monthlyUsd, 1n)),
       rule("A family claims test dollars twice", 201, () => claimDollars(net, c, family)),
     ])
   ).flat();

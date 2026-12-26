@@ -3,7 +3,7 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import { TESTNET_PASSPHRASE } from "./network.ts";
 import type { Network } from "./network.ts";
 import { read, send, sendWithoutPermission } from "./send.ts";
-import type { Refusal, Sent } from "./send.ts";
+import type { Call, Refusal, SendOptions, Sent } from "./send.ts";
 
 /** Every amount on chain has 7 decimals: one gram of gold or one test dollar is 10_000_000. */
 export const DECIMALS = 7;
@@ -37,6 +37,9 @@ export type Shop = { free: bigint; reserved: bigint; owed: bigint; openPlans: nu
 
 /** `held` is the plan contract's real gold balance, read by the contract itself. */
 export type Totals = { owed: bigint; pooled: bigint; held: bigint };
+
+/** Raise the limit only after a person has seen the fee in a `FeeTooHigh` and agreed to it. */
+export type FeeLimit = Pick<SendOptions, "feeCap">;
 
 export type Quote = { grams: bigint; price: bigint; timestamp: bigint };
 
@@ -73,7 +76,8 @@ export async function claimDollars(
   contracts: Contracts,
   to: Keypair,
 ): Promise<{ sent: Sent; amount: bigint }> {
-  const sent = await send(net, call(contracts.faucet, "claim", [addressArg(to.publicKey())]), to);
+  const who = to.publicKey();
+  const sent = await send(net, call(contracts.faucet, "claim", [addressArg(who)]), to, { inner: { [who]: [opensLine(contracts.usd, who)] } });
   return { sent, amount: bigintOf(sent.value, "claim result") };
 }
 
@@ -108,15 +112,18 @@ export async function join(
     addressArg(shop.publicKey()),
     termsArg(terms),
   ]);
-  const sent = sender === "shop" ? await send(net, op, shop, [family]) : await send(net, op, family, [shop]);
+  const sent = sender === "shop" ? await send(net, op, shop, { signers: [family] }) : await send(net, op, family, { signers: [shop] });
   return { sent, plan: u32Of(sent.value, "join result") };
 }
 
 /**
  * Pays one month of a plan, by its number from 1. The family signs and pays.
  * A month already paid is refused (#322, or #308 for the last one), so sending
- * a payment again after an unclear answer can never pay the month after. `minGrams` is the least gold
- * the family accepts for its dollars.
+ * a payment again after an unclear answer can never pay the month after.
+ *
+ * `usd` is the plan's monthly amount as the family was shown it, and
+ * `minGrams` the least gold it accepts for that. The signature covers this
+ * payment, the desk's sale and one transfer of exactly `usd`, and nothing else.
  *
  * @returns the grams credited to the plan.
  */
@@ -126,10 +133,19 @@ export async function pay(
   family: Keypair,
   plan: number,
   month: number,
+  usd: bigint,
   minGrams: bigint,
+  options: FeeLimit = {},
 ): Promise<{ sent: Sent; grams: bigint }> {
+  const who = family.publicKey();
+  const sale: Call = {
+    contract: contracts.goldDesk,
+    method: "buy",
+    args: [addressArg(who), i128Arg(usd), i128Arg(minGrams), addressArg(contracts.plan)],
+    inner: [transferCall(contracts.usd, who, contracts.goldDesk, usd)],
+  };
   const op = call(contracts.plan, "pay", [addressArg(family.publicKey()), u32Arg(plan), u32Arg(month), i128Arg(minGrams)]);
-  const sent = await send(net, op, family);
+  const sent = await send(net, op, family, { inner: { [who]: [sale] }, ...options });
   return { sent, grams: bigintOf(sent.value, "pay result") };
 }
 
@@ -145,16 +161,19 @@ export async function leave(
   contracts: Contracts,
   family: Keypair,
   plan: number,
+  options: FeeLimit = {},
 ): Promise<{ sent: Sent; grams: bigint }> {
-  const op = call(contracts.plan, "leave", [addressArg(family.publicKey()), u32Arg(plan)]);
-  const sent = await send(net, op, family);
+  const who = family.publicKey();
+  const op = call(contracts.plan, "leave", [addressArg(who), u32Arg(plan)]);
+  const sent = await send(net, op, family, { inner: { [who]: [opensLine(contracts.gold, who)] }, ...options });
   return { sent, grams: bigintOf(sent.value, "leave result") };
 }
 
 /** Buys gold from the desk into the buyer's own account, which must be able to hold it. */
 export async function buyGold(net: Network, contracts: Contracts, buyer: Keypair, usd: bigint, minGrams: bigint): Promise<{ sent: Sent; grams: bigint }> {
   const who = addressArg(buyer.publicKey());
-  const sent = await send(net, call(contracts.goldDesk, "buy", [who, i128Arg(usd), i128Arg(minGrams), who]), buyer);
+  const inner = { [buyer.publicKey()]: [transferCall(contracts.usd, buyer.publicKey(), contracts.goldDesk, usd)] };
+  const sent = await send(net, call(contracts.goldDesk, "buy", [who, i128Arg(usd), i128Arg(minGrams), who]), buyer, { inner });
   return { sent, grams: bigintOf(sent.value, "buy result") };
 }
 
@@ -168,8 +187,11 @@ export function withdrawPool(net: Network, contracts: Contracts, shop: Keypair, 
   return movePool(net, contracts, "withdraw_pool", shop, grams);
 }
 
-async function movePool(net: Network, contracts: Contracts, method: string, shop: Keypair, grams: bigint): Promise<{ sent: Sent; free: bigint }> {
-  const sent = await send(net, call(contracts.plan, method, [addressArg(shop.publicKey()), i128Arg(grams)]), shop);
+async function movePool(net: Network, contracts: Contracts, method: "fund_pool" | "withdraw_pool", shop: Keypair, grams: bigint): Promise<{ sent: Sent; free: bigint }> {
+  const who = shop.publicKey();
+  // Only funding takes something from the shop. What comes back is the contract's own transfer.
+  const inner = method === "fund_pool" ? { [who]: [transferCall(contracts.gold, who, contracts.plan, grams)] } : {};
+  const sent = await send(net, call(contracts.plan, method, [addressArg(who), i128Arg(grams)]), shop, { inner });
   return { sent, free: bigintOf(sent.value, `${method} result`) };
 }
 
@@ -181,7 +203,8 @@ async function movePool(net: Network, contracts: Contracts, method: string, shop
  */
 export async function collect(net: Network, contracts: Contracts, family: Keypair, shop: Keypair, plan: number, grams: bigint): Promise<{ sent: Sent; grams: bigint }> {
   const op = call(contracts.plan, "collect", [addressArg(family.publicKey()), u32Arg(plan), i128Arg(grams)]);
-  const sent = await send(net, op, family, [shop]);
+  const inner = { [shop.publicKey()]: [opensLine(contracts.gold, shop.publicKey())] };
+  const sent = await send(net, op, family, { signers: [shop], inner });
   return { sent, grams: bigintOf(sent.value, "collect result") };
 }
 
@@ -197,8 +220,10 @@ export function answer(net: Network, contracts: Contracts, shop: Keypair, family
 }
 
 /** After a knock nobody answered in time: every gram saved and the shop's bonus go to the family. */
-export async function claimMissed(net: Network, contracts: Contracts, family: Keypair, plan: number): Promise<{ sent: Sent; grams: bigint }> {
-  const sent = await send(net, call(contracts.plan, "claim_missed", [addressArg(family.publicKey()), u32Arg(plan)]), family);
+export async function claimMissed(net: Network, contracts: Contracts, family: Keypair, plan: number, options: FeeLimit = {}): Promise<{ sent: Sent; grams: bigint }> {
+  const who = family.publicKey();
+  const op = call(contracts.plan, "claim_missed", [addressArg(who), u32Arg(plan)]);
+  const sent = await send(net, op, family, { inner: { [who]: [opensLine(contracts.gold, who)] }, ...options });
   return { sent, grams: bigintOf(sent.value, "claim_missed result") };
 }
 
@@ -257,8 +282,8 @@ export async function getPlan(net: Network, contracts: Contracts, family: string
     paid: u32Of(fields.paid, "plan.paid"),
     grams: bigintOf(fields.grams, "plan.grams"),
     bonus: bigintOf(fields.bonus, "plan.bonus"),
-    knockedAt: optionalBigintOf(fields.knocked_at, "plan.knocked_at"),
-    answeredAt: optionalBigintOf(fields.answered_at, "plan.answered_at"),
+    knockedAt: timeOf(fields.knocked_at, "plan.knocked_at"),
+    answeredAt: timeOf(fields.answered_at, "plan.answered_at"),
     open: boolOf(fields.open, "plan.open"),
   };
 }
@@ -382,6 +407,16 @@ function call(contract: string, method: string, args: xdr.ScVal[]): xdr.Operatio
   return Operation.invokeContractFunction({ contract, function: method, args });
 }
 
+/** Moving tokens out of `from`, as `from` has to agree to it. */
+function transferCall(token: string, from: string, to: string, amount: bigint): Call {
+  return { contract: token, method: "transfer", args: [addressArg(from), addressArg(to), i128Arg(amount)] };
+}
+
+/** The network asks for this only when the account has no line for the token yet. */
+function opensLine(token: string, who: string): Call {
+  return { contract: token, method: "trust", args: [addressArg(who)], optional: true };
+}
+
 function addressArg(address: string): xdr.ScVal {
   return Address.fromString(address).toScVal();
 }
@@ -438,8 +473,10 @@ function bigintOf(value: unknown, what: string): bigint {
   return value;
 }
 
-function optionalBigintOf(value: unknown, what: string): bigint | null {
-  return value === null ? null : bigintOf(value, what);
+/** The contract writes 0 where a time is kept and there is none. */
+function timeOf(value: unknown, what: string): bigint | null {
+  const time = bigintOf(value, what);
+  return time === 0n ? null : time;
 }
 
 function u32Of(value: unknown, what: string): number {
