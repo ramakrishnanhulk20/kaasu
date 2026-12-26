@@ -1,7 +1,7 @@
 {
   "network": "testnet",
-  "deploymentLedger": 6452631,
-  "ranAt": "2026-12-26T12:40:01.639Z",
+  "deploymentLedger": 6454130,
+  "ranAt": "2026-12-26T14:14:11.553Z",
   "kept": 6,
   "of": 6,
   "results": [
@@ -13,8 +13,8 @@
         "gramsPaidFor": "2.8333745",
         "gramsHome": "2.8333745",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/c4408356797262dbcbb0641d2763bc98dc02d70203663565631be1c1bf43609c",
-        "home": "https://stellar.expert/explorer/testnet/tx/684abb7df12020566e117d85172a525936db07c5c4ae54d1d433a9083b9bb61f"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/66b0d5ac844966b2c24bed20ad40231883f6b6495bbc0e7ac80719651f782673",
+        "home": "https://stellar.expert/explorer/testnet/tx/d0031c447d7b4fbf5a90829543f788c480c447d86651ad8679128647213fcd34"
       },
       "failed": null,
       "atThePricesOfTheTime": {
@@ -31,8 +31,8 @@
         "gramsPaidFor": "2.3466124",
         "gramsHome": "2.3466124",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/d76c78ee937af9e59821a0ec7f5f9a92f62d5a35c1393deea4a12971885a6036",
-        "home": "https://stellar.expert/explorer/testnet/tx/37d2690a407b659619f7adaa7af3d1af4cf451dd76cfc91ed26c20c15763b8e1"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/68cb394eea499dc721f2df8951018395b0b28307c77fc9085d97757d9ab008d9",
+        "home": "https://stellar.expert/explorer/testnet/tx/5c377a7c96ec833b8a62b31d54999893e22933fbc5b8aea961455498720d12c9"
       },
       "failed": null,
       "atThePricesOfTheTime": {
@@ -49,8 +49,8 @@
         "gramsPaidFor": "2.6714402",
         "gramsHome": "2.6714402",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/0d4ff677d4d76e0b17e00b30d16a50352fd7be895a90cba2aeb3628aea6301ec",
-        "home": "https://stellar.expert/explorer/testnet/tx/859856ba194abc11f9c48453164141b36a54490d6ad46b6b2388b25058c0ec79"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/8a192727444ebba9d282bcbd604abeb80e0d12f2d4065adaf1597348c4f4a1db",
+        "home": "https://stellar.expert/explorer/testnet/tx/585048e1fe534eb99cca95760cf038a5627cfe612d73985f04f6caf89405dd10"
       },
       "failed": null,
       "atThePricesOfTheTime": {
@@ -67,8 +67,8 @@
         "gramsPaidFor": "2.1693474",
         "gramsHome": "2.1693474",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/209f4247a0ef545287f4a386a62989e27017e1b959c8a3384fafcc7431a2ba82",
-        "home": "https://stellar.expert/explorer/testnet/tx/0ac4e69ebe873d6527548aeec35861775b2e757abd8dcc47cfaae94bad51304c"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/4aeac197b8bcc9e50d3ad9fc6ef6a0a45d8d62577b2984fd24a80cea3596c2a9",
+        "home": "https://stellar.expert/explorer/testnet/tx/54a9b0a7d4ef7f330032c8bae9bd9250496e8d3a7ee025d6650da043f4c897f2"
       },
       "failed": null,
       "atThePricesOfTheTime": {
@@ -85,8 +85,8 @@
         "gramsPaidFor": "2.5487913",
         "gramsHome": "2.5487913",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/6c6362b8815b85f42db7d767d5d8d55c99212370fd493a7253c66c08c54d5a8f",
-        "home": "https://stellar.expert/explorer/testnet/tx/d45be4bf67b9d873c8895f2dbf1dfb6c8c14cedf9ed6acf21572cf18bc432100"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/f0e9eb92a66a2c71b6ed83144666075c3b94ce921a7845d24f43d3b57ae316f8",
+        "home": "https://stellar.expert/explorer/testnet/tx/70d8350d2c36e09370a571b4430b555e1aa0ebc10fa3f5c44187a3d334ec56ba"
       },
       "failed": null,
       "atThePricesOfTheTime": {
@@ -103,8 +103,8 @@
         "gramsPaidFor": "3.081024",
         "gramsHome": "3.081024",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/ee130521d9a7238591f9b27cca68dd820bb2a11458187bfac0c53cbb7b100b7a",
-        "home": "https://stellar.expert/explorer/testnet/tx/219ae82b537ba10962554f38b04acf26942582d68d97b71586fee4da29f056b1"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/c05fb072f9ef49741f02ca1209db881bc1cb50afa219f5b3486d114d139d6c8e",
+        "home": "https://stellar.expert/explorer/testnet/tx/5d063c83a56741c2de5db40d0a502f02ba69b9b03a1062ffce20ca0f423c02d8"
       },
       "failed": null,
       "atThePricesOfTheTime": {
