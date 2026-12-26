@@ -23,6 +23,7 @@
     "refusals": "node scripts/refusals.ts",
     "collection-day": "node scripts/collection-day.ts",
     "replay": "node scripts/replay.ts",
+    "test:client": "node --test packages/client/test/send.test.ts",
     "typecheck": "tsc --noEmit && npm run typecheck --workspace @kaasu/web"
   },
   "dependencies": {

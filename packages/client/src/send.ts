@@ -27,6 +27,7 @@ const AUTH_VALID_LEDGERS = 60;
 const TX_VALID_SECS = 120;
 const POLL_ATTEMPTS = 60;
 const RETRY_WAIT_MS = 2_000;
+const LOOK_WAIT_MS = 1_000;
 const SERVER_TRIES = 4;
 // Simulation never checks the source of a read, so the all-zero key, which nobody holds, will do.
 const READ_SOURCE = StrKey.encodeEd25519PublicKey(new Uint8Array(32));
@@ -223,8 +224,8 @@ export async function read(
 }
 
 /**
- * Waits, checking once a second for up to a minute, until the network has
- * decided a transaction.
+ * Waits, checking once a second for up to a minute, for a transaction someone
+ * else sent, such as Friendbot's.
  *
  * @throws TxError when it failed or was not seen in time.
  */
@@ -236,21 +237,14 @@ export async function waitForTransaction(
     server.pollTransaction(hash, { attempts: POLL_ATTEMPTS, sleepStrategy: rpc.BasicSleepStrategy }),
   );
   if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) return found;
-  if (found.status === rpc.Api.GetTransactionStatus.FAILED) {
-    throw new TxError(
-      `the transaction failed on the network: ${resultText(found.resultXdr)}`,
-      firstContractError(rpc.inspectDiagnosticEvents(found)),
-      hash,
-    );
-  }
+  if (found.status === rpc.Api.GetTransactionStatus.FAILED) throw failure(found, hash);
   throw new TxError(`the transaction was not confirmed within ${POLL_ATTEMPTS} seconds`, undefined, hash);
 }
 
 /**
- * Asks the public server again when it fails to answer. Safe for every call
- * here: reads change nothing, and a signed transaction sent twice is the same
- * transaction, which the network runs once. A contract's own refusal is an
- * answer and never comes through here.
+ * Asks the public server again when it fails to answer. For questions only,
+ * which change nothing. Sending has its own rule in `submit`. A contract's own
+ * refusal is an answer and never comes through here.
  */
 async function steady<T>(ask: () => Promise<T>): Promise<T> {
   for (let tries = 1; ; tries += 1) {
@@ -296,24 +290,38 @@ async function simulate(
   return sim;
 }
 
+/**
+ * Sends a signed transaction and reports what the ledger did with it.
+ *
+ * A send can be accepted while its answer is lost. The second send is then
+ * refused, because the first has used up the account's number. So once an
+ * answer has been lost, no refusal counts: only the ledger does.
+ */
 async function submit(net: Network, tx: Transaction): Promise<Sent> {
   const hash = toHex(tx.hash());
-  let sent = await steady(() => net.server.sendTransaction(tx));
-  if (sent.status === "TRY_AGAIN_LATER") {
-    await sleep(RETRY_WAIT_MS);
-    sent = await steady(() => net.server.sendTransaction(tx));
+  let sent: rpc.Api.SendTransactionResponse | undefined;
+  let answerLost = false;
+  for (let tries = 1; tries <= SERVER_TRIES; tries += 1) {
+    try {
+      sent = await net.server.sendTransaction(tx);
+      if (sent.status !== "TRY_AGAIN_LATER") break;
+    } catch {
+      sent = undefined;
+      answerLost = true;
+    }
+    if (tries < SERVER_TRIES) await sleep(RETRY_WAIT_MS * tries);
   }
-  if (sent.status === "ERROR") {
+  if (!answerLost && sent?.status === "ERROR") {
     throw new TxError(
       `the network refused the transaction: ${resultText(sent.errorResult)}`,
       firstContractError(rpc.inspectDiagnosticEvents(sent)),
       hash,
     );
   }
-  if (sent.status === "TRY_AGAIN_LATER") {
+  if (!answerLost && sent?.status === "TRY_AGAIN_LATER") {
     throw new TxError("the network was too busy to take the transaction", undefined, hash);
   }
-  const done = await waitForTransaction(net.server, hash);
+  const done = await settled(net, tx, hash);
   return {
     hash,
     ledger: done.ledger,
@@ -321,6 +329,33 @@ async function submit(net: Network, tx: Transaction): Promise<Sent> {
     value: done.returnValue === undefined ? undefined : scValToNative(done.returnValue),
     events: humanizeEvents(done.events?.contractEventsXdr?.flat() ?? []),
   };
+}
+
+/**
+ * Looks once a second until the transaction is in a ledger, or until a ledger
+ * has closed after its last valid second and it never can be. Giving up any
+ * earlier would call a payment failed that may still go through.
+ */
+async function settled(net: Network, tx: Transaction, hash: string): Promise<rpc.Api.GetSuccessfulTransactionResponse> {
+  const lastValid = Number(tx.timeBounds?.maxTime ?? 0);
+  if (lastValid === 0) throw new TxError("a transaction without an end time cannot be waited for", undefined, hash);
+  for (;;) {
+    const seen = await steady(() => net.server.getTransaction(hash));
+    if (seen.status === rpc.Api.GetTransactionStatus.SUCCESS) return seen;
+    if (seen.status === rpc.Api.GetTransactionStatus.FAILED) throw failure(seen, hash);
+    if (Number(seen.latestLedgerCloseTime) > lastValid) {
+      throw new TxError("the transaction did not reach a ledger in time, and now it never will", undefined, hash);
+    }
+    await sleep(LOOK_WAIT_MS);
+  }
+}
+
+function failure(seen: rpc.Api.GetFailedTransactionResponse, hash: string): TxError {
+  return new TxError(
+    `the transaction failed on the network: ${resultText(seen.resultXdr)}`,
+    firstContractError(rpc.inspectDiagnosticEvents(seen)),
+    hash,
+  );
 }
 
 function rootIsCall(entry: xdr.SorobanAuthorizationEntry, call: xdr.HostFunction): boolean {
