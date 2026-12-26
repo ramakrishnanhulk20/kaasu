@@ -31,9 +31,9 @@ The same from the command line, on the live test network:
 
 | Command | What you see |
 |---|---|
-| `npm run proof` | The five checks below at once, in about two minutes |
+| `npm run proof` | Everything below except the replay, at once, in about two minutes |
 | `npm run first-payment` | One payment, checked against the gold price the oracle published |
-| `npm run crowd` | Eight families join, pay and go home at the same time |
+| `npm run crowd` | Eight families at two shops join, pay and go home at the same time |
 | `npm run refusals` | Thefts and forbidden actions, each one refused, with links |
 | `npm run replay` | Six real collapses, one example saver each. Every gram paid for comes home. About two minutes |
 | `npm run collection-day` | Four endings: both turn up, the shop stays silent, the shop answers, a month was missed |

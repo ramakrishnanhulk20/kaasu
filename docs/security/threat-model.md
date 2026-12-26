@@ -62,7 +62,7 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 | C4 | Payouts use the bonus still reserved, never the bonus first promised. The bonus goes along only when every month was paid | A bonus paid twice |
 | C5 | A payment credits exactly the rise in the contract's gold. The rise equals what the desk reports, is above zero and is at least the family's minimum. Otherwise the whole payment is undone | Phantom gold, and months that bought nothing |
 | C6 | No two opposing deadlines share a second. Each window includes its first second and excludes its last | Races inside one ledger |
-| C7 | A shop always has at least 30 seconds to answer a knock, however short the demo month | A knock nobody could answer in time |
+| C7 | A shop always has at least 30 seconds to answer a knock, by the network's clock, however short the demo month | A knock nobody could answer in time |
 | C8 | A plan cannot start with the family and the shop being the same address, or with terms outside the limits. Both sign the same full terms | Fake plans that inflate a shop's page, and terms one side never saw |
 | C9 | Every amount moved is above zero and all arithmetic is checked | Negative credits, wrapped numbers, empty transfers that fail |
 | C10 | Gold goes only to an address that signed that same call. The contract never lends its own authority to another contract | One side's broken account blocking the other side's way out |
@@ -70,7 +70,9 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 | C12 | There is no owner, no admin and no way to replace the code | A hidden way in, including ours |
 | C13 | No record that matters can be deleted by expiry. No call loops over a list that grows | A plan that vanishes, or a family that can no longer join |
 | C14 | A live shop that answers in time never loses its bonus, and no family can hold that bonus back without end | A family skipping the shop to keep the bonus |
-| C22 | One family's call never fails because another family acted at the same moment. The records a call touches depend only on its own family and shop | A busy hour, or an attacker flooding the contract, locking families out |
+| C22 | One family's call never fails because another family acted at the same moment. Which records a call touches is fixed by its own family and shop. Calls that move gold also update one shared total, so they may wait for each other and never fail for it | A busy hour, or an attacker flooding the contract, locking families out |
+| C23 | A payment names its month, and a month is paid once | A payment sent twice, by a nervous thumb or a lost answer, paying two months |
+| C24 | A plan never holds more, bonus included, than one account can receive | A broken gold price filling a plan that could then never be emptied |
 
 ### The gold desk and the faucet
 
@@ -108,6 +110,10 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 - **The company behind a real gold token.** The test gold has no freeze and no seizure. A real one may: XAUm lets its owner take back a balance.
 - **Gold sent straight to the contract** without `fund_pool` or `pay`. It cannot be returned.
 - **A test network reset,** which erases everything on it.
+- **An account with no coins for the fee.** Leaving costs a small network fee, and 0.5 XLM is held back when it opens the family's gold line. Anyone else can pay the fee for the family.
+- **A slow network in a very short demo month.** The 30 seconds to answer are for demos. In a real month the shop has about a week.
+- **One family opening two plans in the same second.** The second one can fail and has to be sent again.
+- **A family that knocks after every answer.** It may, until the collection window closes. A shop that answers each time at its leisure needs five answers at most.
 
 ## What this review changed
 
@@ -126,3 +132,10 @@ Found later, by letting six families use the test network at once:
 | Before | After |
 |---|---|
 | All plans shared one running number, so families joining together blocked each other | Each family counts its own plans |
+
+Found later, by reading the finished code against this page:
+
+| Before | After |
+|---|---|
+| A payment took whatever month came next, so sending it twice could pay two | It names its month (C23) |
+| A price near zero could fill a plan beyond what an account can receive | The plan has a limit (C24) |

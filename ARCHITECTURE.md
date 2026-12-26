@@ -41,7 +41,7 @@ pub struct Terms {
     pub monthly_usd: i128,  // above 0
     pub months: u32,        // 1 to 11
     pub period_secs: u64,   // 5 seconds to 30 days
-    pub bonus_grams: i128,  // 0 or more
+    pub bonus_grams: i128,  // 0 up to what one account can hold
 }
 
 pub struct Plan {
@@ -59,6 +59,8 @@ pub struct Plan {
 
 A plan is found by its family and that family's own plan number, counted from 1. There is no number shared by everyone, so two families joining in the same second never reach for the same record.
 
+A payment names its month. If it is sent twice, the second one is refused and never pays the month after. A plan never holds more, bonus included, than one Stellar account can receive.
+
 `end` is `start + months * period_secs`. `W`, the time a shop has to answer, is `max(period_secs / 4, 30)`. The collection window is `4 * W`, one month for any month of two minutes or longer.
 
 | Function | Signed by | Allowed | Effect |
@@ -66,7 +68,7 @@ A plan is found by its family and that family's own plan number, counted from 1.
 | `fund_pool(shop, grams)` | shop | always | shop's gold into its free pool |
 | `withdraw_pool(shop, grams)` | shop | up to the free pool | free pool back to the shop |
 | `join(family, shop, terms) -> u32` | family and shop | free pool covers the bonus | opens a plan, reserves the bonus |
-| `pay(family, plan, min_grams) -> i128` | family | payment k from `start + (k - 1) * period_secs`, before `end` | buys gold into the plan |
+| `pay(family, plan, month, min_grams) -> i128` | family | the next unpaid month, from `start + (month - 1) * period_secs`, before `end` | buys gold into the plan |
 | `leave(family, plan) -> i128` | family | while open | all grams to the family, bonus to the free pool |
 | `collect(family, plan, grams)` | family and shop | while open, `grams` matches exactly | grams to the shop, with the bonus when every month was paid |
 | `knock(family, plan)` | family | every month paid, bonus reserved, no open knock, from `end`, before `end + 4W` | records the visit |
@@ -104,8 +106,8 @@ sequenceDiagram
   participant Oracle as Reflector
   participant Dollar as Test dollar
   participant Gold as Test gold
-  Family->>Plan: pay(family, plan, min_grams), signed once
-  Plan->>Plan: open, due, before the end
+  Family->>Plan: pay(family, plan, month, min_grams), signed once
+  Plan->>Plan: open, next month, due, before the end
   Plan->>Gold: how much do I hold?
   Plan->>Desk: buy(family, dollars, min_grams, plan)
   Desk->>Oracle: price of gold
