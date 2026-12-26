@@ -1,18 +1,18 @@
 {
   "network": "testnet",
-  "deploymentLedger": 6451890,
-  "paymentLedger": 6452220,
-  "paidAt": "2026-12-26T11:32:40.000Z",
+  "deploymentLedger": 6452631,
+  "paymentLedger": 6452634,
+  "paidAt": "2026-12-26T12:07:10.000Z",
   "contracts": {
-    "plan": "CCGVPQWJRIJLK5AMUQKXSXXF76IH7VWANGSGSD3LROC46XWGVHEHTCW4",
-    "goldDesk": "CBLVJ2TZSZB67CUY5CIJ6TTONIVECGFYGZ2MB7KVJSLWHSX2RHIH4R63",
-    "faucet": "CC57A5XBXPMXOHURFSOKE7WW46DXUAOC5WPTPFJWU665HPVSXCTX5AKV",
-    "usd": "CCKW7MADOIEXSUCGZLY6DOU7GQNMCVW6E7XAXVLVKDWPL5RQ5GDOLHS5",
-    "gold": "CBTEZ4FMJWB52LDLFVYEZHZ6FA42HNNTCW4OXRRGASOH3QXPSKOBPBMR",
+    "plan": "CDPZDGB7KFQQQZVCGJQKW6BVWZD6TLWJNNGW6TITVJITXEI2WCNIE275",
+    "goldDesk": "CAWZUEHN7I6EL6BIUGARFO6G6VQ24ZWK233NKMWAGRD63H65XC4M6VQL",
+    "faucet": "CCWZ3CK2WPL76IOPQNO2QDQUPUJVWJKPE24O2PRO3Q3VFPMQZAOKC56W",
+    "usd": "CDKJPJ6ZJHRLFORH2GBKF3255VJMNR6OAU3EQF7VA4V46OH3KTKTO5ZE",
+    "gold": "CAGRBLY5GL64GCCWK6SWBIXYSQGLBCJ2RQ23UBMRWWJ63UNANLNJDVYU",
     "oracle": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W"
   },
-  "family": "GDD44N2ETGVJDJZ5LZYBPJ6SXPUL6UCN5DBIR532S6BRKT5Q43CJRDQL",
-  "shop": "GB7YMZVACSGISFK6SZWGLHLWDDN2ODCR7IDC66XXXABH5ICRBE7EV75E",
+  "family": "GB6IDUKKKZKNO7CQC6XOVMQMFE6NX5VACBVDIQID6IITIENHGGVY5IP6",
+  "shop": "GATI2ADSJ7722ATGI3UISIB67RBVS52Q6HXY6IBTEHY6RVSDZXJVTFEF",
   "plan": 1,
   "terms": {
     "monthlyUsd": "1000000000",
@@ -23,21 +23,21 @@
   "goldPrice": {
     "dollarsPerTroyOunce": "3570.66296420971513",
     "raw": "357066296420971513",
-    "timestamp": "1798284600",
-    "ageSeconds": "160"
+    "timestamp": "1798286700",
+    "ageSeconds": "130"
   },
   "quoteBeforePayment": {
     "grams": "0.871084",
     "price": "357066296420971513",
-    "timestamp": "1798284600"
+    "timestamp": "1798286700"
   },
   "minGrams": "0.8623731",
   "dollarsPaid": "100",
   "gramsCredited": "0.871084",
   "planGrams": "0.871084",
   "totals": {
-    "held": "36.585528",
-    "owed": "36.585528",
+    "held": "7.839756",
+    "owed": "7.839756",
     "pooled": "0"
   },
   "checks": [
@@ -68,36 +68,36 @@
     {
       "name": "gold held is at least gold owed plus gold pooled",
       "ok": true,
-      "expected": "at least 36.585528",
-      "found": "36.585528"
+      "expected": "at least 7.839756",
+      "found": "7.839756"
     }
   ],
   "passed": true,
   "transactions": [
     {
       "step": "fund family",
-      "hash": "3d4bac8ca32ae2f44a49e317cb91cee2fb49b46bee7fa0dab8bf1a2a01cbc17e",
-      "link": "https://stellar.expert/explorer/testnet/tx/3d4bac8ca32ae2f44a49e317cb91cee2fb49b46bee7fa0dab8bf1a2a01cbc17e"
+      "hash": "05348d782f69ba1ee89439d3e91a47fda6e807b06431982d1c240497f76568e9",
+      "link": "https://stellar.expert/explorer/testnet/tx/05348d782f69ba1ee89439d3e91a47fda6e807b06431982d1c240497f76568e9"
     },
     {
       "step": "fund shop",
-      "hash": "1a23f5ef0fec6ea9baf4d473f134b33f2f256e9540ab00a8b5c0563fbcb4526b",
-      "link": "https://stellar.expert/explorer/testnet/tx/1a23f5ef0fec6ea9baf4d473f134b33f2f256e9540ab00a8b5c0563fbcb4526b"
+      "hash": "e3448807e9edda2a25b47c6be15dd89f86b34791eee684108d46591f15a41c1d",
+      "link": "https://stellar.expert/explorer/testnet/tx/e3448807e9edda2a25b47c6be15dd89f86b34791eee684108d46591f15a41c1d"
     },
     {
       "step": "family claims dollars",
-      "hash": "ee6aee6f6a51de392975338a9e484cdca9ab34a773ab8ec2bb1d0f78f4b01caf",
-      "link": "https://stellar.expert/explorer/testnet/tx/ee6aee6f6a51de392975338a9e484cdca9ab34a773ab8ec2bb1d0f78f4b01caf"
+      "hash": "f047cf71670f689d434d9c7255bf3721312215f7716c0ac8ccea96383d5cd99c",
+      "link": "https://stellar.expert/explorer/testnet/tx/f047cf71670f689d434d9c7255bf3721312215f7716c0ac8ccea96383d5cd99c"
     },
     {
       "step": "family and shop join",
-      "hash": "80ccb4d3c12b23c2b980aec6fa51fe090835b15bcdf71c0207c1c454d6372c12",
-      "link": "https://stellar.expert/explorer/testnet/tx/80ccb4d3c12b23c2b980aec6fa51fe090835b15bcdf71c0207c1c454d6372c12"
+      "hash": "2d4ca93f2811edc553cb0295d7a9dfe0616e78e7a4b78e1f284aa013616bf9fa",
+      "link": "https://stellar.expert/explorer/testnet/tx/2d4ca93f2811edc553cb0295d7a9dfe0616e78e7a4b78e1f284aa013616bf9fa"
     },
     {
       "step": "family pays month 1",
-      "hash": "ee005c38587841a3a8555c7024a90b6e351d0e4f6a1c27a44615d3d2193b9885",
-      "link": "https://stellar.expert/explorer/testnet/tx/ee005c38587841a3a8555c7024a90b6e351d0e4f6a1c27a44615d3d2193b9885"
+      "hash": "5dfbfc1e2757c72b261cdeb79cdf5702c3bdb405efdef0cafb58bc4434a0a914",
+      "link": "https://stellar.expert/explorer/testnet/tx/5dfbfc1e2757c72b261cdeb79cdf5702c3bdb405efdef0cafb58bc4434a0a914"
     }
   ]
 }
