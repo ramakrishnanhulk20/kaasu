@@ -57,6 +57,11 @@ const CASES: u32 = 32;
 /// 30-second floor to answer a knock.
 const ANSWER_SECS: u64 = 30;
 
+/// Mostly the right month, sometimes the one just paid or the one after.
+fn slip() -> impl Strategy<Value = i32> {
+    prop_oneof![6 => Just(0), 1 => Just(-1), 1 => Just(1)]
+}
+
 #[derive(Clone, Debug)]
 enum Step {
     Fund {
@@ -76,6 +81,8 @@ enum Step {
     Pay {
         family: usize,
         plan: Pick,
+        /// How far the named month is from the next unpaid one.
+        slip: i32,
     },
     Leave {
         family: usize,
@@ -248,7 +255,8 @@ fn step() -> impl Strategy<Value = Step> {
         2 => (shop, amount(4 * ONE_GRAM))
             .prop_map(|(shop, grams)| Step::Withdraw { shop, grams }),
         6 => join(family.clone()),
-        6 => (family.clone(), pick()).prop_map(|(family, plan)| Step::Pay { family, plan }),
+        6 => (family.clone(), pick(), slip())
+            .prop_map(|(family, plan, slip)| Step::Pay { family, plan, slip }),
         4 => (family, pick()).prop_map(|(family, plan)| Step::Leave { family, plan }),
         2 => prop_oneof![1..=59_u64, Just(PERIOD_SECS), 61..=150_u64]
             .prop_map(|secs| Step::Wait { secs }),
@@ -302,6 +310,7 @@ fn collection_opening() -> impl Strategy<Value = std::vec::Vec<Step>> {
             steps.extend((0..FAMILIES).map(|family| Step::Pay {
                 family,
                 plan: Pick::Back(0),
+                slip: 0,
             }));
             steps
         })
@@ -352,7 +361,8 @@ fn collection_step() -> impl Strategy<Value = Step> {
         1 => (shop, amount(4 * ONE_GRAM))
             .prop_map(|(shop, grams)| Step::Withdraw { shop, grams }),
         2 => collection_join(family.clone()),
-        5 => (family.clone(), pick()).prop_map(|(family, plan)| Step::Pay { family, plan }),
+        5 => (family.clone(), pick(), slip())
+            .prop_map(|(family, plan, slip)| Step::Pay { family, plan, slip }),
         1 => (family, pick()).prop_map(|(family, plan)| Step::Leave { family, plan }),
         20 => collection_call(),
         6 => prop_oneof![
@@ -516,9 +526,10 @@ impl Model {
                     plan: Pick::Number(number),
                 }
             }
-            Step::Pay { family, plan } => Step::Pay {
+            Step::Pay { family, plan, slip } => Step::Pay {
                 family,
                 plan: named(family, plan),
+                slip,
             },
             Step::Leave { family, plan } => Step::Leave {
                 family,
@@ -640,7 +651,7 @@ impl Model {
                     Ok(self.plans[family].len() as i128)
                 }
             }
-            Step::Pay { family, plan } => {
+            Step::Pay { family, plan, slip } => {
                 let now = self.now;
                 let grams = MONTHLY_USD * GRAMS_TIMES_PRICE_PER_UNIT / self.price;
                 let Some(record) = plan
@@ -656,6 +667,8 @@ impl Model {
                     refused(Error::PlanClosed)
                 } else if record.paid >= record.terms.months {
                     refused(Error::AllPaid)
+                } else if slip != 0 {
+                    refused(Error::WrongMonth)
                 } else if now >= end {
                     refused(Error::PaymentsOver)
                 } else if now < due {
@@ -917,9 +930,10 @@ impl Run {
                         .into_val(env),
                 )
                 .map(i128::from),
-            Step::Pay { family, plan } => {
+            Step::Pay { family, plan, slip } => {
                 let family = &self.families[family];
-                let month = self.world.next_month(family, plan.number());
+                let next = self.world.next_month(family, plan.number());
+                let month = next.saturating_add_signed(slip);
                 self.invoke::<i128>(
                     "pay",
                     (family.clone(), plan.number(), month, 1_i128).into_val(env),
@@ -1160,6 +1174,7 @@ fn the_books_balance_after_every_call_in_random_sequences() {
         ("join with a bonus", "PoolTooSmall"),
         ("pay", "accepted"),
         ("pay", "NoSuchPlan"),
+        ("pay", "WrongMonth"),
         ("pay", "PlanClosed"),
         ("leave", "accepted"),
         ("leave", "NoSuchPlan"),

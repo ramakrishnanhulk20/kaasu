@@ -8,7 +8,7 @@
 
 use acceptance::{terms, World, ONE_DOLLAR, ROUND_SECS};
 use plan::{Error, MAX_PAYOUT};
-use soroban_sdk::Address;
+use soroban_sdk::{token::StellarAssetClient, Address};
 
 const HUNDRED_DOLLARS: i128 = 100 * ONE_DOLLAR;
 
@@ -98,4 +98,43 @@ fn a_bonus_no_account_could_receive_is_refused_at_the_start() {
     };
     assert_eq!(join(MAX_PAYOUT + 1), Err(Ok(Error::BadTerms)));
     assert_eq!(join(MAX_PAYOUT), Ok(Ok(1)));
+}
+
+// C24
+#[test]
+fn an_account_receives_a_plan_filled_to_the_limit_after_a_missed_knock() {
+    let world = world_with_broken_price();
+    let start = world.now();
+    let room = MAX_PAYOUT - GRAMS_AT_BROKEN_PRICE;
+    let account = world.new_account();
+    world.faucet().mock_all_auths().claim(&account);
+    let shop = world.shop_with_pool(room);
+    let id = world.open_plan(&account, &shop, &terms(HUNDRED_DOLLARS, 1, 60, room));
+    assert_eq!(world.pay(&account, id), Ok(GRAMS_AT_BROKEN_PRICE));
+
+    world.set_clock(start + 60);
+    assert!(world.knock(&account, id).is_ok());
+    world.set_clock(start + 90);
+    assert_eq!(world.claim_missed(&account, id), Ok(MAX_PAYOUT));
+    assert_eq!(world.gold_line(&account), Some(i64::MAX));
+}
+
+// C24
+#[test]
+fn a_shop_account_receives_a_plan_filled_to_the_limit_at_the_counter() {
+    let world = world_with_broken_price();
+    let room = MAX_PAYOUT - GRAMS_AT_BROKEN_PRICE;
+    let shop = world.new_account();
+    StellarAssetClient::new(&world.env, &world.gold)
+        .mock_all_auths()
+        .trust(&shop);
+    world.mint_gold(&shop, room);
+    world.plan().mock_all_auths().fund_pool(&shop, &room);
+    let family = world.someone();
+    world.claim_dollars(&family);
+    let id = world.open_plan(&family, &shop, &terms(HUNDRED_DOLLARS, 1, 60, room));
+    assert_eq!(world.pay(&family, id), Ok(GRAMS_AT_BROKEN_PRICE));
+
+    assert_eq!(world.collect(&family, id, MAX_PAYOUT), Ok(MAX_PAYOUT));
+    assert_eq!(world.gold_line(&shop), Some(i64::MAX));
 }

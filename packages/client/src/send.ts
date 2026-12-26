@@ -28,6 +28,8 @@ const TX_VALID_SECS = 120;
 const POLL_ATTEMPTS = 60;
 const RETRY_WAIT_MS = 2_000;
 const LOOK_WAIT_MS = 1_000;
+/** How long after the last valid second to keep asking a server that will not say. */
+const UNKNOWN_AFTER_SECS = 30;
 const SERVER_TRIES = 4;
 // Simulation never checks the source of a read, so the all-zero key, which nobody holds, will do.
 const READ_SOURCE = StrKey.encodeEd25519PublicKey(new Uint8Array(32));
@@ -332,19 +334,27 @@ async function submit(net: Network, tx: Transaction): Promise<Sent> {
 }
 
 /**
- * Looks once a second until the transaction is in a ledger, or until a ledger
- * has closed after its last valid second and it never can be. Giving up any
- * earlier would call a payment failed that may still go through.
+ * Looks once a second until the transaction is in a ledger, and always ends.
+ *
+ * "Never" is said only when a ledger has closed after the last valid second
+ * and this computer's clock has passed it too, so a server with a wrong clock
+ * cannot call a live payment lost. When the server will not say, the answer is
+ * that nobody knows, with the hash to look it up by. A caller must then ask
+ * the contract what happened before it sends anything again.
  */
 async function settled(net: Network, tx: Transaction, hash: string): Promise<rpc.Api.GetSuccessfulTransactionResponse> {
   const lastValid = Number(tx.timeBounds?.maxTime ?? 0);
   if (lastValid === 0) throw new TxError("a transaction without an end time cannot be waited for", undefined, hash);
   for (;;) {
-    const seen = await steady(() => net.server.getTransaction(hash));
-    if (seen.status === rpc.Api.GetTransactionStatus.SUCCESS) return seen;
-    if (seen.status === rpc.Api.GetTransactionStatus.FAILED) throw failure(seen, hash);
-    if (Number(seen.latestLedgerCloseTime) > lastValid) {
+    const seen = await net.server.getTransaction(hash).catch(() => undefined);
+    if (seen?.status === rpc.Api.GetTransactionStatus.SUCCESS) return seen;
+    if (seen?.status === rpc.Api.GetTransactionStatus.FAILED) throw failure(seen, hash);
+    const now = Date.now() / 1_000;
+    if (now > lastValid && Number(seen?.latestLedgerCloseTime) > lastValid) {
       throw new TxError("the transaction did not reach a ledger in time, and now it never will", undefined, hash);
+    }
+    if (now > lastValid + UNKNOWN_AFTER_SECS) {
+      throw new TxError("the server does not say what happened to the transaction, so it is not known yet", undefined, hash);
     }
     await sleep(LOOK_WAIT_MS);
   }

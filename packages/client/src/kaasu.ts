@@ -114,8 +114,8 @@ export async function join(
 
 /**
  * Pays one month of a plan, by its number from 1. The family signs and pays.
- * A month already paid is refused (#322), so sending a payment again after an
- * unclear answer can never pay the month after. `minGrams` is the least gold
+ * A month already paid is refused (#322, or #308 for the last one), so sending
+ * a payment again after an unclear answer can never pay the month after. `minGrams` is the least gold
  * the family accepts for its dollars.
  *
  * @returns the grams credited to the plan.

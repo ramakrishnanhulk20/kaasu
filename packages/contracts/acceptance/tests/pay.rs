@@ -720,3 +720,22 @@ fn a_month_cannot_be_skipped() {
     assert_eq!(opened.pay(1), Ok(HUNDRED_DOLLARS_OF_GOLD));
     opened.books();
 }
+
+// C23
+#[test]
+fn a_repeat_of_the_last_month_finds_every_month_paid() {
+    let opened = opened(&terms(HUNDRED_DOLLARS, 2, 60, 0));
+    let world = &opened.world;
+    world.move_to(START_TIME + 60);
+    assert_eq!(opened.pay(1), Ok(HUNDRED_DOLLARS_OF_GOLD));
+    assert_eq!(opened.pay(1), Ok(HUNDRED_DOLLARS_OF_GOLD));
+    let before = opened.state();
+    for month in [1, 2, 3] {
+        assert_eq!(
+            pay_month(world, &opened.family, opened.id, month, 1),
+            Err(Error::AllPaid),
+            "month {month}"
+        );
+    }
+    assert_eq!(opened.state(), before);
+}
