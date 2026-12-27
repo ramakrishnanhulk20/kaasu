@@ -7,7 +7,7 @@ type Part = { script: string; claim: string };
 type Outcome = Part & { ok: boolean; seconds: number; output: string };
 
 const PARTS: Part[] = [
-  { script: "check-deployment.ts", claim: "Nobody can create gold or dollars by hand, us included, and none existed before the lock" },
+  { script: "check-deployment.ts", claim: "Nobody can create gold or dollars by hand, us included, and no way to was left behind" },
   { script: "first-payment.ts", claim: "A payment buys the right gold at the price the oracle published" },
   { script: "crowd.ts", claim: "Eight families at two shops all get in, pay and go home at once" },
   { script: "collection-day.ts", claim: "A silent shop loses its bonus, a late family loses it too, a shop that answers keeps it" },

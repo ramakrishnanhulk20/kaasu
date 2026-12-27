@@ -1,77 +1,106 @@
-import { errorMessage } from "./cli.ts";
+import { Address, Asset, Operation, StrKey, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import type { AssetRecord } from "../packages/client/src/kaasu.ts";
+import type { Network } from "../packages/client/src/network.ts";
 import type { Line } from "./check-deployment.ts";
+import { errorMessage } from "./cli.ts";
 
 const HORIZON = "https://horizon-testnet.stellar.org";
 const PAGE = 200;
-/** About 10,000 operations. An issuer is locked half a minute after it is born, so more means something is off. */
+/** About 10,000 transactions. An issuer is locked half a minute after it is born, so more means something is off. */
 const MAX_PAGES = 50;
 
-/** The parts of an operation, as the archive reports it, that matter here. */
-export type Operation = {
-  /** Rises with the order in which the network ran things. */
-  id: string;
-  type: string;
-  source_account: string;
-  account?: string;
-  to?: string;
-  master_key_weight?: number;
-  signer_key?: string;
-  asset_balance_changes?: { asset_issuer?: string }[] | null;
-};
+/** A transaction as the archive keeps it. The token rises with the order in which the network ran things. */
+export type Archived = { paging_token: string; envelope_xdr: string };
 
 /**
- * Shows that no token of this issuer existed when it was locked.
+ * Shows that the issuer was only born, set up and locked, so that no token of
+ * its own existed when it was locked and nobody was left able to make one.
  *
- * Reads every operation the whole network ran from the issuer's birth to its
- * lock, not only the issuer's own: an issuer can also agree to a call inside
- * somebody else's transaction. After the lock nobody can sign for it, so what
- * strangers send it later says nothing and is not read.
+ * Reads every transaction the whole network ran from the ledger of its birth
+ * to the end of the ledger of its lock. Whatever an issuer signs carries its
+ * key, even a permission inside somebody else's transaction, so every
+ * transaction with that key in it has to be one of the few steps below. There
+ * is no list of tricks to look for: anything unexpected fails.
  *
+ * The token may be handed to `admin` and to nobody before it, because a first
+ * owner could make tokens and pass it on.
+ *
+ * After the lock nobody can sign for the issuer, so later ledgers say nothing.
  * Read from Horizon, the network's public archive, because the RPC server
  * forgets after a week.
  */
-export async function historyLine(label: string, issuer: string): Promise<Line> {
-  const text = `no ${label} token existed when issuer ${issuer} was locked`;
+export async function historyLine(net: Network, label: string, asset: AssetRecord, admin: string): Promise<Line> {
+  const { issuer } = asset;
+  const text = `${label} issuer ${issuer} was set up and locked, made no token and left nobody a way to make one`;
   try {
-    let born: Operation | undefined;
-    let locked: Operation | undefined;
-    for await (const operation of operations(`/accounts/${issuer}/operations`, "0")) {
-      born ??= operation;
-      if (operation.source_account === issuer && operation.master_key_weight === 0) {
-        locked = operation;
-        break;
-      }
-    }
-    if (born?.type !== "create_account" || born.account !== issuer) return { ok: false, text, detail: "the archive does not go back to the issuer's birth" };
-    if (locked === undefined) return { ok: false, text, detail: "the archive shows no lock" };
+    const key = Buffer.from(StrKey.decodeEd25519PublicKey(issuer));
+    const token = new Asset(asset.code, issuer).contractId(net.passphrase);
+    const first = await transactions(`/accounts/${issuer}/transactions`, "0").next();
+    if (first.done === true) return { ok: false, text, detail: "the archive does not know this issuer" };
 
+    const steps: Step[] = [];
     let read = 0;
-    let odd = 0;
-    for await (const operation of operations("/operations", born.id)) {
+    let lockLedger: bigint | undefined;
+    // An archive's token holds the ledger number in its upper half.
+    for await (const { paging_token, envelope_xdr } of transactions("/transactions", (ledgerOf(first.value.paging_token) << 32n).toString())) {
+      if (lockLedger !== undefined && ledgerOf(paging_token) > lockLedger) break;
       read += 1;
-      // Before the lock an issuer may call contracts and nothing else. Above all it may give nobody
-      // a second key, which would still work after the lock.
-      const outOfPlace = operation.source_account === issuer && operation.type !== "invoke_host_function" && (operation.id !== locked.id || operation.signer_key !== undefined);
-      const movedToken = (operation.asset_balance_changes ?? []).some(({ asset_issuer }) => asset_issuer === issuer);
-      if (outOfPlace || movedToken) odd += 1;
-      if (operation.id === locked.id) return { ok: odd === 0, text, detail: `${read} operations on the whole network from its birth to its lock, ${odd} that created its token or gave somebody a key` };
+      if (!Buffer.from(envelope_xdr, "base64").includes(key)) continue;
+      const step = stepOf(TransactionBuilder.fromXDR(envelope_xdr, net.passphrase), issuer, { token, admin });
+      steps.push(step);
+      if (step === "locked") lockLedger = ledgerOf(paging_token);
     }
-    return { ok: false, text, detail: "the archive ended before the lock" };
+    const ok = steps.length > 1 && steps.every((step, i) => step === (i === 0 ? "born" : i === steps.length - 1 ? "locked" : "set up"));
+    return { ok, text, detail: `${read} transactions on the whole network in that time, ${steps.length} with its key in them: ${steps.join(", ")}` };
   } catch (error) {
     return { ok: false, text, detail: errorMessage(error) };
   }
 }
 
-/** Every successful operation after `cursor`, oldest first, a page at a time. */
-async function* operations(path: string, cursor: string): AsyncGenerator<Operation> {
+type Step = "born" | "set up" | "locked" | "UNEXPECTED";
+
+function stepOf(tx: ReturnType<typeof TransactionBuilder.fromXDR>, issuer: string, handover: { token: string; admin: string }): Step {
+  if (!(tx instanceof Transaction)) return "UNEXPECTED";
+  const asIssuer = tx.source === issuer || tx.operations.some(({ source }) => source === issuer);
+  if (!asIssuer) return tx.operations.some((op) => op.type === "createAccount" && op.destination === issuer) ? "born" : "UNEXPECTED";
+
+  const [op, ...more] = tx.operations;
+  // One operation each: the network checks signatures before it runs the first, so a
+  // lock could be followed by a payment that was already accepted.
+  if (op === undefined || more.length > 0 || tx.source !== issuer) return "UNEXPECTED";
+  if (op.type === "setOptions") return op.masterWeight === 0 && op.signer === undefined ? "locked" : "UNEXPECTED";
+  if (op.type !== "invokeHostFunction") return "UNEXPECTED";
+  // Nothing further down may use its name, so new code cannot act for it while it is being created.
+  if ((op.auth ?? []).some(({ rootInvocation }) => rootInvocation.subInvocations.length > 0)) return "UNEXPECTED";
+  switch (op.func.type) {
+    case "hostFunctionTypeUploadContractWasm":
+    case "hostFunctionTypeCreateContract":
+    case "hostFunctionTypeCreateContractV2":
+      return "set up";
+    case "hostFunctionTypeInvokeContract": {
+      const expected = Operation.invokeContractFunction({ contract: handover.token, function: "set_admin", args: [Address.fromString(handover.admin).toScVal()] });
+      const { body } = expected;
+      return body.type === "invokeHostFunction" && op.func.equals(body.invokeHostFunctionOp.hostFunction) ? "set up" : "UNEXPECTED";
+    }
+    default:
+      return "UNEXPECTED";
+  }
+}
+
+function ledgerOf(pagingToken: string): bigint {
+  return BigInt(pagingToken) >> 32n;
+}
+
+/** Every successful transaction after `cursor`, oldest first, a page at a time. */
+async function* transactions(path: string, cursor: string): AsyncGenerator<Archived, undefined> {
   for (let pages = 0; pages < MAX_PAGES; pages += 1) {
     const response = await fetch(`${HORIZON}${path}?order=asc&limit=${PAGE}&cursor=${cursor}`, { signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error(`the archive answered HTTP ${response.status}`);
-    const { records } = ((await response.json()) as { _embedded: { records: Operation[] } })._embedded;
+    const { records } = ((await response.json()) as { _embedded: { records: Archived[] } })._embedded;
     yield* records;
     const last = records.at(-1);
     if (last === undefined) return;
-    cursor = last.id;
+    cursor = last.paging_token;
   }
   throw new Error(`more than ${MAX_PAGES} pages in the archive`);
 }

@@ -32,7 +32,7 @@ export async function checkDeployment(net: Network, record: Deployment): Promise
     adminLine(net, "gold", contracts.gold, contracts.goldDesk, "gold desk").then((line) => [line]),
     issuerLines(net, "dollar", assets.usd.issuer),
     issuerLines(net, "gold", assets.gold.issuer),
-    Promise.all([historyLine("dollar", assets.usd.issuer), historyLine("gold", assets.gold.issuer)]),
+    Promise.all([historyLine(net, "dollar", assets.usd, contracts.faucet), historyLine(net, "gold", assets.gold, contracts.goldDesk)]),
     [
       assetAddressLine(net, "dollar", assets.usd, contracts.usd),
       assetAddressLine(net, "gold", assets.gold, contracts.gold),
