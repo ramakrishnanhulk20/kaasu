@@ -1,6 +1,7 @@
 import { Address, Asset, Operation, StrKey, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { AssetRecord } from "../packages/client/src/kaasu.ts";
 import type { Network } from "../packages/client/src/network.ts";
+import { asksOnlyFor, rootIsCall } from "../packages/client/src/send.ts";
 import type { Line } from "./check-deployment.ts";
 import { errorMessage } from "./cli.ts";
 
@@ -61,17 +62,21 @@ type Step = "born" | "set up" | "locked" | "UNEXPECTED";
 
 function stepOf(tx: ReturnType<typeof TransactionBuilder.fromXDR>, issuer: string, handover: { token: string; admin: string }): Step {
   if (!(tx instanceof Transaction)) return "UNEXPECTED";
-  const asIssuer = tx.source === issuer || tx.operations.some(({ source }) => source === issuer);
-  if (!asIssuer) return tx.operations.some((op) => op.type === "createAccount" && op.destination === issuer) ? "born" : "UNEXPECTED";
-
   const [op, ...more] = tx.operations;
-  // One operation each: the network checks signatures before it runs the first, so a
-  // lock could be followed by a payment that was already accepted.
-  if (op === undefined || more.length > 0 || tx.source !== issuer) return "UNEXPECTED";
-  if (op.type === "setOptions") return op.masterWeight === 0 && op.signer === undefined ? "locked" : "UNEXPECTED";
+  // One operation each. The network checks signatures before it runs the first, so a lock could be
+  // followed by a payment that was already accepted, and a birth by a second key.
+  if (op === undefined || more.length > 0) return "UNEXPECTED";
+  if (op.type === "createAccount") return op.destination === issuer ? "born" : "UNEXPECTED";
+  // An operation can name an account of its own, and a lock on another account is no lock.
+  if (tx.source !== issuer || op.source !== undefined) return "UNEXPECTED";
+  if (op.type === "setOptions") {
+    const { type: _, masterWeight, ...others } = op;
+    return masterWeight === 0 && Object.values(others).every((value) => value === undefined) ? "locked" : "UNEXPECTED";
+  }
   if (op.type !== "invokeHostFunction") return "UNEXPECTED";
-  // Nothing further down may use its name, so new code cannot act for it while it is being created.
-  if ((op.auth ?? []).some(({ rootInvocation }) => rootInvocation.subInvocations.length > 0)) return "UNEXPECTED";
+  // Its permission may cover this very call and nothing below or beside it, or new code could act
+  // in its name while it is being created.
+  if (!(op.auth ?? []).every((entry) => rootIsCall(entry, op.func) && asksOnlyFor(entry.rootInvocation.subInvocations, []))) return "UNEXPECTED";
   switch (op.func.type) {
     case "hostFunctionTypeUploadContractWasm":
     case "hostFunctionTypeCreateContract":

@@ -502,7 +502,8 @@ function failure(seen: rpc.Api.GetFailedTransactionResponse, hash: string): TxEr
   );
 }
 
-function rootIsCall(entry: xdr.SorobanAuthorizationEntry, call: xdr.HostFunction): boolean {
+/** True when a permission is for this very call, not for another one that happens along the way. */
+export function rootIsCall(entry: xdr.SorobanAuthorizationEntry, call: xdr.HostFunction): boolean {
   const root = entry.rootInvocation.function;
   if (call.type === "hostFunctionTypeInvokeContract" && root.type === "sorobanAuthorizedFunctionTypeContractFn") {
     return root.contractFn.equals(call.invokeContract);

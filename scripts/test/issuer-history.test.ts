@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { Account, Address, Asset, Keypair, Operation, StrKey, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Asset, Keypair, Memo, MuxedAccount, Operation, StrKey, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import type { rpc } from "@stellar/stellar-sdk";
 import { TESTNET_PASSPHRASE } from "../../packages/client/src/network.ts";
 import type { Network } from "../../packages/client/src/network.ts";
@@ -51,10 +51,23 @@ const invocation = (name: string, args: xdr.ScVal[], inner: xdr.SorobanAuthorize
     subInvocations: inner,
   });
 
+/** The same account, written with a number behind it. The network treats both alike. */
+const otherSpelling = new MuxedAccount(new Account(issuer, "0"), "1").accountId();
+
 const born = at(100, stranger, Operation.createAccount({ destination: issuer, startingBalance: "10" }));
 const tokenMade = at(101, issuer, Operation.createStellarAssetContract({ asset: TOKEN }));
 const handedOver = at(103, issuer, callToken("set_admin", [who(desk)]));
 const locked = at(105, issuer, lock());
+const strangersLock: Entry = {
+  paging_token: ((105n << 32n) + 4096n).toString(),
+  envelope_xdr: new TransactionBuilder(new Account(stranger, "1"), { fee: "100", networkPassphrase: TESTNET_PASSPHRASE })
+    .addOperation(lock())
+    .addMemo(Memo.hash(Buffer.from(StrKey.decodeEd25519PublicKey(issuer)).toString("hex")))
+    .setTimeout(100)
+    .build()
+    .toXDR(),
+  source: stranger,
+};
 const clean = [born, tokenMade, handedOver, locked];
 
 /** An archive that holds these transactions and hands them out `size` at a time. */
@@ -81,6 +94,8 @@ test("what strangers do after the lock changes nothing", async (t) => {
   assert.equal(await passes(), true);
 });
 
+const newContract = (auth: xdr.SorobanAuthorizationEntry[]): xdr.Operation =>
+  Operation.createCustomContract({ address: Address.fromString(issuer), wasmHash: new Uint8Array(32).fill(3), salt: new Uint8Array(32).fill(4), auth });
 const approve = [who(issuer), who(stranger), amount, nativeToScVal(9, { type: "u32" })];
 for (const [what, tricks] of [
   ["pays out tokens itself", [at(104, issuer, pays(issuer, stranger, TOKEN))]],
@@ -91,8 +106,12 @@ for (const [what, tricks] of [
   ["lets new code act in its name", [at(104, issuer, callToken("set_admin", [who(desk)], [permission(issuer, invocation("set_admin", [who(desk)], [invocation("approve", approve)]))]))]],
   ["hands the token to a friend first, who can make tokens and pass it on", [at(102, issuer, callToken("set_admin", [who(stranger)]))]],
   ["calls the right function on another contract", [at(104, issuer, Operation.invokeContractFunction({ contract: desk, function: "set_admin", args: [who(desk)] }))]],
+  ["lets a contract use its name while that contract is being created", [at(104, issuer, newContract([permission(issuer, invocation("approve", approve))]))]],
+  ["adds a second permission to the handover", [at(104, issuer, callToken("set_admin", [who(desk)], [permission(issuer, invocation("set_admin", [who(desk)])), permission(issuer, invocation("approve", approve))]))]],
   ["gives somebody a second key", [at(104, issuer, Operation.setOptions({ signer: { ed25519PublicKey: stranger, weight: 1 } }))]],
   ["is made to pay by an operation in a stranger's transaction", [at(104, stranger, pays(issuer, stranger, TOKEN))]],
+  ["locks somebody else's account and calls that its lock", [at(104, issuer, lock({ source: stranger })), at(105, issuer, callToken("mint", [who(stranger), amount]))]],
+  ["locks itself under the other spelling of its address", [at(104, stranger, lock({ source: otherSpelling }))]],
   ["offers tokens for sale", [at(104, issuer, Operation.manageSellOffer({ selling: TOKEN, buying: Asset.native(), amount: "5", price: "1" }))]],
 ] as [string, Entry[]][]) {
   test(`it fails when the issuer ${what}`, async (t) => {
@@ -106,6 +125,8 @@ for (const [what, lastSteps] of [
   ["is followed by a payment in the same transaction", [at(105, issuer, lock(), pays(issuer, stranger, TOKEN))]],
   ["is followed by a payment in the same ledger", [at(105, issuer, lock()), at(105, issuer, pays(issuer, stranger, TOKEN))]],
   ["never came", []],
+  ["only lowered the weight of its key", [at(105, issuer, Operation.setOptions({ masterWeight: 1 }))]],
+  ["was a stranger's own, with the issuer's key in its memo", [strangersLock]],
   ["only changed something else", [at(105, issuer, Operation.setOptions({ homeDomain: "example.org" }))]],
 ] as [string, Entry[]][]) {
   test(`it fails when the lock ${what}`, async (t) => {
@@ -114,11 +135,17 @@ for (const [what, lastSteps] of [
   });
 }
 
-test("it fails when the transaction that creates the issuer already pays out its tokens", async (t) => {
-  const birthday = at(100, stranger, Operation.createAccount({ destination: issuer, startingBalance: "10" }), pays(issuer, stranger, TOKEN));
-  archive(t, [{ ...birthday, source: issuer }, tokenMade, handedOver, locked]);
-  assert.equal(await passes(), false);
-});
+for (const [what, second] of [
+  ["pays out its tokens", pays(issuer, stranger, TOKEN)],
+  ["pays them out under the other spelling of its address", pays(otherSpelling, stranger, TOKEN)],
+  ["gives somebody a key", Operation.setOptions({ source: otherSpelling, signer: { ed25519PublicKey: stranger, weight: 1 } })],
+] as [string, xdr.Operation][]) {
+  test(`it fails when the transaction that creates the issuer also ${what}`, async (t) => {
+    const birthday = at(100, stranger, Operation.createAccount({ destination: issuer, startingBalance: "10" }), second);
+    archive(t, [{ ...birthday, source: issuer }, tokenMade, handedOver, locked]);
+    assert.equal(await passes(), false);
+  });
+}
 
 test("it fails when the issuer's birth is gone from the archive", async (t) => {
   archive(t, [tokenMade, handedOver, locked]);
