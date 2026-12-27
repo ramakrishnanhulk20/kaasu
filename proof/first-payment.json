@@ -1,8 +1,8 @@
 {
   "network": "testnet",
   "deploymentLedger": 6457132,
-  "paymentLedger": 6457139,
-  "paidAt": "2026-12-26T18:22:35.000Z",
+  "paymentLedger": 6465854,
+  "paidAt": "2026-12-27T06:28:50.000Z",
   "contracts": {
     "plan": "CASAMX7RTXL4URDHG2IBBRKXKEUX3YN2AQK7I2EGEPEWQVE6BM4AQZQW",
     "goldDesk": "CDLWQW3BL2DVXY7P3WYKKFRKJVHPN2CJS7AONB7WWSDN37CUBOHFW2VA",
@@ -11,8 +11,8 @@
     "gold": "CB4LFUA5Q6SHLRIQIIAF3ZVNL73N34WN4DNSAHRHFXGWRI5CIFTVDV6C",
     "oracle": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W"
   },
-  "family": "GB6LCUAUJN6KADO7IFNMDC2WP75I72IDDLXEW7KDQHR2KTZLYVYNPSLI",
-  "shop": "GBGNRZQIZP4IBCH6OQAX7WUQ3H3EAJWEIUXTU24CDIIKVJT4TKAXBXI7",
+  "family": "GB3LLD6DRN45VLKOS6KGV37IRD7RYBS4NQUOEXK5YLBNOFAY5QBZMMVA",
+  "shop": "GC4FMIIJZOVR4NNYTHZMJLGEZSLHNB4EEBMIHKZJQQREW2KGBZ35TL7B",
   "plan": 1,
   "terms": {
     "monthlyUsd": "1000000000",
@@ -23,22 +23,22 @@
   "goldPrice": {
     "dollarsPerTroyOunce": "3570.66296420971513",
     "raw": "357066296420971513",
-    "timestamp": "1798309200",
-    "ageSeconds": "155"
+    "timestamp": "1798352700",
+    "ageSeconds": "230"
   },
   "quoteBeforePayment": {
     "grams": "0.871084",
     "price": "357066296420971513",
-    "timestamp": "1798309200"
+    "timestamp": "1798352700"
   },
   "minGrams": "0.8623731",
   "dollarsPaid": "100",
   "gramsCredited": "0.871084",
   "planGrams": "0.871084",
   "totals": {
-    "held": "0.871084",
-    "owed": "0.871084",
-    "pooled": "0"
+    "held": "8.726504",
+    "owed": "5.226504",
+    "pooled": "3.5"
   },
   "checks": [
     {
@@ -68,36 +68,36 @@
     {
       "name": "gold held is at least gold owed plus gold pooled",
       "ok": true,
-      "expected": "at least 0.871084",
-      "found": "0.871084"
+      "expected": "at least 8.726504",
+      "found": "8.726504"
     }
   ],
   "passed": true,
   "transactions": [
     {
       "step": "fund family",
-      "hash": "b4b8d1bbf94fe22555b270dd6572238f50c574604dd08aca826ae5202b31bd8c",
-      "link": "https://stellar.expert/explorer/testnet/tx/b4b8d1bbf94fe22555b270dd6572238f50c574604dd08aca826ae5202b31bd8c"
+      "hash": "c7b20e755169842a4d4ecffa9edafb945a807088d01eab73d8998b95e4c15845",
+      "link": "https://stellar.expert/explorer/testnet/tx/c7b20e755169842a4d4ecffa9edafb945a807088d01eab73d8998b95e4c15845"
     },
     {
       "step": "fund shop",
-      "hash": "30472947e8327bb7f1e9b12cc4bf9b6d174d9ed9199080d81b45d2a2b59b6bf7",
-      "link": "https://stellar.expert/explorer/testnet/tx/30472947e8327bb7f1e9b12cc4bf9b6d174d9ed9199080d81b45d2a2b59b6bf7"
+      "hash": "38b4c0beb885e539afc13896a83afe6e150d527f599fb4389d5192c14a008ec0",
+      "link": "https://stellar.expert/explorer/testnet/tx/38b4c0beb885e539afc13896a83afe6e150d527f599fb4389d5192c14a008ec0"
     },
     {
       "step": "family claims dollars",
-      "hash": "6236d3b1efcc25e7022b227cc11ee8e43ea58e6553b45ee1368ec4dac6d2804e",
-      "link": "https://stellar.expert/explorer/testnet/tx/6236d3b1efcc25e7022b227cc11ee8e43ea58e6553b45ee1368ec4dac6d2804e"
+      "hash": "11fbf12aa361a53471b43903b88a358274f3202eccc181dde6bab355398e6b0c",
+      "link": "https://stellar.expert/explorer/testnet/tx/11fbf12aa361a53471b43903b88a358274f3202eccc181dde6bab355398e6b0c"
     },
     {
       "step": "family and shop join",
-      "hash": "f5af4991d95fd8232365feac6c0a4d1c36fbbde2e3d8ea207541860d4a3a72e2",
-      "link": "https://stellar.expert/explorer/testnet/tx/f5af4991d95fd8232365feac6c0a4d1c36fbbde2e3d8ea207541860d4a3a72e2"
+      "hash": "f98db2cc6fe912dcdb8a4be2c93457fb52440d54c75c91d01e30121410b1e959",
+      "link": "https://stellar.expert/explorer/testnet/tx/f98db2cc6fe912dcdb8a4be2c93457fb52440d54c75c91d01e30121410b1e959"
     },
     {
       "step": "family pays month 1",
-      "hash": "86173ceffc1d3058a672a4aa5be4a5c7e844b011e02de5aa88986342b52a62c8",
-      "link": "https://stellar.expert/explorer/testnet/tx/86173ceffc1d3058a672a4aa5be4a5c7e844b011e02de5aa88986342b52a62c8"
+      "hash": "11c7b4b93ccbbf552d18d3ae5b65609ae742047def6f3e01087eb3351ac3fb06",
+      "link": "https://stellar.expert/explorer/testnet/tx/11c7b4b93ccbbf552d18d3ae5b65609ae742047def6f3e01087eb3351ac3fb06"
     }
   ]
 }
