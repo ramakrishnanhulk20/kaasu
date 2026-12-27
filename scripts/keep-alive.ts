@@ -18,16 +18,19 @@ const LEDGERS_PER_DAY = 17_280;
  */
 export async function keepAlive(net: Network, { contracts, wasm }: Pick<Deployment, "contracts" | "wasm">, payer: Keypair): Promise<boolean> {
   const own = { plan: contracts.plan, goldDesk: contracts.goldDesk, faucet: contracts.faucet };
+  const heldGold = balanceKey(contracts.gold, contracts.plan);
   const keys = [
     ...Object.values({ ...own, usd: contracts.usd, gold: contracts.gold }).map((id) => new Contract(id).getFootprint()),
-    balanceKey(contracts.gold, contracts.plan),
+    heldGold,
     ...Object.values(wasm).map((hash) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: new xdr.Hash(Buffer.from(hash, "hex")) }))),
   ];
   const daysLeft = async (): Promise<number[]> => {
     const { entries, latestLedger } = await net.server.getLedgerEntries(...keys);
-    // A contract that has never held gold has no balance entry yet.
-    if (entries.length < keys.length - 1) throw new Error(`${keys.length - entries.length} of ${keys.length} entries are archived or missing and must be restored first`);
-    return entries.map(({ liveUntilLedgerSeq = 0 }) => Math.floor((liveUntilLedgerSeq - latestLedger) / LEDGERS_PER_DAY));
+    const life = new Map(entries.map(({ key, liveUntilLedgerSeq = 0 }) => [nameOf(key), liveUntilLedgerSeq - latestLedger]));
+    // Only the balance may be missing: a plan contract that has never held gold has none yet.
+    const asleep = keys.filter((key) => (life.get(nameOf(key)) ?? (nameOf(key) === nameOf(heldGold) ? 0 : -1)) < 0);
+    if (asleep.length > 0) throw new Error(`${asleep.length} of ${keys.length} entries are asleep or missing and must be restored first`);
+    return [...life.values()].map((ledgers) => Math.floor(ledgers / LEDGERS_PER_DAY));
   };
   const before = await daysLeft();
   const { maxEntryTtl } = await networkLimits(net);
@@ -38,6 +41,10 @@ export async function keepAlive(net: Network, { contracts, wasm }: Pick<Deployme
   console.log(`  Shortest life now     ${Math.min(...after)} days`);
   console.log(`  ${txLink(sent.hash)}`);
   return Math.min(...after) >= Math.min(...before) && Math.min(...after) >= 179;
+}
+
+function nameOf(key: xdr.LedgerKey): string {
+  return key.toXDR("base64");
 }
 
 function balanceKey(token: string, holder: string): xdr.LedgerKey {

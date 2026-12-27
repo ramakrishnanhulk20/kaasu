@@ -26,7 +26,7 @@ const RESOURCE_FEE_MARGIN_STROOPS = 5_000_000n;
 const AUTH_VALID_LEDGERS = 24;
 /**
  * What is offered for a place in a ledger, in stroops: 0.1 XLM, then 1 XLM when
- * a transaction was crowded out. The network charges the going rate, which is
+ * a transaction was crowded out or the queue was full. The network charges the going rate, which is
  * 100 stroops on a quiet day, so a high offer costs nothing until it is needed.
  */
 const PLACE_OFFERS = ["1000000", "10000000"] as const;
@@ -74,6 +74,10 @@ export class FeeTooHigh extends TxError {
 
 /** The transaction can never land any more, and neither can anything signed for it. */
 class NeverLanded extends TxError {}
+/** The server's queue was full of higher offers, and it did not take the transaction. */
+class TurnedAway extends TxError {}
+/** The account's number in this transaction has been used already. */
+class NumberUsed extends TxError {}
 
 /** A contract call that a signer agrees to, with every call it may make in that signer's name. */
 export type Call = {
@@ -111,18 +115,33 @@ export type SendOptions = {
  * @throws TxError with the contract error number and the transaction hash when there is one.
  */
 export async function send(net: Network, op: xdr.Operation, source: Keypair, options: SendOptions = {}): Promise<Sent> {
-  for (const [turn, offer] of PLACE_OFFERS.entries()) {
+  const account = source.publicKey();
+  const sequence = await sequenceOf(net, account);
+  let first: TxError | undefined;
+  for (const offer of PLACE_OFFERS) {
+    // Both tries carry the same account number, so the network itself can take only one of
+    // them, whatever a server says. A number that has moved means the first may have landed.
+    if (first !== undefined && (await sequenceOf(net, account)) !== sequence) throw notKnown(first.hash);
     try {
-      return await sendOnce(net, op, source, options, offer);
+      return await sendOnce(net, op, source, options, offer, sequence);
     } catch (error) {
-      // Only when the first can never land any more, so the call is never made twice.
-      if (!(error instanceof NeverLanded) || turn === PLACE_OFFERS.length - 1) throw error;
+      if (first !== undefined && error instanceof NumberUsed) throw notKnown(first.hash);
+      if (!(error instanceof NeverLanded || error instanceof TurnedAway)) throw error;
+      first = error;
     }
   }
-  throw new TxError("nothing was sent");
+  throw first ?? new TxError("nothing was sent");
 }
 
-async function sendOnce(net: Network, op: xdr.Operation, source: Keypair, options: SendOptions, offer: string): Promise<Sent> {
+async function sequenceOf(net: Network, account: string): Promise<string> {
+  return (await steady(() => net.server.getAccount(account))).sequenceNumber();
+}
+
+function notKnown(hash?: string): TxError {
+  return new TxError("the server does not say what happened to the transaction, so it is not known yet", undefined, hash);
+}
+
+async function sendOnce(net: Network, op: xdr.Operation, source: Keypair, options: SendOptions, offer: string, sequence: string): Promise<Sent> {
   const { signers = [], inner = {}, feeCap = FEE_CAP_STROOPS } = options;
   if (op.body.type !== "invokeHostFunction") {
     throw new TxError("send takes a contract operation only; use sendClassic for the rest");
@@ -131,7 +150,6 @@ async function sendOnce(net: Network, op: xdr.Operation, source: Keypair, option
     throw new TxError("the operation must not name a source account of its own");
   }
   const hostFunction = op.body.invokeHostFunctionOp.hostFunction;
-  const sequence = (await steady(() => net.server.getAccount(source.publicKey()))).sequenceNumber();
   // A fresh Account each time, because building a transaction moves the sequence number on.
   const build = (operation: xdr.Operation, lastLedger?: number): Transaction => {
     const builder = new TransactionBuilder(new Account(source.publicKey(), sequence), {
@@ -410,14 +428,15 @@ async function submit(net: Network, tx: Transaction, lastLedger = 0): Promise<Se
     if (tries < SERVER_TRIES) await sleep(RETRY_WAIT_MS * tries);
   }
   if (!answerLost && sent?.status === "ERROR") {
-    throw new TxError(
+    const Refused = sent.errorResult?.result.type === "txBadSeq" ? NumberUsed : TxError;
+    throw new Refused(
       `the network refused the transaction: ${resultText(sent.errorResult)}`,
       firstContractError(rpc.inspectDiagnosticEvents(sent)),
       hash,
     );
   }
   if (!answerLost && sent?.status === "TRY_AGAIN_LATER") {
-    throw new TxError("the network was too busy to take the transaction", undefined, hash);
+    throw new TurnedAway("the network was too busy to take the transaction", undefined, hash);
   }
   const done = await settled(net, tx, hash, lastLedger);
   return {
@@ -456,7 +475,7 @@ async function settled(
       throw new NeverLanded("the transaction did not reach a ledger in time, and now it never will", undefined, hash);
     }
     if (now > lastValid + UNKNOWN_AFTER_SECS) {
-      throw new TxError("the server does not say what happened to the transaction, so it is not known yet", undefined, hash);
+      throw notKnown(hash);
     }
     await sleep(LOOK_WAIT_MS);
   }

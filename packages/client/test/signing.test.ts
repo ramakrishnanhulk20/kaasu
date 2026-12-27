@@ -71,14 +71,15 @@ for (const [what, asked] of [
   test(`refused: ${what}`, () => assert.ok(!asksOnlyFor(asked.map(reported), agreed)));
 }
 
-type Faked = { net: Network; sent: { fee: bigint; signedCalls: number }[] };
+type Faked = { net: Network; sent: { fee: bigint; signedCalls: number; number: string }[]; chain: { number: string; answer: (sends: number) => unknown } };
 
 /** A server that asks the family for \`asked\` inside \`root\`, charges \`fee\`, and answers looks from \`looks\`. */
 function network(root: Call, fee: bigint, looks: ((sends: number) => unknown)[] = [() => ({ status: "SUCCESS", ledger: 7, createdAt: 1 })]): Faked {
   const sent: Faked["sent"] = [];
+  const chain: Faked["chain"] = { number: "1", answer: () => ({ status: "PENDING" }) };
   let look = 0;
   const server = {
-    getAccount: async (id: string) => new Account(id, "1"),
+    getAccount: async (id: string) => new Account(id, chain.number),
     simulateTransaction: async () => ({
       _parsed: true,
       latestLedger: 100,
@@ -92,12 +93,12 @@ function network(root: Call, fee: bigint, looks: ((sends: number) => unknown)[] 
     }),
     sendTransaction: async (tx: Transaction) => {
       const [op] = tx.operations;
-      sent.push({ fee: BigInt(tx.fee), signedCalls: op?.type === "invokeHostFunction" ? (op.auth ?? []).length : 0 });
-      return { status: "PENDING" };
+      sent.push({ fee: BigInt(tx.fee), signedCalls: op?.type === "invokeHostFunction" ? (op.auth ?? []).length : 0, number: tx.sequence });
+      return chain.answer(sent.length);
     },
     getTransaction: async () => (looks[look++] ?? looks.at(-1))?.(sent.length),
   };
-  return { net: { server: server as unknown as rpc.Server, passphrase: TESTNET_PASSPHRASE, friendbotUrl: "" }, sent };
+  return { net: { server: server as unknown as rpc.Server, passphrase: TESTNET_PASSPHRASE, friendbotUrl: "" }, sent, chain };
 }
 
 const payment = (inner: Call[]): Call => ({ contract: contracts.plan, method: "pay", args: [address(who), u32(1), u32(2), i128(1n)], inner });
@@ -167,4 +168,39 @@ test("a call whose fate is not known is never sent a second time", async (t) => 
   const error = await whileTheClockRuns(t, () => leave(net, contracts, family, 1));
   assert.ok(error instanceof TxError && /not known/.test(error.message), String(error));
   assert.equal(sent.length, 1);
+});
+
+test("both tries carry the same account number, so the network can take only one of them", async (t) => {
+  const { net, sent } = network(leaving([]), 1_000n, [(sends) => (sends < 2 ? crowdedOut() : { status: "SUCCESS", ledger: 7, createdAt: 1 })]);
+  await whileTheClockRuns(t, () => leave(net, contracts, family, 1));
+  assert.deepEqual(sent.map(({ number }) => number), ["2", "2"]);
+});
+
+test("when the account's number has moved, the first may have landed after all, so nothing is sent again", async (t) => {
+  const { net, sent, chain } = network(leaving([]), 1_000n, [() => ((chain.number = "2"), crowdedOut())]);
+  const error = await whileTheClockRuns(t, () => leave(net, contracts, family, 1));
+  assert.ok(error instanceof TxError && /not known/.test(error.message) && error.hash !== undefined, String(error));
+  assert.equal(sent.length, 1);
+});
+
+test("when only the second send finds the number used, the answer is that nobody knows, not that it was refused", async (t) => {
+  const { net, sent, chain } = network(leaving([]), 1_000n, [crowdedOut]);
+  chain.answer = (sends) => (sends < 2 ? { status: "PENDING" } : { status: "ERROR", errorResult: { result: { type: "txBadSeq" } } });
+  const error = await whileTheClockRuns(t, () => leave(net, contracts, family, 1));
+  assert.ok(error instanceof TxError && /not known/.test(error.message), String(error));
+  assert.equal(sent.length, 2);
+});
+
+test("a full queue gets the higher offer before the client gives up", async (t) => {
+  const { net, sent, chain } = network(leaving([]), 1_000n);
+  chain.answer = () => ({ status: (sent.at(-1)?.fee ?? 0n) > 10_000_000n ? "PENDING" : "TRY_AGAIN_LATER" });
+  const error = await whileTheClockRuns(t, () => leave(net, contracts, family, 1));
+  assert.ok(error === undefined || /leave result/.test(String(error)), String(error));
+  assert.ok((sent.at(-1)?.fee ?? 0n) > 10_000_000n);
+});
+
+test("a queue that stays full is reported as too busy", async (t) => {
+  const { net, chain } = network(leaving([]), 1_000n);
+  chain.answer = () => ({ status: "TRY_AGAIN_LATER" });
+  assert.match(String(await whileTheClockRuns(t, () => leave(net, contracts, family, 1))), /too busy/);
 });
