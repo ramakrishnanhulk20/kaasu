@@ -1,0 +1,34 @@
+{
+  "network": "testnet",
+  "deploymentLedger": 6457132,
+  "openedAt": "2026-12-27T10:01:27.896Z",
+  "shop": "GBOZQZBUYBAERKA466CLF6BQS6ZVKLHJFW7YCOY4QW6GRNOPTLVPCPY3",
+  "bonusGrams": "5000000",
+  "families": [
+    {
+      "address": "GBS67TNAQXSUPPAXVDPGC7YXCTJGTUKIPKSHV3UMBHC3Z37KNLMQRQ6L",
+      "plan": 1,
+      "months": 3
+    },
+    {
+      "address": "GCFEMOHPSQCRUE4N6BDB25TWOTFZH2BC74ACBFDIT7NCZFFRJPPX5TXP",
+      "plan": 1,
+      "months": 5
+    },
+    {
+      "address": "GAITUYLSRCU6XT7NQNFPQTUUXYEOBTPCYJV5VUAVZVC7IPA7LEPDXOFF",
+      "plan": 1,
+      "months": 6
+    },
+    {
+      "address": "GCCZXSOWCJXWBCKBVL54YQE4OSF5S367IBE3USU5IRWKI76C5VSNPHPE",
+      "plan": 1,
+      "months": 8
+    },
+    {
+      "address": "GDBBHVRIOR45NTTTU2QZNDAI2LR5Y7SU6JQTIM32AX5WN77ZJAPP7Z56",
+      "plan": 1,
+      "months": 11
+    }
+  ]
+}
