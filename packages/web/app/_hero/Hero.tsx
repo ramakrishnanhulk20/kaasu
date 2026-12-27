@@ -10,11 +10,12 @@ import { Actions } from "./Actions";
 import { BigWords } from "./BigWords";
 import { Caption } from "./Caption";
 import { BigCoinButton, GoldCoinButtons } from "./CoinButtons";
-import { Demo, EMPTY_STATE } from "./flow";
-import type { Coin } from "./flow";
+import type { Demo } from "./flow";
 import { KolamLines } from "./KolamLines";
 import { PriceLine } from "./PriceLine";
 import { Shutter } from "./Shutter";
+import { EMPTY_STATE } from "./state";
+import type { Coin, DemoState } from "./state";
 import { tell } from "./Story";
 import { Total } from "./Total";
 import "./hero.css";
@@ -24,18 +25,36 @@ const PAID_LINE_MS = 2_500;
 
 const rise = (order: number) => ({ "--i": order }) as CSSProperties;
 
+/** The demo's code, which carries the Stellar library. It loads after the page is up, once, and a failed load is forgotten. */
+type Flow = typeof import("./flow");
+let flowLoading: Promise<Flow> | null = null;
+function loadFlow(): Promise<Flow> {
+  flowLoading ??= import("./flow").catch((error: unknown) => {
+    flowLoading = null;
+    throw error;
+  });
+  return flowLoading;
+}
+
+/** What the page shows when the demo's code did not load: the same words as a failed reading of the price. */
+const NOT_LOADED: DemoState = { ...EMPTY_STATE, offerFailed: true };
+
 /** The first screen. Every press on it is a real call on the test network. */
 export function Hero() {
+  const [flow, setFlow] = useState<Flow | null>(null);
+  const [flowFailed, setFlowFailed] = useState(false);
   const [demo, setDemo] = useState<Demo | null>(null);
   const [touch, setTouch] = useState<NecklaceProps["touch"]>("none");
   const [paid, setPaid] = useState<Coin | null>(null);
   const started = useRef(false);
+  // Interest shown while the demo's code is still loading, so the accounts are made as soon as it arrives.
+  const earlyInterest = useRef(false);
   const prepared = useRef<Demo | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
 
-  const begin = useCallback((askForAccounts: boolean) => {
-    const next = new Demo();
+  const begin = useCallback((code: Flow, askForAccounts: boolean) => {
+    const next = new code.Demo();
     setDemo(next);
     void next.look();
     if (askForAccounts) {
@@ -44,11 +63,20 @@ export function Hero() {
     }
   }, []);
 
+  const fetchFlow = useCallback(() => {
+    setFlowFailed(false);
+    loadFlow().then(setFlow, () => setFlowFailed(true));
+  }, []);
+
   useEffect(() => {
-    if (started.current) return;
+    fetchFlow();
+  }, [fetchFlow]);
+
+  useEffect(() => {
+    if (flow === null || started.current) return;
     started.current = true;
-    begin(false);
-  }, [begin]);
+    begin(flow, earlyInterest.current);
+  }, [flow, begin]);
 
   const subscribe = useCallback((listener: () => void) => demo?.subscribe(listener) ?? (() => {}), [demo]);
   const state = useSyncExternalStore(
@@ -59,7 +87,11 @@ export function Hero() {
 
   // The accounts are made only once someone shows interest, so a page that is just opened costs nothing.
   const interest = useCallback(() => {
-    if (demo === null || prepared.current === demo) return;
+    if (demo === null) {
+      earlyInterest.current = true;
+      return;
+    }
+    if (prepared.current === demo) return;
     prepared.current = demo;
     void demo.prepare();
   }, [demo]);
@@ -88,14 +120,15 @@ export function Hero() {
   const countdown = state.busy?.what === "countdown" ? state.busy.dueAtMs : null;
   const { seconds, first } = useCountdown(countdown);
   const justPaid = state.busy === null && state.failure === null ? paid : null;
-  const story = tell({ state, seconds, firstSeconds: first, paid: justPaid });
+  const shown = demo === null && flowFailed ? NOT_LOADED : state;
+  const story = tell({ state: shown, seconds, firstSeconds: first, paid: justPaid });
 
   const press = () => {
     if (demo === null || story.button.disabled) return;
     if (story.button.press === "act") void demo.act();
     else if (story.button.press === "agree") void demo.agreeToFee();
     else if (story.button.press === "retry") void demo.retry();
-    else begin(true);
+    else if (flow !== null) begin(flow, true);
   };
 
   const shutterDown = ["shut", "pulling", "refused", "leaving", "home"].includes(story.phase);
@@ -143,7 +176,7 @@ export function Hero() {
                 your name. Your jeweller can see it and cannot take it.
               </p>
               <Actions button={story.button} onPress={press} onInterest={interest} />
-              <PriceLine state={state} onReadAgain={() => void demo?.look()} />
+              <PriceLine state={shown} onReadAgain={() => (demo === null ? fetchFlow() : void demo.look())} />
               <p className="note">Test network. The dollars and the gold are stand-ins, worth nothing.</p>
             </div>
 

@@ -1,13 +1,12 @@
 "use client";
 
-import { Keypair } from "@stellar/stellar-sdk";
-import { TxError, fund, openGoldLine, totals, tryToTakeGold, txLink } from "@kaasu/client";
 import type { Network } from "@kaasu/client";
+import type { Keypair } from "@stellar/stellar-sdk";
 import { useRef, useState } from "react";
-import { connect } from "../_chain/connect";
-import { deployment } from "../_chain/deployment";
+import { connect, loadLive } from "../_chain/connect";
 import { grams4 } from "../_chain/figures";
 import { useReading } from "../_chain/useReading";
+import type { Live } from "../_chain/useReading";
 import { useNear } from "./useNear";
 
 type Phase = "rest" | "making" | "trying" | "refused" | "failed" | "strange";
@@ -17,7 +16,7 @@ const BOLTS = Array.from({ length: 8 }, (_, index) => index * 45);
 /** A vault the visitor may try to rob. Every press sends a real request to the test network, and the network says no. */
 export function StealCard() {
   const [card, near] = useNear<HTMLElement>();
-  const vault = useReading("vault", (net) => totals(net, deployment.contracts), near);
+  const vault = useReading("vault", (net, live) => live.totals(net, live.deployment.contracts), near);
 
   const [phase, setPhase] = useState<Phase>("rest");
   const [reading, setReading] = useState(false);
@@ -30,11 +29,11 @@ export function StealCard() {
   const account = useRef<Promise<Network> | null>(null);
   const running = useRef(false);
 
-  const openAccount = (key: Keypair): Promise<Network> => {
+  const openAccount = (live: Live, key: Keypair): Promise<Network> => {
     account.current ??= (async () => {
       const net = await connect();
-      await fund(net, key.publicKey());
-      await openGoldLine(net, deployment.contracts, key);
+      await live.fund(net, key.publicKey());
+      await live.openGoldLine(net, live.deployment.contracts, key);
       return net;
     })().catch((error: unknown) => {
       account.current = null;
@@ -46,27 +45,31 @@ export function StealCard() {
   const press = async () => {
     if (running.current) return;
     running.current = true;
-    thief.current ??= Keypair.random();
-    const key = thief.current;
+    // Kept outside the try so the catch can tell a network refusal from a library that never loaded.
+    let live: Live | null = null;
     try {
       if (account.current === null) setPhase("making");
       else setReading(true);
-      const net = await openAccount(key);
+      live = await loadLive();
+      thief.current ??= live.Keypair.random();
+      const key = thief.current;
+      const net = await openAccount(live, key);
+      const { contracts } = live.deployment;
       // The amount is read just before the try, so the request asks for what the vault holds at that moment.
-      const { held } = await totals(net, deployment.contracts);
+      const { held } = await live.totals(net, contracts);
       setAsked(held);
       setReading(false);
       setPhase("trying");
-      const refusal = await tryToTakeGold(net, deployment.contracts, key, held);
-      setLink(txLink(refusal.hash));
+      const refusal = await live.tryToTakeGold(net, contracts, key, held);
+      setLink(live.txLink(refusal.hash));
       setTries((count) => count + 1);
       setPhase("refused");
     } catch (error) {
       setReading(false);
       // With a hash the request did reach the network and was not refused as expected.
       // The page must then never claim that nothing was taken.
-      const hash = error instanceof TxError ? error.hash : undefined;
-      if (hash !== undefined) setLink(txLink(hash));
+      const hash = live !== null && error instanceof live.TxError ? error.hash : undefined;
+      if (hash !== undefined && live !== null) setLink(live.txLink(hash));
       setPhase(hash === undefined ? "failed" : "strange");
     } finally {
       running.current = false;

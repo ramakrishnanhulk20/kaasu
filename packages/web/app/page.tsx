@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Hero } from "./_hero/Hero";
 import { Cases } from "./_home/Cases";
 import { Closing } from "./_home/Closing";
@@ -18,12 +19,25 @@ export default function Home() {
       </div>
       <main>
         <Hero />
-        <How />
-        <Name />
-        <Cases />
-        <Promises />
-        <Questions />
-        <Closing />
+        {/* Each section has its own boundary so React wakes them one at a time and the page can answer in between. */}
+        <Suspense>
+          <How />
+        </Suspense>
+        <Suspense>
+          <Name />
+        </Suspense>
+        <Suspense>
+          <Cases />
+        </Suspense>
+        <Suspense>
+          <Promises />
+        </Suspense>
+        <Suspense>
+          <Questions />
+        </Suspense>
+        <Suspense>
+          <Closing />
+        </Suspense>
       </main>
       <Footer />
     </div>

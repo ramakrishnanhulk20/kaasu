@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { dollars } from "../_chain/figures";
-import type { DemoState } from "./flow";
+import type { DemoState } from "./state";
 
 export function PriceLine({ state, onReadAgain }: { state: DemoState; onReadAgain: () => void }) {
   const { offer, offerFailed, offerMinutesOld, priceStandsStill } = state;

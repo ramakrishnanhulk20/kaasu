@@ -1,3 +1,4 @@
+import { demoShop } from "../_chain/demoShop";
 import { PayCard } from "./PayCard";
 import { ShopBook } from "./ShopBook";
 import { StealCard } from "./StealCard";
@@ -16,7 +17,7 @@ export function How() {
       <div className="how-grid">
         <PayCard />
         <StealCard />
-        <ShopBook />
+        <ShopBook demo={demoShop} />
       </div>
     </section>
   );

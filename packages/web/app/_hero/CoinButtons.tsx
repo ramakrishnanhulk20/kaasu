@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Coin } from "./flow";
+import type { Coin } from "./state";
 import { grams7, pricePerOunce } from "../_chain/figures";
 import { BIG_COIN, BOX, COIN_R, coinAt, slotOfMonth } from "../_necklace/geometry";
 import type { NecklaceProps } from "../_necklace/types";

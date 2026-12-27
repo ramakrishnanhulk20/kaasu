@@ -1,10 +1,8 @@
 "use client";
 
-import { UNIT, goldPriceStandsStill, quote } from "@kaasu/client";
 import type { Quote } from "@kaasu/client";
 import { useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
-import { deployment } from "../_chain/deployment";
 import { grams4, pricePerOunce } from "../_chain/figures";
 import { useReading } from "../_chain/useReading";
 import { GoldCoin } from "../_site/GoldCoin";
@@ -33,11 +31,11 @@ export function PayCard() {
 
   const pricing = useReading<Pricing>(
     "pay",
-    async (net) => {
-      const { contracts } = deployment;
+    async (net, live) => {
+      const { contracts } = live.deployment;
       const [quotes, stillPrice] = await Promise.all([
-        Promise.all(AMOUNTS.map((amount) => quote(net, contracts, BigInt(amount) * UNIT))),
-        goldPriceStandsStill(net, contracts).catch(() => false),
+        Promise.all(AMOUNTS.map((amount) => live.quote(net, contracts, BigInt(amount) * live.UNIT))),
+        live.goldPriceStandsStill(net, contracts).catch(() => false),
       ]);
       return { quotes, stillPrice };
     },

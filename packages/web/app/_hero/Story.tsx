@@ -1,8 +1,7 @@
-import { formatAmount } from "@kaasu/client";
 import type { ReactNode } from "react";
-import { dollars, grams4 } from "../_chain/figures";
-import { MONTHS_SHOWN } from "./flow";
-import type { Coin, DemoState, Failure } from "./flow";
+import { dollars, grams4, lumens } from "../_chain/figures";
+import { MONTHS_SHOWN } from "./state";
+import type { Coin, DemoState, Failure } from "./state";
 import type { Phase } from "../_necklace/types";
 
 /** What the main button does when it is pressed. */
@@ -181,7 +180,7 @@ type Make = (
 
 function tellFailure(failure: Failure, month: number, make: Make): Story {
   if (failure.fee !== null) {
-    const line = `The fee is up to ${formatAmount(failure.fee)} XLM of test money. Nothing was sent.`;
+    const line = `The fee is up to ${lumens(failure.fee)} XLM of test money. Nothing was sent.`;
     return make("fail-fee", "The network asks for more than usual", line, "Pay that fee", { press: "agree" });
   }
   if (failure.unclear) {

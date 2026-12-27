@@ -1,10 +1,8 @@
 "use client";
 
-import { getPlan, getShop } from "@kaasu/client";
 import type { Plan, Shop } from "@kaasu/client";
 import { useState } from "react";
-import { deployment } from "../_chain/deployment";
-import { demoShop } from "../_chain/demoShop";
+import type { DemoShop } from "../_chain/demoShop";
 import { grams4 } from "../_chain/figures";
 import { useReading } from "../_chain/useReading";
 import { useNear } from "./useNear";
@@ -14,17 +12,17 @@ const MOST_MORE = 9;
 type Book = { shop: Shop; plans: Plan[] };
 
 /** The part that is new: a shop can only promise bonus gold it has already put in, so its pool shows whether it is sound. */
-export function ShopBook() {
+export function ShopBook({ demo }: { demo: DemoShop }) {
   const [card, near] = useNear<HTMLElement>();
   const [more, setMore] = useState(0);
 
   const book = useReading<Book>(
     "book",
-    async (net) => {
-      const { contracts } = deployment;
+    async (net, live) => {
+      const { contracts } = live.deployment;
       const [shop, plans] = await Promise.all([
-        getShop(net, contracts, demoShop.shop),
-        Promise.all(demoShop.families.map((family) => getPlan(net, contracts, family.address, family.plan))),
+        live.getShop(net, contracts, demo.shop),
+        Promise.all(demo.families.map((family) => live.getPlan(net, contracts, family.address, family.plan))),
       ]);
       return { shop, plans };
     },
@@ -79,7 +77,7 @@ export function ShopBook() {
           <h4 className="how-book-name">Demo shop</h4>
           <a
             className="how-book-link"
-            href={`https://stellar.expert/explorer/testnet/account/${demoShop.shop}`}
+            href={`https://stellar.expert/explorer/testnet/account/${demo.shop}`}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -89,7 +87,7 @@ export function ShopBook() {
         <p className="how-small">Opened by us for this page. The families are test accounts.</p>
 
         {book.value !== null ? (
-          <Open book={book.value} more={more} />
+          <Open book={book.value} demo={demo} more={more} />
         ) : book.failed ? (
           <p className="how-note">
             The book did not load.{" "}
@@ -115,9 +113,9 @@ export function ShopBook() {
 }
 
 /** The pool, the line about room, the families and the foot. The stepper is plain arithmetic on what the network said. */
-function Open({ book, more }: { book: Book; more: number }) {
+function Open({ book, demo, more }: { book: Book; demo: DemoShop; more: number }) {
   const { shop, plans } = book;
-  const bonus = demoShop.bonusGrams;
+  const bonus = demo.bonusGrams;
   const room = Number(shop.free / bonus);
   const over = more > room;
   const added = BigInt(Math.min(more, room)) * bonus;
@@ -149,7 +147,7 @@ function Open({ book, more }: { book: Book; more: number }) {
         {plans.map((plan, index) => {
           const months = plan.terms.months;
           return (
-            <li key={demoShop.families[index]?.address ?? index} className="how-family">
+            <li key={demo.families[index]?.address ?? index} className="how-family">
               <span className="how-family-name">Family {index + 1}</span>
               <span className="how-dots" role="img" aria-label={`${plan.paid} of ${months} months paid`}>
                 {Array.from({ length: months }, (_, month) => (

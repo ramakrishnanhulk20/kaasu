@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Network } from "@kaasu/client";
-import { connect } from "./connect";
+import { connect, loadLive } from "./connect";
+
+/** The Stellar library, as the cards receive it once it has loaded. */
+export type Live = typeof import("./live.ts");
 
 const REFRESH_MS = 60_000;
 /** A figure whose refresh keeps failing stays on show this long, with its age beside it, and no longer. */
@@ -21,7 +24,7 @@ export type Reading<T> = {
  * Reads something from the network once `active`, then again every minute while
  * the tab is in view. `key` names what is read: a new key starts over.
  */
-export function useReading<T>(key: string, read: (net: Network) => Promise<T>, active = true): Reading<T> {
+export function useReading<T>(key: string, read: (net: Network, live: Live) => Promise<T>, active = true): Reading<T> {
   const [state, setState] = useState<{ value: T | null; failed: boolean; minutesOld: number }>(BLANK);
   const [turn, setTurn] = useState(0);
   const latest = useRef(read);
@@ -35,7 +38,8 @@ export function useReading<T>(key: string, read: (net: Network) => Promise<T>, a
 
     const look = async () => {
       try {
-        const value = await latest.current(await connect());
+        const live = await loadLive();
+        const value = await latest.current(await connect(), live);
         if (!alive) return;
         readAt = Date.now();
         setState({ value, failed: false, minutesOld: 0 });

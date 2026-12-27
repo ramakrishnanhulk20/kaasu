@@ -2,13 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { totals } from "@kaasu/client";
-import { deployment } from "../_chain/deployment";
 import { grams4 } from "../_chain/figures";
 import { useReading } from "../_chain/useReading";
 import "./trust.css";
 
-const CONTRACT_PAGE = `https://stellar.expert/explorer/testnet/contract/${deployment.contracts.plan}`;
 const AGE_CHECK_MS = 20_000;
 
 /** The width of a bar as a share of the longer one, so both bars use one scale. */
@@ -24,8 +21,9 @@ function Tick() {
   );
 }
 
-export function Books() {
-  const books = useReading("books", (net) => totals(net, deployment.contracts));
+/** `planContract` comes from the page's server side, so the link needs no library. */
+export function Books({ planContract }: { planContract: string }) {
+  const books = useReading("books", (net, live) => live.totals(net, live.deployment.contracts));
   const root = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
   const [readAt, setReadAt] = useState<number | null>(null);
@@ -128,7 +126,7 @@ export function Books() {
         <span>
           {value !== null && `Owed to families ${grams4(value.owed)} g, in shops' bonus pools ${grams4(value.pooled)} g.`}
         </span>
-        <a href={CONTRACT_PAGE} target="_blank" rel="noopener noreferrer">
+        <a href={`https://stellar.expert/explorer/testnet/contract/${planContract}`} target="_blank" rel="noopener noreferrer">
           Ask the contract yourself
         </a>
       </p>

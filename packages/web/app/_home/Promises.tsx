@@ -1,3 +1,4 @@
+import { deployment } from "../_chain/deployment";
 import { Books } from "./Books";
 import "./trust.css";
 
@@ -22,7 +23,7 @@ export function Promises() {
           </p>
         </div>
 
-        <Books />
+        <Books planContract={deployment.contracts.plan} />
 
         <ul className="trust-promises reveal">
           {PROMISES.map(({ title, text }) => (
