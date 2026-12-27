@@ -12,7 +12,8 @@ export const MAX_CATCH_UP = 0.05;
 export const SETTLE_GAP = 1;
 /** The step in hand runs this much faster while another step waits behind it. */
 export const QUEUE_SPEEDUP = 3;
-export const COMPACT_BELOW = 480;
+/** The one-column page draws the box at 480 px or less. There the chain must end before the headline above it. */
+export const COMPACT_BELOW = 481;
 /** Engraving works for this long, in milliseconds, before it lets the page breathe. */
 export const ENGRAVE_SLICE_MS = 8;
 

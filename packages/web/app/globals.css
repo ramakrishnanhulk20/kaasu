@@ -1118,3 +1118,13 @@ body {
     animation: fade-out 0.3s both;
   }
 }
+
+/* In one column a floating bar would cover the words under the coin. */
+@media (max-width: 899px) {
+  .look-switch {
+    position: static;
+    width: fit-content;
+    margin: 0 auto 32px;
+    transform: none;
+  }
+}
