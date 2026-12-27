@@ -4,9 +4,9 @@ import { Anek_Tamil } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import firstPayment from "../../../../../proof/first-payment.json";
-import { Necklace } from "../necklace/Necklace";
-import { BIG_COIN, BOX } from "../necklace/geometry";
-import type { NecklaceProps } from "../necklace/types";
+import { Necklace } from "../../_necklace/Necklace";
+import { BIG_COIN, BOX } from "../../_necklace/geometry";
+import type { NecklaceProps } from "../../_necklace/types";
 
 const anek = Anek_Tamil({ subsets: ["latin", "tamil"], axes: ["wdth"], display: "swap" });
 
@@ -115,7 +115,7 @@ export function Bench() {
         const grams = FIGURES[(at + 1) % FIGURES.length] ?? null;
         setStory((now) => ({ ...now, face: { ...now.face, grams } }));
       },
-      leftovers: async () => (await import("../necklace/scene")).leftovers,
+      leftovers: async () => (await import("../../_necklace/scene")).leftovers,
       set: (props) => {
         stop();
         setStory((now) => ({ ...now, ...props }));

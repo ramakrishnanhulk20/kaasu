@@ -1,4 +1,4 @@
-import { kolam } from "../kolam";
+import { kolam } from "../_site/kolam";
 
 const DRAWING = kolam(9);
 const VIEW = DRAWING.reach * 2;

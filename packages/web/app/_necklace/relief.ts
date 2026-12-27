@@ -1,6 +1,6 @@
 import { LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, UnsignedByteType, WebGLRenderTarget } from "three";
 import type { Texture } from "three";
-import { kolam } from "../kolam";
+import { kolam } from "../_site/kolam";
 import type { Development, Press } from "./press";
 
 export type Ink = { family: string; weight: string };

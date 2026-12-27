@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Coin } from "../flow";
-import { grams7, pricePerOunce } from "../flow";
-import { BIG_COIN, BOX, COIN_R, coinAt, slotOfMonth } from "../necklace/geometry";
-import type { NecklaceProps } from "../necklace/types";
+import type { Coin } from "./flow";
+import { grams7, pricePerOunce } from "../_chain/figures";
+import { BIG_COIN, BOX, COIN_R, coinAt, slotOfMonth } from "../_necklace/geometry";
+import type { NecklaceProps } from "../_necklace/types";
 
 /** A place in the 640 by 560 box, as a share of the box, so it holds at any size. */
 function around(x: number, y: number, radius: number) {

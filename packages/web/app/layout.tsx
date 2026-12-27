@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { anek, arima, hind, tiro } from "./fonts";
+import { anek } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${anek.variable} ${tiro.variable} ${arima.variable} ${hind.variable}`}>
+    <html lang="en" className={anek.variable}>
       <body>{children}</body>
     </html>
   );

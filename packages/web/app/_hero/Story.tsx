@@ -1,8 +1,9 @@
 import { formatAmount } from "@kaasu/client";
 import type { ReactNode } from "react";
-import { MONTHS_SHOWN, dollars, grams4 } from "../flow";
-import type { Coin, DemoState, Failure } from "../flow";
-import type { Phase } from "../necklace/types";
+import { dollars, grams4 } from "../_chain/figures";
+import { MONTHS_SHOWN } from "./flow";
+import type { Coin, DemoState, Failure } from "./flow";
+import type { Phase } from "../_necklace/types";
 
 /** What the main button does when it is pressed. */
 export type Press = "act" | "agree" | "retry" | "again";

@@ -30,7 +30,7 @@ export function Actions({ button, onPress, onInterest }: Props) {
           </svg>
         )}
       </button>
-      <a href="#next" className="btn btn-quiet">
+      <a href="#how" className="btn btn-quiet">
         How it works
       </a>
     </div>

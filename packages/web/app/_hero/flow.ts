@@ -13,7 +13,6 @@ import {
   join,
   leave,
   openGoldLine,
-  parseDeployment,
   pay,
   quote,
   sameAddress,
@@ -21,11 +20,8 @@ import {
   tryToTakeGold,
   txLink,
 } from "@kaasu/client";
+import { deployment } from "../_chain/deployment";
 import type { Network, Quote, Sent, Terms } from "@kaasu/client";
-import record from "../../../../deployments/testnet.json" with { type: "json" };
-
-const deployment = parseDeployment(record);
-
 const MONTHLY_USD = 100n * UNIT;
 const TERMS: Terms = { monthlyUsd: MONTHLY_USD, months: 11, periodSecs: 10n, bonusGrams: 0n };
 export const MONTHS_SHOWN = 3;
@@ -108,27 +104,6 @@ export const EMPTY_STATE: DemoState = {
   home: null,
   failure: null,
 };
-
-/** Grams with all 7 decimals, no floating point: 8710840n becomes "0.8710840". */
-export function grams7(value: bigint): string {
-  return `${value / UNIT}.${(value % UNIT).toString().padStart(7, "0")}`;
-}
-
-/** Grams cut to 4 decimals, never rounded up: 8710840n becomes "0.8710". */
-export function grams4(value: bigint): string {
-  return `${value / UNIT}.${((value % UNIT) / 1000n).toString().padStart(4, "0")}`;
-}
-
-/** A gold price with 14 decimals as "$3,570.66", rounded to the cent. */
-export function dollars(price: bigint): string {
-  const cents = (price + 5n * 10n ** 11n) / 10n ** 12n;
-  return `$${(cents / 100n).toLocaleString("en-US")}.${(cents % 100n).toString().padStart(2, "0")}`;
-}
-
-/** A gold price with 14 decimals as "$3,570.66 an ounce". */
-export function pricePerOunce(price: bigint): string {
-  return `${dollars(price)} an ounce`;
-}
 
 /**
  * Raised before anything was sent: the fee is above the limit. It carries the

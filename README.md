@@ -27,7 +27,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3100/lab. You pay three months, the jeweller shuts and tries to take your gold, the network refuses, and the gold comes home. Every step is a real transaction with a link.
+Open http://localhost:3100. You pay three months, the jeweller shuts and tries to take your gold, the network refuses, and the gold comes home. Every step is a real transaction with a link.
 
 The same from the command line, on the live test network:
 

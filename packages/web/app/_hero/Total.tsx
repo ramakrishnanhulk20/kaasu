@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { grams4 } from "../flow";
+import { grams4 } from "../_chain/figures";
 
 const COUNT_MS = 600;
 

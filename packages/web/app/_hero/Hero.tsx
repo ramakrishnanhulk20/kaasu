@@ -2,32 +2,30 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
-import { Demo, EMPTY_STATE, grams4 } from "../flow";
-import type { Coin } from "../flow";
-import { Necklace } from "../necklace/Necklace";
-import type { NecklaceProps } from "../necklace/types";
+import { grams4 } from "../_chain/figures";
+import { Necklace } from "../_necklace/Necklace";
+import type { NecklaceProps } from "../_necklace/types";
+import { CoinGlyph } from "../_site/Mark";
 import { Actions } from "./Actions";
 import { BigWords } from "./BigWords";
 import { Caption } from "./Caption";
 import { BigCoinButton, GoldCoinButtons } from "./CoinButtons";
+import { Demo, EMPTY_STATE } from "./flow";
+import type { Coin } from "./flow";
 import { KolamLines } from "./KolamLines";
-import { LookSwitch, readStageColour, readTypeface } from "./LookSwitch";
-import type { StageColour, Typeface } from "./LookSwitch";
-import { CoinGlyph } from "./Mark";
-import { Nav } from "./Nav";
 import { PriceLine } from "./PriceLine";
 import { Shutter } from "./Shutter";
 import { tell } from "./Story";
 import { Total } from "./Total";
+import "./hero.css";
 
 const REFRESH_MS = 60_000;
 const PAID_LINE_MS = 2_500;
 
 const rise = (order: number) => ({ "--i": order }) as CSSProperties;
 
-export function Lab({ typeface: typefaceParam, stage: stageParam }: { typeface?: string; stage?: string }) {
-  const [typeface, setTypeface] = useState<Typeface>(() => readTypeface(typefaceParam));
-  const [stageColour, setStageColour] = useState<StageColour>(() => readStageColour(stageParam));
+/** The first screen. Every press on it is a real call on the test network. */
+export function Hero() {
   const [demo, setDemo] = useState<Demo | null>(null);
   const [touch, setTouch] = useState<NecklaceProps["touch"]>("none");
   const [paid, setPaid] = useState<Coin | null>(null);
@@ -100,24 +98,13 @@ export function Lab({ typeface: typefaceParam, stage: stageParam }: { typeface?:
     else begin(true);
   };
 
-  const choose = (name: "face" | "stage", value: string) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set(name, value);
-    window.history.replaceState(window.history.state, "", url);
-  };
-
   const shutterDown = ["shut", "pulling", "refused", "leaving", "home"].includes(story.phase);
   const stockPhase = story.phase !== "leaving" && story.phase !== "home";
   const total = state.home?.family ?? state.saved;
   const engraved = state.busy?.what === "paying" || state.busy?.what === "countdown" ? state.busy.month : coinCount + 1;
 
   return (
-    <div className="page" data-face={typeface} data-stage={stageColour}>
-      <div className="wrap">
-        <Nav />
-      </div>
-      <main>
-        <div className="wrap">
+    <div className="wrap" id="top">
           <section
             ref={stageRef}
             className="stage"
@@ -135,7 +122,7 @@ export function Lab({ typeface: typefaceParam, stage: stageParam }: { typeface?:
                 paid={coinCount}
                 face={{ month: engraved, grams: state.offer === null ? null : grams4(state.offer.grams) }}
                 touch={story.coinButton ? touch : "none"}
-                lookKey={`${typeface}-${stageColour}`}
+                lookKey="anek-green"
               />
             </div>
 
@@ -173,26 +160,6 @@ export function Lab({ typeface: typefaceParam, stage: stageParam }: { typeface?:
 
             <Caption story={story} />
           </section>
-        </div>
-
-        <section id="next" className="next wrap">
-          <h2>The rest of the page comes after this screen is approved.</h2>
-          <p>Cards that each hold a working piece, the six real cases, questions and the docs.</p>
-        </section>
-      </main>
-
-      <LookSwitch
-        typeface={typeface}
-        stageColour={stageColour}
-        onTypeface={(value) => {
-          setTypeface(value);
-          choose("face", value);
-        }}
-        onStageColour={(value) => {
-          setStageColour(value);
-          choose("stage", value);
-        }}
-      />
       <p className="sr-only-live" role="status" aria-live="polite">
         {story.announce}
       </p>
