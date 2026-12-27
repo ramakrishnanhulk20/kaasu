@@ -111,6 +111,7 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 - **A month in which nobody could pay.** If there is no fresh price until a month is over, or the network is jammed that long, families that had waited lose their bonus without having done anything wrong. Paying early in the month is the protection. The gold is never at risk.
 - **The company behind a real gold token.** The test gold has no freeze and no seizure. A real one may: XAUm lets its owner take back a balance.
 - **Gold sent straight to the contract** without `fund_pool` or `pay`. It cannot be returned.
+- **A public archive with pages missing.** The check on the token issuers (C17) reads the network's history from Horizon. If Horizon had lost an earlier life of an issuer, the check could not see it.
 - **A test network reset,** which erases everything on it.
 - **An account with no coins for the fee.** Leaving costs well under 1 XLM while the contracts are awake, also when nobody has used them for months, and 0.5 XLM is held back when it opens the family's gold line. Anyone else can pay the fee for the family.
 - **Very little use for more than half a year.** Each call adds one day of life, so contracts used once a month run low after about six months, and the network puts them to sleep. The next call wakes them and pays about 2 XLM more for a week of life (our estimate, not measured), and so does every monthly call after it. Anyone can prevent it with `npm run keep-alive`.
