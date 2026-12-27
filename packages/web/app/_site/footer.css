@@ -1,0 +1,144 @@
+.foot {
+  margin-top: clamp(96px, 10vw, 144px);
+  padding: 56px 0 40px;
+  border-top: 1px solid var(--line);
+}
+
+.foot-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 48px 64px;
+}
+
+.foot-about {
+  flex: 1 1 320px;
+}
+
+.foot-about p {
+  margin: 16px 0 0;
+  max-width: 26em;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.foot-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 80px;
+}
+
+.foot-head {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.foot-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.foot-link {
+  position: relative;
+  display: inline-block;
+  padding: 5px 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.foot-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 2px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms ease-out;
+}
+
+.foot-link:hover::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foot-link::after {
+    transition: none;
+  }
+}
+
+/* The page that is not here. */
+.lost {
+  margin-top: 8px;
+}
+
+.lost-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: clamp(420px, calc(100svh - 160px), 720px);
+  padding: 72px 64px;
+  border-radius: 24px;
+  overflow: clip;
+  color: var(--stage-text);
+  background: radial-gradient(58% 78% at 75% 36%, var(--stage-glow) 0%, var(--stage) 46%, var(--stage-deep) 100%);
+}
+
+.lost-panel :focus-visible {
+  outline-color: var(--gold-hover);
+}
+
+.lost-title {
+  margin: 0;
+  color: var(--stage-text);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: clamp(48px, 8vw, 128px);
+  line-height: var(--display-leading);
+  text-wrap: balance;
+}
+
+.lost-text {
+  margin: 24px 0 0;
+  max-width: 30em;
+  color: var(--stage-muted);
+  font-size: 19px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.lost-panel .btn {
+  margin-top: 32px;
+}
+
+@media (max-width: 899.98px) {
+  .foot {
+    padding: 48px 0 32px;
+  }
+
+  .foot-cols {
+    gap: 32px 56px;
+  }
+
+  .lost-panel {
+    min-height: clamp(380px, calc(100svh - 140px), 640px);
+    padding: 40px 24px;
+  }
+
+  .lost-panel .btn {
+    width: 100%;
+  }
+}

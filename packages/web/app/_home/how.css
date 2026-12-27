@@ -1,0 +1,728 @@
+.how-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 40px;
+}
+
+.how-head .section-lead {
+  max-width: 30em;
+}
+
+@media (max-width: 899.98px) {
+  .how-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+.how-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (min-width: 1000px) {
+  .how-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .how-pay {
+    grid-column: span 7;
+  }
+
+  .how-steal {
+    grid-column: span 5;
+  }
+
+  .how-shop {
+    grid-column: span 12;
+  }
+
+  .how-pay,
+  .how-steal {
+    min-height: 560px;
+  }
+}
+
+.how-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+  padding: 36px;
+  border-radius: 20px;
+}
+
+@media (max-width: 599.98px) {
+  .how-card {
+    padding: 24px;
+  }
+}
+
+.how-display {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+}
+
+.how-card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.how-card-text {
+  margin: 12px 0 0;
+  max-width: 40em;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.how-small {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.how-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+/* A quiet link on paper or on a white panel. The gold button style would fail contrast there. */
+.how-again {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold-deep);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.how-again:hover {
+  color: var(--ink);
+}
+
+/* ---- the payment card ---- */
+
+.how-pay {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.how-choices {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 112px));
+  gap: 8px;
+}
+
+@media (max-width: 599.98px) {
+  .how-choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.how-choice {
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.how-choice:hover {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.how-choice[aria-checked="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.how-choice[aria-checked="true"]:hover {
+  background: color-mix(in srgb, var(--ink) 86%, var(--stage-glow));
+}
+
+.how-pay-middle {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px 28px;
+}
+
+/* The square never changes size, so the coin growing and shrinking inside it moves nothing around it. */
+.how-coin {
+  flex: none;
+  width: min(360px, 100%);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+}
+
+.how-coin-face {
+  display: block;
+  width: min(calc(var(--r) * 2px), 100cqw);
+  height: auto;
+  aspect-ratio: 1;
+  transition: width 0.35s cubic-bezier(0.34, 1.5, 0.5, 1);
+}
+
+.how-pay-figures {
+  min-height: 206px;
+  align-content: center;
+  flex: 1 1 220px;
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.how-figures {
+  margin: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.how-figures > div {
+  display: grid;
+  gap: 2px;
+}
+
+.how-figures dt {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.how-figures dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 26px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the vault card ---- */
+
+.how-steal {
+  isolation: isolate;
+  color: var(--stage-text);
+  background: radial-gradient(70% 60% at 70% 20%, var(--stage-glow) 0%, var(--stage) 55%, var(--stage-deep) 100%);
+}
+
+.how-steal :focus-visible {
+  outline-color: var(--gold-hover);
+}
+
+.how-vault {
+  display: flex;
+  flex-direction: column;
+}
+
+.how-gold-label {
+  margin: 0;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.how-vault-figure {
+  position: relative;
+  margin-top: 8px;
+  min-height: clamp(56px, 6vw, 88px);
+  display: flex;
+  align-items: center;
+}
+
+.how-vault-number {
+  margin: 0;
+  color: var(--stage-text);
+  font-size: clamp(56px, 6vw, 88px);
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.2s ease-out;
+}
+
+.how-vault[data-phase="refused"] .how-vault-number {
+  opacity: 0.06;
+}
+
+.how-vault-wait {
+  margin: 0;
+  color: var(--stage-muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.how-vault-sub {
+  margin: 8px 0 0;
+  color: var(--stage-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.how-stamp {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  color: var(--stage-text);
+  font-size: 56px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transform-origin: left center;
+  text-shadow: 0 0 14px var(--stage-deep);
+}
+
+.how-door {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin: 28px auto 0;
+  max-width: 100%;
+}
+
+.how-vault[data-phase="trying"] .how-wheel {
+  transform: rotate(14deg);
+}
+
+.how-try {
+  width: 100%;
+}
+
+.how-line {
+  margin: 12px 0 0;
+  min-height: calc(15px * 1.45 * 2);
+  color: var(--stage-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.how-line a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.how-line a:hover {
+  color: var(--gold-hover);
+}
+
+.how-tally {
+  margin-top: 10px;
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--stage-muted);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.how-tally-marks {
+  flex: none;
+}
+
+.how-steal-bottom {
+  margin-top: auto;
+}
+
+.how-steal .how-card-text {
+  color: var(--stage-muted);
+}
+
+/* ---- the shop's book ---- */
+
+.how-shop {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  padding: 48px;
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+.how-shop > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.how-shop :focus-visible {
+  outline-color: var(--on-gold);
+}
+
+@media (max-width: 999.98px) {
+  .how-shop {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding: 36px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .how-shop {
+    padding: 24px;
+  }
+}
+
+.how-shop-label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.how-shop-title {
+  margin: 14px 0 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: clamp(34px, 3.4vw, 52px);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.how-shop-text {
+  margin: 20px 0 0;
+  max-width: 34em;
+  font-size: 18px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.how-stepper {
+  margin-top: auto;
+  padding-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.how-stepper-text {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.how-stepper-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.how-step {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--on-gold);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--on-gold);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.how-step:hover:not([aria-disabled="true"]) {
+  background: var(--on-gold);
+  color: var(--gold);
+}
+
+.how-step[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.how-book {
+  /* Holds the place of the figures while they load, so nothing below jumps. */
+  min-height: 543px;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+@media (max-width: 599.98px) {
+  .how-book {
+    padding: 20px;
+  }
+}
+
+.how-book-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.how-book-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.how-book-link {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.how-book-link:hover {
+  color: var(--gold-deep);
+}
+
+.how-book-head + .how-small {
+  margin-top: -12px;
+}
+
+.how-pool {
+  display: flex;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.how-pool > span {
+  display: block;
+  height: 100%;
+  flex: none;
+  transition: width 0.4s ease-out;
+}
+
+.how-pool-reserved {
+  background: var(--stage);
+}
+
+.how-pool-added {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--stage) 45%, transparent) 0 8px,
+    color-mix(in srgb, var(--stage) 22%, transparent) 8px 16px
+  );
+  background-size: 22.63px 100%;
+}
+
+.how-pool-labels {
+  margin-top: -8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.how-pool-line {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.how-pool-line[data-over="true"] {
+  color: var(--gold-deep);
+}
+
+.how-families {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how-family {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.how-family-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.how-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.how-dot {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--gold-deep);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.how-dot[data-paid="true"] {
+  background: var(--gold);
+}
+
+.how-family-grams {
+  font-size: 16px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.how-book-foot {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* ---- motion ---- */
+
+@keyframes how-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Nine shakes a second, two pixels each way. */
+@keyframes how-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(2px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes how-bar-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes how-hatch {
+  to {
+    background-position-x: 22.63px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* It strains slowly and snaps back in 0.2 s. */
+  .how-wheel {
+    transition: transform 0.2s ease-out;
+  }
+
+  .how-vault[data-phase="trying"] .how-wheel {
+    transition-duration: 0.6s;
+  }
+
+  .how-stamp {
+    animation: how-stamp 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+
+  .how-vault[data-phase="trying"] .how-door {
+    animation: how-shake 111ms linear infinite;
+  }
+
+  .how-pool[data-over="true"] {
+    animation: how-bar-shake 0.4s ease-out;
+  }
+
+  .how-pool-added {
+    animation: how-hatch 1s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-stamp {
+    animation: fade-in 0.24s ease-out both;
+  }
+
+  .how-coin-face,
+  .how-vault-number,
+  .how-pool > span {
+    transition: none;
+  }
+}
