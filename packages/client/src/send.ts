@@ -81,7 +81,7 @@ class NumberUsed extends TxError {}
 /** The transaction is in a ledger and did nothing but use up its number. */
 class FailedInLedger extends TxError {}
 /** Nobody knows, and the hash inside is the one to look up. */
-class NotKnown extends TxError {
+export class NotKnown extends TxError {
   constructor(hash?: string) {
     super("the server does not say what happened to the transaction, so it is not known yet", undefined, hash);
   }
