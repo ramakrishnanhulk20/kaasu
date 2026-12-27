@@ -80,7 +80,7 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 |---|---|---|
 | C15 | The desk sells only at a price that exists, is above zero, has 14 decimals, is not from the future and is at most 900 seconds old. A quote and a sale use the same sum | Gold sold at no price, an old price or a price in another scale. It does not stop an oracle that lies about the price: see below |
 | C16 | Gold is created only inside a sale. Test dollars are created only inside a faucet claim, once per address | Tokens from nowhere |
-| C17 | Before the first plan opens, a public script shows that both token issuers are locked for good, with no other signers, no open offers and no special powers switched on | Us creating or seizing tokens later |
+| C17 | Before the first plan opens, a public script shows that both token issuers are locked for good, with no other signers, no open offers and no special powers switched on, and that from birth to lock they took no step but setting up and handing over | Us creating or seizing tokens later, or having made some before |
 
 ### The page and the scripts
 
@@ -152,3 +152,4 @@ Found later, by an audit of the finished contracts:
 | A family could pay everything in the last week and still win the bonus | Each month has to be paid within its month |
 | The client signed any inner call the server reported | Only the exact calls that belong to the action (C18) |
 | A shop's answer made the plan's record longer and broke a leave already on its way | The record never changes size |
+| The check on the token issuers looked only at how they stand today | It reads every transaction on the network from their birth to their lock, and accepts nothing but the known steps |
