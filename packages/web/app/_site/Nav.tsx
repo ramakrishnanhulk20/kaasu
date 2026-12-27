@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Mark } from "./Mark";
 
-export type Place = "home" | "necklace" | "counter" | "shop";
+export type Place = "home" | "proof" | "necklace" | "counter" | "shop";
 
 const HOME_LINKS = [
   { name: "How it works", href: "/#how" },
   { name: "If the shop shuts", href: "/#shut" },
+  { name: "Proof", href: "/proof" },
   { name: "Questions", href: "/#questions" },
 ];
 
@@ -17,7 +18,7 @@ const APP_LINKS: { name: string; href: string; place: Place }[] = [
 
 /** On the app screens the three screens take the middle, on a phone too, because people walk between them all the time. */
 export function Nav({ place = "home" }: { place?: Place }) {
-  const inApp = place !== "home";
+  const inApp = APP_LINKS.some((link) => link.place === place);
   return (
     <nav className="nav" data-app={inApp} aria-label="Main">
       <Link href="/" className="nav-brand">
@@ -32,7 +33,7 @@ export function Nav({ place = "home" }: { place?: Place }) {
               </Link>
             ))
           : HOME_LINKS.map(({ name, href }) => (
-              <Link key={name} href={href} className="nav-link">
+              <Link key={name} href={href} className="nav-link" aria-current={href === `/${place}` ? "page" : undefined}>
                 {name}
               </Link>
             ))}

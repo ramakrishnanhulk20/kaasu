@@ -1,0 +1,1022 @@
+/* The proof page. Every class starts with proof-. */
+
+.proof-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.proof-section.section {
+  margin-top: clamp(72px, 9vw, 128px);
+}
+
+.proof-lead {
+  margin-top: 20px;
+}
+
+/* ---------- The top ---------- */
+
+.proof-top {
+  margin-top: 72px;
+}
+
+.proof-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: clamp(56px, 8.4vw, 132px);
+  line-height: 0.94;
+  text-wrap: balance;
+}
+
+.proof-line {
+  display: block;
+}
+
+.proof-gold {
+  color: var(--gold-display);
+}
+
+.proof-top-lead {
+  margin-top: 28px;
+}
+
+.proof-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proof-jump a,
+.proof-after a {
+  display: inline-block;
+  padding: 8px 0;
+  color: var(--gold-deep);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  transition: color 160ms ease-out;
+}
+
+.proof-jump a:hover,
+.proof-after a:hover {
+  color: var(--ink);
+  text-decoration-thickness: 3px;
+}
+
+/* ---------- The wall of slips ---------- */
+
+.proof-wall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: clamp(40px, 5vw, 64px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 520px) {
+  .proof-wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 800px) {
+  .proof-wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .proof-wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.proof-slip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 200px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  rotate: var(--tilt, 0deg);
+}
+
+.proof-slip-no {
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  font-size: 15px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.proof-slip-what {
+  margin: 14px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.proof-slip-why {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.proof-slip-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.proof-slip-link,
+.proof-see {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 160ms ease-out;
+}
+
+.proof-slip-link {
+  padding: 6px 0;
+}
+
+.proof-slip-link:hover,
+.proof-see:hover {
+  color: var(--gold-deep);
+}
+
+/* The ink is a little uneven, like a real stamp: a soft noise mask thins it in places. */
+.proof-stamp {
+  display: inline-block;
+  margin: 0 -6px -6px auto;
+  padding: 3px 12px 4px;
+  border: 2.5px solid var(--gold-deep);
+  border-radius: 6px;
+  color: var(--gold-deep);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: 0.01em;
+  font-size: 24px;
+  line-height: 1.1;
+  rotate: var(--turn, -9deg);
+  user-select: none;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 -1.3'/%3E%3C/filter%3E%3Crect width='160' height='80' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 -1.3'/%3E%3C/filter%3E%3Crect width='160' height='80' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 160px 80px;
+  mask-size: 160px 80px;
+}
+
+@keyframes proof-land {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes proof-light {
+  from {
+    background-color: var(--dot-off);
+    box-shadow: none;
+  }
+  to {
+    background-color: var(--gold);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 55%, transparent);
+  }
+}
+
+/* Parts wait out of sight only when the script has armed the block and motion is welcome. Otherwise they are simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .proof-wall-box[data-state="armed"] .proof-stamp {
+    opacity: 0;
+    scale: 1.5;
+  }
+
+  .proof-wall-box[data-state="seen"] .proof-stamp {
+    animation: proof-land 0.18s ease-out both;
+    animation-delay: calc(var(--i, 0) * 0.07s);
+  }
+
+  .proof-crowd[data-state="armed"] .proof-dot {
+    background-color: var(--dot-off);
+    box-shadow: none;
+  }
+
+  .proof-crowd[data-state="seen"] .proof-dot {
+    animation: proof-light 0.1s linear both;
+    animation-delay: calc(var(--i, 0) * 23.4ms);
+  }
+}
+
+.proof-after {
+  margin: 28px 0 0;
+}
+
+/* ---------- Five endings ---------- */
+
+.proof-ends {
+  margin: clamp(40px, 5vw, 64px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proof-end {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 32px;
+  row-gap: 24px;
+  padding: 40px 0;
+}
+
+.proof-end + .proof-end {
+  border-top: 1px solid var(--line);
+}
+
+.proof-end:first-child {
+  padding-top: 0;
+}
+
+.proof-end-title {
+  grid-column: 1 / span 4;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 28px;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.proof-facts {
+  position: relative;
+  grid-column: 5 / span 8;
+  margin: 0;
+  padding: 0 0 0 36px;
+  list-style: none;
+}
+
+.proof-fact {
+  position: relative;
+  padding-bottom: 22px;
+}
+
+.proof-fact:last-child {
+  padding-bottom: 0;
+}
+
+.proof-fact:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: -30px;
+  top: 20px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--gold);
+}
+
+.proof-fact::before {
+  content: "";
+  z-index: 1;
+  position: absolute;
+  left: -36px;
+  top: 6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 4px var(--paper);
+}
+
+.proof-fact-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.proof-fact-found {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.proof-see {
+  margin-left: 16px;
+}
+
+/* ---------- Six cases ---------- */
+
+.proof-table {
+  width: 100%;
+  margin-top: clamp(40px, 5vw, 64px);
+  border-collapse: collapse;
+}
+
+.proof-table th {
+  padding: 0 16px 14px;
+  border-bottom: 1px solid var(--ink);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.proof-table td {
+  padding: 24px 16px 6px;
+  vertical-align: top;
+}
+
+.proof-table th:first-child,
+.proof-table td:first-child {
+  padding-left: 0;
+}
+
+.proof-table th:last-child,
+.proof-table td:last-child {
+  padding-right: 0;
+}
+
+.proof-case-sources td {
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.proof-sources-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.proof-case:last-of-type .proof-case-sources td {
+  border-bottom-color: var(--ink);
+}
+
+.proof-case-who {
+  width: 30%;
+}
+
+.proof-case-name {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.proof-case-where {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.proof-case-name + .proof-case-where {
+  margin-top: 8px;
+}
+
+.proof-grams {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 26px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.proof-unit {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.proof-case-links a {
+  display: block;
+  padding: 4px 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 160ms ease-out;
+}
+
+.proof-case-links a:hover,
+.proof-sources a:hover,
+.proof-note a:hover {
+  color: var(--gold-deep);
+}
+
+.proof-sources-label {
+  margin-right: 2px;
+}
+
+.proof-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proof-sources a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 160ms ease-out;
+}
+
+.proof-note {
+  max-width: 70em;
+  margin: 28px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.proof-note a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.proof-cautions {
+  display: grid;
+  gap: 8px;
+  max-width: 70em;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.proof-cautions strong {
+  color: var(--ink);
+}
+
+@media (max-width: 1099.98px) {
+  .proof-table th,
+  .proof-table td {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .proof-table th:first-child,
+  .proof-table td:first-child {
+    padding-left: 0;
+  }
+
+  .proof-table th:last-child,
+  .proof-table td:last-child {
+    padding-right: 0;
+  }
+
+  .proof-grams {
+    font-size: 22px;
+  }
+
+  .proof-case-name {
+    font-size: 21px;
+  }
+}
+
+/* Under 800 px each case is a card: the figures stack with their labels. */
+@media (max-width: 799.98px) {
+  .proof-table,
+  .proof-table tbody,
+  .proof-table tr,
+  .proof-table td {
+    display: block;
+  }
+
+  .proof-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .proof-table {
+    margin-top: 40px;
+  }
+
+  .proof-case {
+    margin-top: 16px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+
+  .proof-case:last-of-type .proof-case-sources td,
+  .proof-case-sources td {
+    border-bottom: 0;
+  }
+
+  .proof-table td,
+  .proof-table td:first-child,
+  .proof-table td:last-child {
+    padding: 0;
+  }
+
+  .proof-case-who {
+    width: auto;
+    padding-bottom: 14px;
+  }
+
+  .proof-case-row td[data-label]:not(.proof-case-who) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .proof-case-row td[data-label]:not(.proof-case-who)::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .proof-case-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .proof-case-sources td {
+    padding-top: 6px;
+  }
+}
+
+/* ---------- A crowd at the counter ---------- */
+
+.proof-crowd {
+  --dot-off: color-mix(in srgb, var(--stage-text) 14%, transparent);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  column-gap: 48px;
+  align-items: center;
+  padding: 56px 64px;
+  border-radius: 24px;
+  overflow: clip;
+  color: var(--stage-text);
+  background: radial-gradient(58% 78% at 80% 0%, var(--stage-glow) 0%, var(--stage) 46%, var(--stage-deep) 100%);
+}
+
+.proof-crowd :focus-visible {
+  outline-color: var(--gold-hover);
+}
+
+.proof-crowd-title {
+  margin: 0;
+  color: var(--stage-text);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: clamp(28px, 3vw, 44px);
+  line-height: 1;
+}
+
+.proof-crowd-figure {
+  margin: 20px 0 0;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: clamp(72px, 10vw, 148px);
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.proof-crowd-text {
+  max-width: 30em;
+  margin: 20px 0 0;
+  color: var(--stage-muted);
+  font-size: 19px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.proof-dots {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(10px, 1.3vw, 18px);
+  justify-self: end;
+  width: 100%;
+  max-width: 400px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proof-dot {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-color: var(--gold);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 55%, transparent);
+}
+
+.proof-crowd-payment {
+  grid-column: 1 / -1;
+  margin: 40px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid color-mix(in srgb, var(--stage-text) 16%, transparent);
+  color: var(--stage-muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.proof-crowd-payment a {
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 160ms ease-out;
+}
+
+.proof-crowd-payment a:hover {
+  color: var(--gold-hover);
+}
+
+@media (max-width: 899.98px) {
+  .proof-crowd {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
+    padding: 40px 24px;
+  }
+
+  .proof-dots {
+    justify-self: stretch;
+    max-width: none;
+  }
+
+  .proof-crowd-payment {
+    margin-top: 8px;
+  }
+}
+
+/* ---------- The contracts ---------- */
+
+.proof-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 40px 48px;
+  align-items: start;
+  margin-top: clamp(32px, 4vw, 56px);
+}
+
+.proof-contracts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proof-contract {
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+}
+
+.proof-contract-what {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.proof-contract-what strong {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 22px;
+}
+
+.proof-address {
+  display: block;
+  margin-top: 10px;
+  color: var(--ink);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.proof-contract-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin-top: 10px;
+}
+
+.proof-contract-actions a {
+  padding: 10px 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 160ms ease-out;
+}
+
+.proof-contract-actions a:hover {
+  color: var(--gold-deep);
+}
+
+.proof-contracts-small .proof-contract {
+  padding: 16px 0;
+}
+
+.proof-contracts-small .proof-contract-what {
+  font-size: 15px;
+}
+
+.proof-contracts-small .proof-contract-what strong {
+  font-size: 17px;
+}
+
+.proof-contracts-small .proof-address {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.proof-contracts-small .proof-contract-actions {
+  margin-top: 4px;
+}
+
+.proof-copy {
+  min-width: 88px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+
+/* Without a script the button could do nothing, so it keeps its place and stays out of sight. */
+.proof-copy[data-awake="false"] {
+  visibility: hidden;
+}
+
+.proof-copy:hover {
+  border-color: var(--gold-deep);
+  background: color-mix(in srgb, var(--gold) 14%, var(--card));
+}
+
+.proof-copy[data-outcome="copied"] {
+  border-color: var(--gold-deep);
+  background: color-mix(in srgb, var(--gold) 22%, var(--card));
+}
+
+.proof-copy[data-tone="stage"] {
+  border-color: color-mix(in srgb, var(--stage-text) 28%, transparent);
+  background: transparent;
+  color: var(--stage-text);
+}
+
+.proof-copy[data-tone="stage"]:hover {
+  border-color: color-mix(in srgb, var(--stage-text) 60%, transparent);
+  background: color-mix(in srgb, var(--stage-text) 8%, transparent);
+}
+
+.proof-copy[data-tone="stage"][data-outcome="copied"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.proof-terminal {
+  padding: 28px;
+  border-radius: 16px;
+  background: var(--stage-deep);
+  color: var(--stage-text);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.proof-terminal :focus-visible {
+  outline-color: var(--gold-hover);
+}
+
+.proof-terminal-title {
+  margin: 0;
+  color: var(--stage-text);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.proof-cmds {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proof-cmd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid color-mix(in srgb, var(--stage-text) 14%, transparent);
+}
+
+.proof-cmd-text {
+  min-width: 0;
+}
+
+.proof-cmd-code {
+  display: block;
+  color: var(--stage-text);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.proof-cmd-code::before {
+  content: "$ ";
+  color: var(--gold);
+}
+
+.proof-cmd-text p {
+  margin: 4px 0 0;
+  color: var(--stage-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.proof-terminal-need {
+  margin: 4px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--stage-text) 14%, transparent);
+  color: var(--stage-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1099.98px) {
+  .proof-chain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- What this does not prove ---------- */
+
+.proof-limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  margin: clamp(40px, 5vw, 64px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proof-limit {
+  padding: 24px 0 28px;
+  border-top: 1px solid var(--line);
+}
+
+.proof-limit-name {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 24px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.proof-limit-text {
+  max-width: 34em;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+@media (max-width: 799.98px) {
+  .proof-limits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 899.98px) {
+  .proof-top {
+    margin-top: 40px;
+  }
+
+  .proof-end {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 20px;
+    padding: 32px 0;
+  }
+
+  .proof-end-title,
+  .proof-facts {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 519.98px) {
+  .proof-jump {
+    gap: 0 24px;
+  }
+
+  .proof-terminal {
+    padding: 24px 20px;
+  }
+
+  .proof-cmd {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}

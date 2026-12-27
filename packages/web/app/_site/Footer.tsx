@@ -7,6 +7,7 @@ const PAGE_LINKS = [
   { name: "How it works", href: "/#how" },
   { name: "If the shop shuts", href: "/#shut" },
   { name: "Questions", href: "/#questions" },
+  { name: "Proof", href: "/proof" },
 ];
 
 const { contracts } = deployment;
