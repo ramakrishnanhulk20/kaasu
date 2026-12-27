@@ -2,8 +2,6 @@ import { errorMessage } from "./cli.ts";
 import type { Line } from "./check-deployment.ts";
 
 const HORIZON = "https://horizon-testnet.stellar.org";
-/** All that setting an issuer up and locking it takes. */
-const SET_UP = ["invoke_host_function", "set_options"];
 const PAGE = 200;
 /** About 10,000 operations. An issuer is locked half a minute after it is born, so more means something is off. */
 const MAX_PAGES = 50;
@@ -17,6 +15,7 @@ export type Operation = {
   account?: string;
   to?: string;
   master_key_weight?: number;
+  signer_key?: string;
   asset_balance_changes?: { asset_issuer?: string }[] | null;
 };
 
@@ -50,10 +49,12 @@ export async function historyLine(label: string, issuer: string): Promise<Line> 
     let odd = 0;
     for await (const operation of operations("/operations", born.id)) {
       read += 1;
-      const outOfPlace = operation.source_account === issuer && !SET_UP.includes(operation.type);
+      // Before the lock an issuer may call contracts and nothing else. Above all it may give nobody
+      // a second key, which would still work after the lock.
+      const outOfPlace = operation.source_account === issuer && operation.type !== "invoke_host_function" && (operation.id !== locked.id || operation.signer_key !== undefined);
       const movedToken = (operation.asset_balance_changes ?? []).some(({ asset_issuer }) => asset_issuer === issuer);
       if (outOfPlace || movedToken) odd += 1;
-      if (operation.id === locked.id) return { ok: odd === 0, text, detail: `${read} operations on the whole network from its birth to its lock, ${odd} that created or moved its token` };
+      if (operation.id === locked.id) return { ok: odd === 0, text, detail: `${read} operations on the whole network from its birth to its lock, ${odd} that created its token or gave somebody a key` };
     }
     return { ok: false, text, detail: "the archive ended before the lock" };
   } catch (error) {

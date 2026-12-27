@@ -59,6 +59,16 @@ for (const [what, extra] of [
 
 const crowd = Array.from({ length: 30 }, (_, i): Operation => ({ id: String(120 + i), type: "payment", source_account: STRANGER, to: "GOTHER" }));
 
+for (const [what, operations] of [
+  ["before the lock", [born, deployed, { id: "120", type: "set_options", source_account: ISSUER, signer_key: STRANGER }, locked]],
+  ["in the same step as the lock", [born, deployed, { ...locked, signer_key: STRANGER }]],
+] as [string, Operation[]][]) {
+  test(`it fails when the issuer gave somebody else a key ${what}`, async (t) => {
+    archive(t, operations);
+    assert.equal((await historyLine("gold", ISSUER)).ok, false);
+  });
+}
+
 test("a busy network, read over several pages, is no reason to fail", async (t) => {
   archive(t, [...clean, ...crowd], 7);
   assert.equal((await historyLine("gold", ISSUER)).ok, true);

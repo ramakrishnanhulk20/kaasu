@@ -78,6 +78,14 @@ class NeverLanded extends TxError {}
 class TurnedAway extends TxError {}
 /** The account's number in this transaction has been used already. */
 class NumberUsed extends TxError {}
+/** The transaction is in a ledger and did nothing but use up its number. */
+class FailedInLedger extends TxError {}
+/** Nobody knows, and the hash inside is the one to look up. */
+class NotKnown extends TxError {
+  constructor(hash?: string) {
+    super("the server does not say what happened to the transaction, so it is not known yet", undefined, hash);
+  }
+}
 
 /** A contract call that a signer agrees to, with every call it may make in that signer's name. */
 export type Call = {
@@ -106,7 +114,8 @@ export type SendOptions = {
  * cover the signature checks. The source signs the transaction and pays. A
  * signature lives no longer than its transaction.
  *
- * Refuses, before anything is signed: an entry that is not exactly the call in
+ * Refuses, before anything is signed: a permission from the source that is not
+ * tied to this transaction, an entry that is not exactly the call in
  * `op` with exactly the inner calls listed for that signer, an entry for a
  * party whose key was not given, and a fee at or above `feeCap`. The inner
  * calls matter most: they are reported by a server, and a contract further
@@ -117,15 +126,19 @@ export type SendOptions = {
 export async function send(net: Network, op: xdr.Operation, source: Keypair, options: SendOptions = {}): Promise<Sent> {
   const account = source.publicKey();
   const sequence = await sequenceOf(net, account);
+  // A server that cannot say counts as moved: then nobody knows either.
+  const moved = async (): Promise<boolean> => (await sequenceOf(net, account).catch(() => undefined)) !== sequence;
   let first: TxError | undefined;
   for (const offer of PLACE_OFFERS) {
     // Both tries carry the same account number, so the network itself can take only one of
-    // them, whatever a server says. A number that has moved means the first may have landed.
-    if (first !== undefined && (await sequenceOf(net, account)) !== sequence) throw notKnown(first.hash);
+    // them. A number that has moved means the first may have landed.
+    if (first !== undefined && (await moved())) throw new NotKnown(first.hash);
     try {
       return await sendOnce(net, op, source, options, offer, sequence);
     } catch (error) {
-      if (first !== undefined && error instanceof NumberUsed) throw notKnown(first.hash);
+      // The second may be refused only because the first has landed after all.
+      const settledItself = error instanceof FailedInLedger || error instanceof NotKnown;
+      if (first !== undefined && !settledItself && (error instanceof NumberUsed || (await moved()))) throw new NotKnown(first.hash);
       if (!(error instanceof NeverLanded || error instanceof TurnedAway)) throw error;
       first = error;
     }
@@ -135,10 +148,6 @@ export async function send(net: Network, op: xdr.Operation, source: Keypair, opt
 
 async function sequenceOf(net: Network, account: string): Promise<string> {
   return (await steady(() => net.server.getAccount(account))).sequenceNumber();
-}
-
-function notKnown(hash?: string): TxError {
-  return new TxError("the server does not say what happened to the transaction, so it is not known yet", undefined, hash);
 }
 
 async function sendOnce(net: Network, op: xdr.Operation, source: Keypair, options: SendOptions, offer: string, sequence: string): Promise<Sent> {
@@ -164,15 +173,19 @@ async function sendOnce(net: Network, op: xdr.Operation, source: Keypair, option
   let sim = await simulate(net, raw, "record");
   const entries = sim.result?.auth ?? [];
   for (const entry of entries) {
-    const signer = inspectAuthEntry(entry).address ?? source.publicKey();
-    if (!rootIsCall(entry, hostFunction) || !asksOnlyFor(entry.rootInvocation.subInvocations, inner[signer] ?? [])) {
+    const { address, credentialType } = inspectAuthEntry(entry);
+    const signer = address ?? source.publicKey();
+    // The source agrees by signing the transaction, which can land once. A separate permission
+    // from it could be used in another transaction as well.
+    const loose = credentialType !== "sourceAccount" && signer === source.publicKey();
+    if (loose || !rootIsCall(entry, hostFunction) || !asksOnlyFor(entry.rootInvocation.subInvocations, inner[signer] ?? [])) {
       throw new TxError("the server asked for a signature on a call that was not agreed to; nothing was signed");
     }
   }
 
   let lastLedger: number | undefined;
   if (entries.some((entry) => inspectAuthEntry(entry).credentialType !== "sourceAccount")) {
-    const keys = new Map([source, ...signers].map((key) => [key.publicKey(), key]));
+    const keys = new Map(signers.map((key) => [key.publicKey(), key]));
     const validUntil = sim.latestLedger + AUTH_VALID_LEDGERS;
     lastLedger = validUntil;
     const signed = await Promise.all(
@@ -475,14 +488,14 @@ async function settled(
       throw new NeverLanded("the transaction did not reach a ledger in time, and now it never will", undefined, hash);
     }
     if (now > lastValid + UNKNOWN_AFTER_SECS) {
-      throw notKnown(hash);
+      throw new NotKnown(hash);
     }
     await sleep(LOOK_WAIT_MS);
   }
 }
 
 function failure(seen: rpc.Api.GetFailedTransactionResponse, hash: string): TxError {
-  return new TxError(
+  return new FailedInLedger(
     `the transaction failed on the network: ${resultText(seen.resultXdr)}`,
     firstContractError(rpc.inspectDiagnosticEvents(seen)),
     hash,

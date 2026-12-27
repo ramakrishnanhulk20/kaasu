@@ -71,23 +71,23 @@ for (const [what, asked] of [
   test(`refused: ${what}`, () => assert.ok(!asksOnlyFor(asked.map(reported), agreed)));
 }
 
-type Faked = { net: Network; sent: { fee: bigint; signedCalls: number; number: string }[]; chain: { number: string; answer: (sends: number) => unknown } };
+type Faked = { net: Network; sent: { fee: bigint; signedCalls: number; number: string }[]; chain: { number: string; answer: (sends: number) => unknown; onSimulate: () => unknown; credentials: xdr.SorobanCredentials } };
 
 /** A server that asks the family for \`asked\` inside \`root\`, charges \`fee\`, and answers looks from \`looks\`. */
 function network(root: Call, fee: bigint, looks: ((sends: number) => unknown)[] = [() => ({ status: "SUCCESS", ledger: 7, createdAt: 1 })]): Faked {
   const sent: Faked["sent"] = [];
-  const chain: Faked["chain"] = { number: "1", answer: () => ({ status: "PENDING" }) };
+  const chain: Faked["chain"] = { number: "1", answer: () => ({ status: "PENDING" }), onSimulate: () => undefined, credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount() };
   let look = 0;
   const server = {
     getAccount: async (id: string) => new Account(id, chain.number),
-    simulateTransaction: async () => ({
+    simulateTransaction: async () => chain.onSimulate() ?? ({
       _parsed: true,
       latestLedger: 100,
       minResourceFee: fee.toString(),
       transactionData: new SorobanDataBuilder().setResourceFee(fee.toString()),
       events: [],
       result: {
-        auth: [new xdr.SorobanAuthorizationEntry({ credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(), rootInvocation: reported(root) })],
+        auth: [new xdr.SorobanAuthorizationEntry({ credentials: chain.credentials, rootInvocation: reported(root) })],
         retval: i128(5n),
       },
     }),
@@ -203,4 +203,34 @@ test("a queue that stays full is reported as too busy", async (t) => {
   const { net, chain } = network(leaving([]), 1_000n);
   chain.answer = () => ({ status: "TRY_AGAIN_LATER" });
   assert.match(String(await whileTheClockRuns(t, () => leave(net, contracts, family, 1))), /too busy/);
+});
+
+test("the sender never signs a loose permission, only its own transaction", async () => {
+  const { net, sent, chain } = network(leaving([]), 1_000n);
+  chain.credentials = xdr.SorobanCredentials.sorobanCredentialsAddress(
+    new xdr.SorobanAddressCredentials({ address: Address.fromString(who).toScAddress(), nonce: 1n, signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid() }),
+  );
+  await assert.rejects(leave(net, contracts, family, 1), /nothing was signed/);
+  assert.equal(sent.length, 0);
+});
+
+test("when the first lands while the second is being prepared, the contract's refusal of the second is not reported", async (t) => {
+  const { net, sent, chain } = network(leaving([]), 1_000n, [crowdedOut]);
+  chain.onSimulate = () => {
+    if (sent.length === 0) return undefined;
+    chain.number = "2";
+    return { _parsed: true, latestLedger: 100, events: [], error: "HostError: Error(Contract, #302)" };
+  };
+  const error = await whileTheClockRuns(t, () => leave(net, contracts, family, 1));
+  assert.ok(error instanceof TxError && /not known/.test(error.message) && error.code === undefined, String(error));
+  assert.equal(sent.length, 1);
+});
+
+test("a second try that fails in a ledger is a failure, although it used up the number", async (t) => {
+  const { net, sent, chain } = network(leaving([]), 1_000n, [
+    (sends) => (sends < 2 ? crowdedOut() : ((chain.number = "2"), { status: "FAILED", ledger: 7, createdAt: 1 })),
+  ]);
+  const error = await whileTheClockRuns(t, () => leave(net, contracts, family, 1));
+  assert.match(String(error), /failed on the network/);
+  assert.equal(sent.length, 2);
 });
