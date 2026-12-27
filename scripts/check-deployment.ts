@@ -12,9 +12,8 @@ import { connectTestnet } from "../packages/client/src/network.ts";
 import type { Network } from "../packages/client/src/network.ts";
 import { read, toHex } from "../packages/client/src/send.ts";
 import { isEntry, runScript } from "./cli.ts";
+import { historyLine } from "./issuer-history.ts";
 import { readRecord } from "./record.ts";
-
-const HORIZON = "https://horizon-testnet.stellar.org";
 
 export type Line = { ok: boolean; text: string; detail?: string };
 
@@ -87,27 +86,6 @@ export async function issuerLines(net: Network, label: string, issuer: string): 
     { ok: sponsoring === 0, text: `${who} sponsors nothing`, detail: `found ${sponsoring}` },
     { ok: entry.flags === 0, text: `${who} has no flags set`, detail: `found flags ${entry.flags}` },
   ];
-}
-
-/**
- * Shows that the issuer created no tokens in the seconds before it was locked,
- * from every operation of its whole life. Read from Horizon, the network's
- * public archive, because the RPC server forgets after a week.
- */
-export async function historyLine(label: string, issuer: string): Promise<Line> {
-  const text = `${label} issuer ${issuer} never created a token in its life`;
-  try {
-    const response = await fetch(`${HORIZON}/accounts/${issuer}/operations?limit=200&order=asc&include_failed=false`, { signal: AbortSignal.timeout(30_000) });
-    if (!response.ok) return { ok: false, text, detail: `the archive answered HTTP ${response.status}` };
-    const { _embedded } = (await response.json()) as { _embedded: { records: { type: string; asset_balance_changes?: unknown[] | null }[] } };
-    const { records } = _embedded;
-    // Setting the account up and calling contracts are the only things it may ever have done, and no call may have moved a token.
-    const odd = records.filter(({ type, asset_balance_changes: moved }) => !["create_account", "invoke_host_function", "set_options"].includes(type) || (moved ?? []).length > 0);
-    const locked = records.at(-1)?.type === "set_options";
-    return { ok: records.length > 0 && records.length < 200 && odd.length === 0 && locked, text, detail: `${records.length} operations, ${odd.length} that moved a token or do not belong, ${locked ? "" : "not "}locked last` };
-  } catch (error) {
-    return { ok: false, text, detail: errorText(error) };
-  }
 }
 
 /** The token contract address must be the one the network derives from this code and issuer. */

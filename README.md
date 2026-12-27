@@ -39,7 +39,7 @@ The same from the command line, on the live test network:
 | `npm run refusals` | Thefts and forbidden actions, each one refused, with links |
 | `npm run replay` | Six real collapses, one example saver each. Every gram paid for comes home. About two minutes |
 | `npm run collection-day` | Five endings: both turn up, the shop stays silent, the shop answers, a month was missed, a month was paid late |
-| `npm run check:deployment` | Nobody can create the test gold or the test dollars, us included, and nobody ever did |
+| `npm run check:deployment` | Nobody can create test gold or test dollars by hand, us included. None existed when the issuers were locked |
 | `npm run keep-alive` | Keeps the contracts awake for another half year. Anyone can run it |
 
 Results of the last runs are in [`proof`](proof). Contract addresses are in [`deployments/testnet.json`](deployments/testnet.json).
