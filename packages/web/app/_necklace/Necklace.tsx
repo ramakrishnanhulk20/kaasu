@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FlatNecklace } from "./FlatNecklace";
 import type { Frame } from "./FlatNecklace";
+import { COINS } from "./geometry";
 import { COMPACT_BELOW } from "./look";
 import { boundsInBox } from "./motion";
 import type { NecklaceScene } from "./scene";
@@ -14,7 +15,7 @@ type View = "flat" | "fading" | "live" | "failed";
 const FADE_MS = 400;
 
 export function Necklace(props: NecklaceProps) {
-  const { stage, box, phase, paid, face, touch, lookKey } = props;
+  const { stage, box, phase, paid, face, touch, places = COINS } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<NecklaceScene | null>(null);
   const latest = useRef(props);
@@ -93,12 +94,12 @@ export function Necklace(props: NecklaceProps) {
 
   useEffect(() => {
     sceneRef.current?.update(latest.current);
-  }, [phase, paid, face.month, face.grams, touch, lookKey]);
+  }, [phase, paid, places, face.month, face.grams, touch]);
 
   const drawn = view === "flat" || view === "fading" || view === "failed";
   return (
     <>
-      {drawn && frame && <FlatNecklace frame={frame} story={{ phase, paid, face }} />}
+      {drawn && frame && <FlatNecklace frame={frame} story={{ phase, paid, face, places }} />}
       <canvas
         ref={canvasRef}
         aria-hidden="true"

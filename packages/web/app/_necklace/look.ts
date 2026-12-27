@@ -88,6 +88,8 @@ export const HOME = {
   floatHeight: 4,
   floatSeconds: 4,
 };
+/** A setting that comes or goes with the plan's length: how long it grows or shrinks, and the wait between neighbours, counted from the middle outward. */
+export const PLACES = { seconds: 0.35, every: 0.03 };
 /** A coin that lands without a flight (a second payment arriving at once) waits this long before the next. */
 export const EXTRA_COIN_PAUSE = 0.15;
 

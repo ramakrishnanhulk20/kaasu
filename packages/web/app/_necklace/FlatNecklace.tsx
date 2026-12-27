@@ -13,7 +13,7 @@ const EDGE = "#8a5a16";
 const WORD = "காசு";
 const SAMPLE = BEAD.every / 2;
 
-type Story = Pick<NecklaceProps, "phase" | "paid" | "face">;
+type Story = Pick<NecklaceProps, "phase" | "paid" | "face"> & { places: number };
 
 /**
  * The necklace drawn flat, in the same positions as the 3D scene. It is what a
@@ -22,14 +22,14 @@ type Story = Pick<NecklaceProps, "phase" | "paid" | "face">;
 export function FlatNecklace({ frame, story }: { frame: Frame; story: Story }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const gradient = `kaasu-gold-${id}`;
-  const { phase, paid, face } = story;
+  const { phase, paid, face, places } = story;
   const height = (frame.width * BOX.height) / BOX.width;
-  const golds = phase === "home" ? 0 : Math.min(paid, COINS);
-  const row = phase === "home" ? Math.min(paid, COINS) : 0;
+  const golds = phase === "home" ? 0 : Math.min(paid, places);
+  const row = phase === "home" ? Math.min(paid, places) : 0;
   const showBig = phase === "idle" || phase === "paying";
 
   // Odd places sit behind their neighbours, so they are drawn first.
-  const slots = Array.from({ length: COINS }, (_, slot) => slot);
+  const slots = Array.from({ length: COINS }, (_, slot) => slot).filter((slot) => monthOf(slot) <= places);
   const behind = slots.filter((slot) => slot % 2 === 1);
   const front = slots.filter((slot) => slot % 2 === 0);
 

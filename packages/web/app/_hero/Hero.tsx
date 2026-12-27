@@ -155,7 +155,6 @@ export function Hero() {
                 paid={coinCount}
                 face={{ month: engraved, grams: state.offer === null ? null : grams4(state.offer.grams) }}
                 touch={story.coinButton ? touch : "none"}
-                lookKey="anek-green"
               />
             </div>
 
