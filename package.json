@@ -25,7 +25,7 @@
     "collection-day": "node scripts/collection-day.ts",
     "replay": "node scripts/replay.ts",
     "open:demo-shop": "node scripts/open-demo-shop.ts",
-    "test:client": "node --test packages/client/test/*.test.ts scripts/test/*.test.ts",
+    "test:client": "node --test packages/client/test/*.test.ts scripts/test/*.test.ts packages/web/test/*.test.ts",
     "typecheck": "tsc --noEmit && npm run typecheck --workspace @kaasu/web"
   },
   "dependencies": {

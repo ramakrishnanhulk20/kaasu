@@ -113,8 +113,15 @@ body {
   transition: transform 220ms ease-out;
 }
 
+.nav-link[aria-current="page"]::after,
 .nav-link:hover::after {
   transform: scaleX(1);
+}
+
+.nav-note {
+  justify-self: end;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .nav-button {
@@ -272,6 +279,20 @@ body {
 
   .nav-links {
     display: none;
+  }
+
+  .nav[data-app="true"] {
+    height: auto;
+    padding: 22px 0 14px;
+    row-gap: 14px;
+  }
+
+  .nav[data-app="true"] .nav-links {
+    display: flex;
+    justify-content: space-between;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 16px;
   }
 }
 
