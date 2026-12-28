@@ -1,0 +1,652 @@
+.sp-main {
+  padding-top: 8px;
+  padding-bottom: clamp(72px, 9vw, 128px);
+}
+
+.sp-failure:empty {
+  display: none;
+}
+
+/* ---------- The shop front ---------- */
+
+.sp-board {
+  position: relative;
+  height: 120px;
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-radius: 24px 24px 0 0;
+  border-bottom: 2px solid var(--gold);
+  background: var(--stage);
+  color: var(--gold);
+}
+
+.sp-board-title {
+  margin: 0;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+/* A small sign on two strings. It swings about the nail once when the page opens. */
+.sp-sign {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 3px;
+  align-self: flex-start;
+  margin-top: 14px;
+}
+
+.sp-sign-plate {
+  display: block;
+  margin-top: -2px;
+  padding: 9px 22px;
+  border-radius: 8px;
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@keyframes sp-swing {
+  0% {
+    transform: rotate(-14deg);
+  }
+  22% {
+    transform: rotate(10deg);
+  }
+  44% {
+    transform: rotate(-6deg);
+  }
+  64% {
+    transform: rotate(3.5deg);
+  }
+  82% {
+    transform: rotate(-1.5deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sp-sign {
+    animation: sp-swing 2.2s ease-in-out 0.3s both;
+  }
+}
+
+/* The shutter rolled up above the door: only its foot bar shows. */
+.sp-edge {
+  position: relative;
+  height: 12px;
+  background: var(--slat-edge);
+}
+
+.sp-edge span {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 56px;
+  height: 6px;
+  margin-left: -28px;
+  border-radius: 3px;
+  background: var(--slat);
+}
+
+.sp-inside {
+  padding: 40px;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 24px 24px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+@media (max-width: 899.98px) {
+  .sp-board {
+    height: auto;
+    min-height: 120px;
+    padding: 20px 24px 24px;
+    gap: 16px;
+  }
+
+  /* The title gives way to two lines before the sign drops under it. */
+  .sp-board-title {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 28px;
+  }
+
+  .sp-inside {
+    padding: 24px;
+  }
+}
+
+/* ---------- Shared pieces ---------- */
+
+.sp-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.sp-subheading {
+  margin: 36px 0 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.sp-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.sp-small {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.sp-again {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold-deep);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sp-again:hover {
+  color: var(--ink);
+}
+
+.sp-link {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sp-link:hover {
+  color: var(--gold-deep);
+}
+
+.sp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.sp-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sp-btn[data-kind="main"] {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+.sp-btn[data-kind="main"]:hover:not([aria-disabled="true"]) {
+  background: var(--gold-hover);
+  transform: translateY(-1px);
+}
+
+.sp-btn[data-kind="ink"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.sp-btn[data-kind="ink"]:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--ink) 86%, var(--stage-glow));
+  transform: translateY(-1px);
+}
+
+.sp-btn[data-kind="quiet"] {
+  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  background: transparent;
+  color: var(--ink);
+}
+
+.sp-btn[data-kind="quiet"]:hover:not([aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--ink) 65%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.sp-spin {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sp-spin {
+    animation: spin 0.8s linear infinite;
+  }
+}
+
+/* ---------- The door ---------- */
+
+.sp-door {
+  margin: -40px -40px 40px;
+  padding: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 40px;
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+.sp-door[data-kind="calm"] {
+  background: color-mix(in srgb, var(--gold) 22%, var(--card));
+  border-bottom: 1px solid var(--line);
+}
+
+.sp-door :focus-visible {
+  outline-color: var(--on-gold);
+}
+
+.sp-door-title {
+  margin: 0;
+  flex: 1 1 280px;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 30px;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+/* The shared clock is made for the dark stage, so on gold it takes the dark ink. */
+.sp-door .pr-clock {
+  flex: 1 1 260px;
+  color: var(--on-gold);
+}
+
+.sp-door .pr-clock-unit,
+.sp-door .pr-clock-label {
+  color: color-mix(in srgb, var(--on-gold) 78%, var(--gold));
+}
+
+.sp-door .pr-clock-bar {
+  background: color-mix(in srgb, var(--on-gold) 20%, transparent);
+}
+
+.sp-door .pr-clock-fill {
+  background: var(--on-gold);
+}
+
+@keyframes sp-knock {
+  0%,
+  18%,
+  33%,
+  51%,
+  66%,
+  84%,
+  100% {
+    transform: translateX(0);
+  }
+  6%,
+  39%,
+  72% {
+    transform: translateX(3px);
+  }
+  12%,
+  45%,
+  78% {
+    transform: translateX(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sp-door[data-kind="knock"] {
+    animation: sp-knock 1s ease-in-out 1;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .sp-door {
+    margin: -24px -24px 28px;
+    padding: 20px 24px;
+  }
+
+  .sp-door-title {
+    font-size: 26px;
+  }
+}
+
+/* ---------- The two columns ---------- */
+
+.sp-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  column-gap: 64px;
+}
+
+.sp-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sp-col-families {
+  position: relative;
+  gap: 0;
+}
+
+.sp-col-families::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -32px;
+  width: 1px;
+  background: var(--line);
+}
+
+.sp-col-families .sp-heading {
+  margin-bottom: 20px;
+}
+
+@media (max-width: 899.98px) {
+  .sp-columns {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 40px;
+  }
+
+  .sp-col-families::before {
+    top: -20px;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 1px;
+  }
+}
+
+.sp-bar {
+  display: flex;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.sp-bar-promised {
+  display: block;
+  height: 100%;
+  background: var(--stage);
+  transition: width 0.4s ease-out;
+}
+
+.sp-bar-labels {
+  margin-top: -8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sp-release {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  border-left: 3px solid var(--gold-deep);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--gold) 14%, var(--card));
+}
+
+.sp-release-line {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.sp-family {
+  display: grid;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.sp-family-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sp-family-name {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.sp-family-grams {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sp-dot {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--gold-deep);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.sp-dot[data-paid="true"] {
+  background: var(--gold);
+}
+
+.sp-family-state {
+  margin: 0;
+  color: var(--gold-deep);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sp-never {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.sp-never li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.sp-never svg {
+  flex: none;
+  color: var(--gold-deep);
+}
+
+.sp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 24px 0;
+}
+
+.sp-empty-line {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+/* ---------- Look at any shop ---------- */
+
+.sp-look {
+  margin-top: 48px;
+  padding: 32px;
+  display: grid;
+  gap: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+@media (max-width: 599.98px) {
+  .sp-look {
+    padding: 24px 20px;
+  }
+}
+
+.sp-look-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.sp-look-field {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.sp-look-label {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.sp-input {
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, var(--line));
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 160ms ease-out;
+}
+
+.sp-input:hover {
+  border-color: var(--ink);
+}
+
+.sp-input[aria-invalid="true"] {
+  border-color: var(--gold-deep);
+  border-width: 2px;
+}
+
+.sp-look-error {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--gold-deep);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--gold) 14%, var(--card));
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.sp-look-result {
+  display: grid;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.sp-look-line {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 22px;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+
+.sp-look-result .sp-link {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-bar-promised {
+    transition: none;
+  }
+}

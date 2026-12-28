@@ -1,0 +1,1075 @@
+/* The parts every app screen shares come first: the failure card and the clock. */
+
+.pr-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The failure card sits at the top of the words on the dark stage, so it is a light card. */
+.pr-failure {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 0 24px;
+  padding: 20px 24px 24px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 12px 36px color-mix(in srgb, var(--stage-deep) 60%, transparent);
+}
+
+.pr-stage .pr-failure :focus-visible,
+.pr-failure :focus-visible {
+  outline: 3px solid var(--gold-deep);
+  outline-offset: 3px;
+}
+
+.pr-failure-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 20px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.pr-failure-line {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.pr-failure-details {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pr-failure-details summary {
+  display: inline-block;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pr-failure-details summary:hover {
+  color: var(--gold-deep);
+}
+
+.pr-failure-details p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.pr-failure-buttons {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pr-failure-buttons .btn {
+  height: 48px;
+  min-width: 0;
+  padding: 0 20px;
+  font-size: 16px;
+}
+
+.pr-failure-buttons .btn-quiet {
+  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  color: var(--ink);
+}
+
+.pr-failure-buttons .btn-quiet:hover {
+  border-color: color-mix(in srgb, var(--ink) 65%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.pr-clock {
+  width: 100%;
+  max-width: 440px;
+  color: var(--stage-text);
+}
+
+.pr-clock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 14px;
+  row-gap: 2px;
+}
+
+.pr-clock-figure {
+  white-space: nowrap;
+}
+
+.pr-clock-number {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 64px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-clock-unit {
+  color: var(--stage-muted);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.pr-clock-label {
+  color: var(--stage-muted);
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.pr-clock-bar {
+  margin-top: 14px;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--stage-text) 18%, transparent);
+}
+
+.pr-clock-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left center;
+  transition: transform 1s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-clock-fill {
+    transition: none;
+  }
+}
+
+/* The stage of the family screen. It has the hero's look and size, and grows when the words need more room. */
+
+.pr-main {
+  padding-bottom: 96px;
+}
+
+.pr-stage {
+  --stage-h: clamp(620px, calc(100svh - 128px), 860px);
+  --box-w: min(47.6cqw, calc((var(--stage-h) - 170px) * 1.1428));
+  position: relative;
+  isolation: isolate;
+  min-height: var(--stage-h);
+  border-radius: 24px;
+  overflow: clip;
+  container-type: inline-size;
+  color: var(--stage-text);
+  background: radial-gradient(58% 78% at 75% 36%, var(--stage-glow) 0%, var(--stage) 46%, var(--stage-deep) 100%);
+}
+
+.pr-stage :focus-visible {
+  outline-color: var(--gold-hover);
+}
+
+.pr-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.pr-canvas-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* The grid makes no stacking context of its own, so the kolam in the box stays behind the necklace's canvas. */
+.pr-grid {
+  position: relative;
+  min-height: var(--stage-h);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--box-w) + 16px);
+}
+
+.pr-left {
+  position: relative;
+  z-index: 5;
+  min-width: 0;
+  padding: 48px 24px 40px 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.pr-left > * {
+  position: relative;
+  z-index: 5;
+}
+
+.pr-label {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pr-headline {
+  margin: 20px 0 0;
+  color: var(--stage-text);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  line-height: var(--display-leading);
+  font-size: clamp(40px, min(5.6cqw, calc(var(--stage-h) * 0.105)), 96px);
+  text-wrap: balance;
+}
+
+.pr-line {
+  display: block;
+}
+
+.pr-clock-slot {
+  margin-top: 28px;
+}
+
+.pr-text {
+  margin: 24px 0 0;
+  max-width: 32em;
+  color: var(--stage-muted);
+  font-size: 19px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.pr-clock-slot + .pr-text,
+.pr-form + .pr-text {
+  margin-top: 20px;
+}
+
+.pr-text.pr-extra {
+  margin-top: 8px;
+  font-size: 17px;
+}
+
+.pr-text-link,
+.pr-caption-line a {
+  white-space: nowrap;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pr-text-link:hover,
+.pr-caption-line a:hover {
+  color: var(--gold-hover);
+}
+
+.pr-actions {
+  margin-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.pr-stage .btn-quiet .spinner {
+  border-color: color-mix(in srgb, var(--stage-text) 28%, transparent);
+  border-top-color: var(--stage-text);
+}
+
+.pr-stage .btn-quiet[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.pr-stage .btn-quiet:hover[aria-disabled="true"] {
+  border-color: rgba(241, 245, 238, 0.28);
+  background: transparent;
+}
+
+/* A button that waits for a window to open looks dimmer than one that can be pressed. */
+.pr-stage .btn-main[data-idle-wait="true"] {
+  background: color-mix(in srgb, var(--gold) 70%, var(--stage));
+}
+
+.pr-price {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pr-price-number {
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 30px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-price-words {
+  color: var(--stage-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.pr-price-words > span {
+  display: block;
+}
+
+.pr-note {
+  margin: 24px 0 0;
+  color: var(--stage-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* The two questions at the start. */
+
+.pr-form {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 520px;
+}
+
+.pr-text + .pr-form {
+  margin-top: 24px;
+}
+
+.pr-choices-label {
+  margin: 0 0 8px;
+  color: var(--stage-muted);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pr-choices-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pr-choice {
+  height: 48px;
+  min-width: 96px;
+  padding: 0 20px;
+  border: 1px solid color-mix(in srgb, var(--stage-text) 28%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--stage-text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+
+.pr-choice:hover {
+  border-color: color-mix(in srgb, var(--stage-text) 60%, transparent);
+  background: color-mix(in srgb, var(--stage-text) 6%, transparent);
+}
+
+.pr-choice[aria-checked="true"] {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+.pr-choice[aria-checked="true"]:hover {
+  border-color: var(--gold-hover);
+  background: var(--gold-hover);
+}
+
+.pr-form-note {
+  margin: 0;
+  color: var(--stage-muted);
+  font-size: 15px;
+  line-height: 1.45;
+  max-width: 34em;
+}
+
+.pr-form .pr-actions {
+  margin-top: 4px;
+}
+
+/* The form becomes four lines that tick off. */
+
+.pr-steps {
+  margin-top: 28px;
+}
+
+.pr-steps-list {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+
+.pr-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--stage-muted);
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.pr-step[data-state="now"],
+.pr-step[data-state="done"] {
+  color: var(--stage-text);
+}
+
+.pr-step-mark {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--stage-text) 28%, transparent);
+  border-radius: 50%;
+}
+
+.pr-step[data-state="now"] .pr-step-mark {
+  border-color: var(--gold);
+}
+
+.pr-step[data-state="done"] .pr-step-mark {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+.pr-step-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--gold) 28%, transparent);
+  border-top-color: var(--gold);
+}
+
+/* The small question before taking the gold home. */
+
+.pr-confirm {
+  width: 100%;
+  max-width: 520px;
+  padding: 18px 20px 20px;
+  border: 1px solid color-mix(in srgb, var(--stage-text) 28%, transparent);
+  border-radius: 20px;
+}
+
+.pr-confirm-text {
+  margin: 0;
+  color: var(--stage-text);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.pr-confirm-buttons {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pr-confirm .btn {
+  height: 48px;
+  min-width: 0;
+  padding: 0 20px;
+  font-size: 16px;
+}
+
+/* The right column: the necklace's box, and the line under it. */
+
+.pr-right {
+  padding: 20px 16px 0 0;
+}
+
+.pr-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 640 / 560;
+}
+
+.pr-kolam {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 40.1786%;
+  width: 135%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: visible;
+  /* 74.5% and 83.6% of this drawing are 78% and 92% of the box, so the lines are gone before the total and the caption. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 74.51%, transparent 83.59%);
+  mask-image: linear-gradient(to bottom, #000 74.51%, transparent 83.59%);
+}
+
+.pr-kolam-lines {
+  stroke: rgba(233, 243, 236, 0.11);
+}
+
+.pr-kolam-lines path {
+  fill: none;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+
+.pr-kolam-dot {
+  fill: rgba(233, 243, 236, 0.2);
+}
+
+.pr-light {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 40.1786%;
+  width: 92%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(239, 184, 74, 0.34), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.9s ease-out;
+}
+
+.pr-stage[data-phase="home"] .pr-light {
+  opacity: 1;
+}
+
+.pr-total {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 72.3214%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.pr-total-number {
+  margin: 0;
+  color: var(--stage-text);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 34px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-total-line {
+  margin: 0;
+  color: var(--stage-muted);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+/* On a small box the total keeps its place but shrinks with it, or its second line would cross the chain. */
+@media (max-width: 1000px) {
+  .pr-total {
+    top: calc(72.3214% - 6px);
+  }
+
+  .pr-total-number {
+    font-size: clamp(22px, calc(var(--box-w) * 0.0531), 34px);
+  }
+
+  .pr-total-line {
+    font-size: clamp(12px, calc(var(--box-w) * 0.0219), 14px);
+  }
+}
+
+.pr-caption {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  max-width: 420px;
+  min-height: 48px;
+  margin: 4px auto 0;
+  text-align: center;
+}
+
+.pr-caption-line {
+  margin: 0;
+  text-wrap: balance;
+  color: var(--stage-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* The cards under the stage. */
+
+.pr-cards {
+  margin-top: 96px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.pr-card {
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.pr-card-title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.pr-card-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.pr-rows {
+  margin: 0;
+}
+
+.pr-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.pr-row:first-child {
+  border-top: 0;
+}
+
+.pr-row dt {
+  color: var(--muted);
+}
+
+.pr-row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pr-link:hover {
+  color: var(--gold-deep);
+}
+
+.pr-coins {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pr-coin {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.pr-coin:first-child {
+  border-top: 0;
+}
+
+.pr-coin-picture {
+  flex: none;
+}
+
+.pr-coin-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.pr-coin-words p {
+  margin: 0;
+}
+
+.pr-coin-month {
+  font-weight: 600;
+}
+
+.pr-coin-price {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* The shutter the shop pulls down when nobody answers. */
+
+.pr-shutter {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-color: var(--slat);
+  transform: translateY(-102%);
+}
+
+.pr-shutter-slats {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--slat-edge) 0 1px,
+    color-mix(in srgb, var(--slat-edge) 55%, var(--slat)) 1px,
+    var(--slat) 15.6px,
+    color-mix(in srgb, black 18%, var(--slat)) 24px,
+    rgba(0, 0, 0, 0.35) 24px 26px
+  );
+}
+
+.pr-shutter-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+  background: var(--slat-edge);
+}
+
+.pr-shutter-handle {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 72px;
+  height: 8px;
+  margin-left: -36px;
+  border-radius: 4px;
+  background: var(--slat);
+}
+
+/* A dark wash from the left keeps the words readable over the slats. */
+.pr-shutter-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--stage-deep) 92%, transparent) 0%,
+    color-mix(in srgb, var(--stage-deep) 78%, transparent) 40%,
+    transparent 68%
+  );
+}
+
+.pr-shutter[data-state="down"] {
+  transform: none;
+}
+
+@media (max-width: 899.98px) {
+  .pr-main {
+    padding-bottom: 64px;
+  }
+
+  .pr-stage {
+    --box-w: min(100cqw, 480px);
+    min-height: 0;
+    padding: 28px 20px 24px;
+  }
+
+  .pr-grid {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pr-left,
+  .pr-right {
+    display: contents;
+  }
+
+  .pr-failure {
+    order: 0;
+    max-width: none;
+  }
+
+  .pr-label {
+    order: 1;
+  }
+
+  .pr-headline {
+    order: 2;
+    margin-top: 12px;
+    font-size: clamp(36px, 11vw, 64px);
+  }
+
+  .pr-box {
+    order: 3;
+    z-index: auto;
+    width: var(--box-w);
+    margin: 4px auto 0;
+  }
+
+  .pr-caption {
+    order: 4;
+    max-width: none;
+    min-height: 32px;
+  }
+
+  .pr-choices-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pr-choice {
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 16px;
+  }
+
+  .pr-clock-slot {
+    order: 5;
+    margin-top: 8px;
+  }
+
+  .pr-left > .pr-form,
+  .pr-left > .pr-steps,
+  .pr-left > .pr-actions {
+    order: 6;
+    margin-top: 16px;
+  }
+
+  .pr-left > .pr-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .pr-actions .btn,
+  .pr-form .btn {
+    width: 100%;
+  }
+
+  .pr-actions .btn-main,
+  .pr-form .btn-main {
+    min-width: 0;
+  }
+
+  .pr-confirm {
+    max-width: none;
+  }
+
+  .pr-confirm .btn {
+    width: auto;
+    flex: 1 1 140px;
+  }
+
+  .pr-text {
+    order: 7;
+    margin-top: 24px;
+    font-size: 18px;
+  }
+
+  .pr-text.pr-extra {
+    order: 8;
+    margin-top: 8px;
+  }
+
+  .pr-clock-slot + .pr-text,
+  .pr-form + .pr-text {
+    margin-top: 24px;
+  }
+
+  .pr-price {
+    order: 9;
+    margin-top: 24px;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .pr-note {
+    order: 10;
+    margin-top: 20px;
+  }
+
+  .pr-cards {
+    margin-top: 64px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@keyframes pr-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pr-kolam-draw {
+  from {
+    stroke-dashoffset: calc(var(--box-w) * 0.17);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pr-kolam-dot {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pr-kolam-glow-a {
+  from {
+    stroke: rgba(233, 243, 236, 0.3);
+  }
+  to {
+    stroke: rgba(233, 243, 236, 0.11);
+  }
+}
+
+@keyframes pr-kolam-glow-b {
+  from {
+    stroke: rgba(233, 243, 236, 0.3);
+  }
+  to {
+    stroke: rgba(233, 243, 236, 0.11);
+  }
+}
+
+/* The fall takes 1.1 s and the last 0.18 s is a small bounce off the floor. */
+@keyframes pr-shutter-fall {
+  0% {
+    transform: translateY(-102%);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.25, 1);
+  }
+  85.94% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  93% {
+    transform: translateY(-6px);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes pr-shutter-rise {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-102%);
+  }
+}
+
+@keyframes pr-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pr-in {
+    animation: pr-in 240ms ease-out both;
+  }
+
+  .pr-step-spinner {
+    animation: spin 0.8s linear infinite;
+  }
+
+  .pr-kolam-lines path {
+    stroke-dasharray: calc(var(--box-w) * 0.17) 99999px;
+    animation: pr-kolam-draw 0.5s ease-out both;
+  }
+
+  .pr-kolam-dot {
+    animation: pr-kolam-dot 0.4s ease-out both;
+  }
+
+  .pr-kolam-lines[data-glow="a"] {
+    animation: pr-kolam-glow-a 1.2s ease-out;
+  }
+
+  .pr-kolam-lines[data-glow="b"] {
+    animation: pr-kolam-glow-b 1.2s ease-out;
+  }
+
+  .pr-shutter[data-state="down"] {
+    animation: pr-shutter-fall 1.28s both;
+  }
+
+  .pr-shutter[data-state="up"] {
+    animation: pr-shutter-rise 0.8s ease-in-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-light {
+    transition: none;
+  }
+
+  .pr-shutter[data-state="down"] {
+    animation: fade-in 0.3s both;
+  }
+
+  .pr-shutter[data-state="up"] {
+    transform: none;
+    animation: pr-fade-out 0.3s both;
+  }
+}

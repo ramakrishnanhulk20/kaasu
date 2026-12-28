@@ -1,0 +1,564 @@
+.ct-main {
+  padding-bottom: clamp(72px, 9vw, 128px);
+}
+
+.ct-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 40px;
+}
+
+.ct-head .section-lead {
+  max-width: 24em;
+}
+
+@media (max-width: 899.98px) {
+  .ct-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+}
+
+/* The failure card draws itself only when there is something to say, so an empty holder takes no room. */
+.ct-failure:empty {
+  display: none;
+}
+
+/* ---------- The stage ---------- */
+
+.ct-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  height: clamp(560px, calc(100svh - 260px), 720px);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* The inner edge of each half stays clear of the scale, so words and buttons stand at the outside. */
+.ct-half {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 36px 48px 32px;
+}
+
+.ct-half[data-side="family"] {
+  grid-column: 1;
+  align-items: flex-start;
+  padding-right: 160px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.ct-half[data-side="shop"] {
+  grid-column: 2;
+  align-items: flex-end;
+  padding-left: 160px;
+  text-align: right;
+  background: radial-gradient(90% 80% at 0% 45%, var(--stage-glow) 0%, var(--stage) 55%, var(--stage-deep) 100%);
+  color: var(--stage-text);
+}
+
+.ct-half[data-side="shop"] :focus-visible {
+  outline-color: var(--gold-hover);
+}
+
+.ct-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.ct-text {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.ct-half[data-side="shop"] .ct-text {
+  color: var(--stage-muted);
+}
+
+.ct-knock {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-right: 3px solid var(--gold);
+  border-radius: 8px 0 0 8px;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--stage-text);
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* ---------- The big buttons ---------- */
+
+.ct-btn {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 16px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.ct-btn[aria-disabled="true"] {
+  cursor: default;
+}
+
+.ct-btn[data-side="family"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.ct-btn[data-side="family"]:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--ink) 86%, var(--stage-glow));
+  transform: translateY(-1px);
+}
+
+.ct-btn[data-side="family"][data-agreed="true"] {
+  border-color: var(--ink);
+  background: transparent;
+  color: var(--ink);
+}
+
+.ct-btn[data-side="family"][data-agreed="true"]:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  transform: none;
+}
+
+.ct-btn[data-side="shop"] {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+.ct-btn[data-side="shop"]:hover:not([aria-disabled="true"]) {
+  background: var(--gold-hover);
+  transform: translateY(-1px);
+}
+
+.ct-btn[data-side="shop"][data-agreed="true"] {
+  border-color: var(--gold);
+  background: transparent;
+  color: var(--gold);
+}
+
+.ct-btn[data-side="shop"][data-agreed="true"]:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+  transform: none;
+}
+
+.ct-btn[data-quiet="true"] {
+  border-color: color-mix(in srgb, var(--stage-text) 28%, transparent);
+  background: transparent;
+  color: var(--stage-text);
+}
+
+.ct-btn[data-quiet="true"]:hover {
+  border-color: color-mix(in srgb, var(--stage-text) 60%, transparent);
+  background: color-mix(in srgb, var(--stage-text) 6%, transparent);
+  transform: none;
+}
+
+/* ---------- The middle: the weight and the scale ---------- */
+
+.ct-mid {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 520px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 24px;
+  pointer-events: none;
+}
+
+/* Every state keeps the same room for the weight, so the scale never moves when the words change. */
+.ct-slot {
+  flex: none;
+  height: 168px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.ct-plaque {
+  min-width: 220px;
+  max-width: 340px;
+  padding: 14px 24px 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--stage-deep) 94%, transparent);
+  color: var(--stage-text);
+  text-align: center;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--stage-deep) 38%, transparent);
+  pointer-events: auto;
+}
+
+.ct-plaque :focus-visible,
+.ct-strip :focus-visible {
+  outline-color: var(--gold-hover);
+}
+
+.ct-weight {
+  margin: 0;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 40px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-weight-sub {
+  margin: 4px 0 0;
+  color: var(--stage-muted);
+  font-size: 15px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+.ct-weight-early {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--stage-text) 18%, transparent);
+  color: var(--stage-text);
+  font-size: 14px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.ct-plaque[data-final="true"] {
+  max-width: 380px;
+  padding: 18px 28px 18px;
+}
+
+.ct-final-title {
+  margin: 0;
+  color: var(--stage-text);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 46px;
+  line-height: 0.98;
+}
+
+.ct-final-title:focus {
+  outline: none;
+}
+
+.ct-final-title span {
+  display: block;
+}
+
+.ct-final-title span + span {
+  color: var(--gold);
+}
+
+.ct-final-line {
+  margin: 10px 0 0;
+  color: var(--stage-muted);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.ct-final-line a {
+  margin-left: 6px;
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ct-final-line a:hover {
+  color: var(--gold-hover);
+}
+
+/* ---------- The scale drawing ---------- */
+
+.ct-scale {
+  flex: none;
+  display: block;
+  width: 520px;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ct-metal {
+  fill: var(--gold);
+  stroke: var(--gold-deep);
+  stroke-width: 1.5px;
+}
+
+.ct-dark {
+  fill: var(--stage-deep);
+}
+
+.ct-foot {
+  fill: var(--stage-deep);
+  stroke: var(--gold-deep);
+  stroke-width: 1.5px;
+}
+
+.ct-chain line {
+  stroke: var(--gold-deep);
+  stroke-width: 2px;
+  stroke-dasharray: 4 2.5;
+}
+
+.ct-box {
+  fill: var(--stage-metal);
+  stroke: color-mix(in srgb, var(--stage-text) 45%, transparent);
+  stroke-width: 1.5px;
+}
+
+.ct-box-lid {
+  fill: color-mix(in srgb, var(--stage-metal) 72%, var(--stage-text));
+  stroke: color-mix(in srgb, var(--stage-text) 45%, transparent);
+  stroke-width: 1.5px;
+}
+
+.ct-box-seam {
+  stroke: color-mix(in srgb, var(--stage-text) 45%, transparent);
+  stroke-width: 1.5px;
+}
+
+.ct-beam,
+.ct-hang,
+.ct-slide {
+  transform-box: view-box;
+}
+
+.ct-beam {
+  transform: rotate(var(--tilt, 0deg));
+}
+
+.ct-hang {
+  transform: rotate(calc(-1 * var(--tilt, 0deg)));
+}
+
+.ct-scale[data-swapped="true"] .ct-slide[data-pan="left"] {
+  transform: translateX(var(--slide));
+}
+
+.ct-scale[data-swapped="true"] .ct-slide[data-pan="right"] {
+  transform: translateX(calc(-1 * var(--slide)));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The overshoot is the small swing. The pans use the same curve backwards, so they hang straight the whole time. */
+  .ct-beam,
+  .ct-hang {
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .ct-slide {
+    transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+}
+
+/* ---------- Waiting, notices and the next steps ---------- */
+
+.ct-strip {
+  position: absolute;
+  left: 50%;
+  width: min(520px, calc(100% - 24px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--stage-deep) 94%, transparent);
+  color: var(--stage-text);
+  text-align: center;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--stage-deep) 38%, transparent);
+  pointer-events: auto;
+}
+
+/* Above the big buttons while the network works, and in their place when there are none. */
+.ct-strip[data-place="above"] {
+  bottom: 116px;
+}
+
+.ct-strip[data-place="foot"] {
+  bottom: 36px;
+}
+
+.ct-strip p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.ct-strip .ct-strip-line {
+  flex: 1 1 100%;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.ct-strip-actions {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.ct-strip .btn {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 0 16px;
+  font-size: 17px;
+}
+
+.ct-spin {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--stage-text) 28%, transparent);
+  border-top-color: var(--gold);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ct-spin {
+    animation: spin 0.8s linear infinite;
+  }
+
+  .ct-plaque[data-final="true"][data-play="true"] {
+    animation: ct-stamp 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) 0.9s both;
+  }
+}
+
+@keyframes ct-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ct-note {
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* ---------- Below 900 px: one column, family, scale, shop ---------- */
+
+@media (max-width: 899.98px) {
+  .ct-stage {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    background: radial-gradient(80% 50% at 50% 50%, var(--stage-glow) 0%, var(--stage) 60%, var(--stage-deep) 100%);
+  }
+
+  .ct-half[data-side="family"],
+  .ct-half[data-side="shop"] {
+    align-items: stretch;
+    padding: 28px 24px;
+    text-align: left;
+  }
+
+  .ct-half[data-side="shop"] {
+    background: none;
+  }
+
+  .ct-btn {
+    margin-top: 24px;
+  }
+
+  .ct-knock {
+    border-right: 0;
+    border-left: 3px solid var(--gold);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .ct-mid {
+    position: relative;
+    left: auto;
+    width: 100%;
+    transform: none;
+    padding: 28px 16px 24px;
+  }
+
+  .ct-slot {
+    height: auto;
+    min-height: 124px;
+    align-items: center;
+  }
+
+  /* The same drawing at two thirds: a 240 px beam. */
+  .ct-scale {
+    width: 347px;
+    margin-top: 8px;
+  }
+
+  .ct-strip {
+    position: static;
+    width: 100%;
+    margin-top: 20px;
+    transform: none;
+  }
+
+  .ct-stage[data-bare="true"] .ct-half,
+  .ct-stage[data-bare="true"] .ct-slot {
+    display: none;
+  }
+
+  .ct-final-title {
+    font-size: 40px;
+  }
+}
