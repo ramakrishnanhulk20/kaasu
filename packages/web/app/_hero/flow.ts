@@ -8,22 +8,23 @@ import {
   claimDollars,
   connectTestnet,
   deployment,
+  freshPriceBeforePaying,
   fund,
   getPlan,
-  goldPriceStandsStill,
   join,
   leave,
   openGoldLine,
   pay,
   quote,
+  quotesFirst,
   sameAddress,
   sleep,
   tryToTakeGold,
   txLink,
 } from "../_chain/live";
 import type { Network, Sent, Terms } from "@kaasu/client";
-import { EMPTY_STATE, MONTHS_SHOWN } from "./state";
-import type { Coin, DemoState, Failure } from "./state";
+import { EMPTY_STATE, MONTHS_SHOWN, priceAgeMinutes } from "./state";
+import type { Coin, DemoState, Failure, Offer } from "./state";
 
 const MONTHLY_USD = 100n * UNIT;
 const TERMS: Terms = { monthlyUsd: MONTHLY_USD, months: 11, periodSecs: 10n, bonusGrams: 0n };
@@ -100,10 +101,14 @@ export class Demo {
   };
 
   /**
-   * Reads what 100 test dollars buy and whether the gold price stands still.
-   * It makes no account and sends nothing. A read that fails keeps the last
-   * offer for 5 minutes after that offer was read, then clears it. Safe to call
-   * at any time: a call while one is running joins it.
+   * Reads what 100 test dollars buy, and asks for the gold price to be copied
+   * at the same time. The desk may already hold a price that is recent enough,
+   * so a quote that works shows at once, and a newer price that the copy brings
+   * replaces it afterwards. When the desk refuses for want of a price the read
+   * waits for the copy and goes again. It makes no account and sends nothing
+   * from the family. A read that fails keeps the last offer for 5 minutes after
+   * that offer was read, then clears it. Safe to call at any time: a call while
+   * one is running joins it.
    */
   look(): Promise<void> {
     this.#looking ??= this.#readOffer().finally(() => {
@@ -116,22 +121,34 @@ export class Demo {
     // With nothing to show, a new read shows "loading" again instead of the old failure.
     if (this.state.offer === null) this.#set({ offerFailed: false });
     try {
-      const net = await this.#connect();
-      const { contracts } = deployment;
-      const [offer, stillness] = await Promise.allSettled([
-        quote(net, contracts, MONTHLY_USD),
-        goldPriceStandsStill(net, contracts),
-      ]);
-      if (offer.status === "rejected") throw offer.reason;
-      this.#offerReadAt = Date.now();
-      // The market-closed note is only said when that read worked. A failed read says nothing new.
-      const priceStandsStill = stillness.status === "fulfilled" ? stillness.value : this.state.priceStandsStill;
-      this.#set({ offer: offer.value, offerFailed: false, offerMinutesOld: 0, priceStandsStill });
+      const first = await quotesFirst(
+        async () => [await quote(await this.#connect(), deployment.contracts, MONTHLY_USD)],
+        (_first, update) => this.#showOffer(update.quotes[0], update.stillPrice),
+      );
+      this.#showOffer(first.quotes[0], first.stillPrice);
+      if (this.state.offer === null) throw new Error("the gold desk gave no quote");
     } catch {
       const age = this.#offerReadAt === null ? Infinity : Date.now() - this.#offerReadAt;
       if (age > OFFER_KEEP_MS) this.#set({ offer: null, offerFailed: true, offerMinutesOld: 0 });
-      else this.#set({ offerFailed: true, offerMinutesOld: Math.floor(age / 60_000) });
+      else {
+        const shown = this.state.offer;
+        this.#set({ offerFailed: true, offerMinutesOld: shown === null ? 0 : priceAgeMinutes(shown.timestamp, Date.now()) });
+      }
     }
+  }
+
+  /** Puts a quote on the coin. A quote older than the one on show is a late answer and is dropped, so the coin never goes back. */
+  #showOffer(offer: Offer | undefined, priceStandsStill: boolean): void {
+    if (offer === undefined) return;
+    const shown = this.state.offer;
+    if (shown !== null && offer.timestamp < shown.timestamp) return;
+    this.#offerReadAt = Date.now();
+    this.#set({
+      offer,
+      offerFailed: false,
+      offerMinutesOld: priceAgeMinutes(offer.timestamp, Date.now()),
+      priceStandsStill,
+    });
   }
 
   /**
@@ -286,6 +303,8 @@ export class Demo {
       this.#set({ busy: { what: "paying", month } });
     }
 
+    // A tab that slept must not pay with an old price, so the copy is waited for, but never more than 4 seconds: after that the desk decides.
+    await freshPriceBeforePaying();
     const minGrams = ((shown ?? (await quote(net, contracts, MONTHLY_USD))).grams * 99n) / 100n;
     for (let retries = 0; ; retries += 1) {
       try {

@@ -19,6 +19,25 @@ export type Coin = {
 /** What 100 test dollars buy right now, read from the network. */
 export type Offer = Quote;
 
+/** A price this old or younger is called "just now". The server copies a new one at most every four minutes. */
+const JUST_NOW_MS = 6 * 60_000;
+
+/**
+ * How old a price is by its own time, not by when we read it. 0 while it counts
+ * as "just now", otherwise whole minutes. A price stamped ahead of the clock
+ * counts as just now.
+ */
+export function priceAgeMinutes(timestamp: bigint, nowMs: number): number {
+  const ageMs = nowMs - Number(timestamp) * 1000;
+  return ageMs > JUST_NOW_MS ? Math.floor(ageMs / 60_000) : 0;
+}
+
+/** The words after the price on the first screen and the practice screen. */
+export function copiedWords(minutesOld: number): string {
+  const when = minutesOld > 0 ? `${minutesOld} minutes ago` : "just now";
+  return `for an ounce of gold, copied from Stellar's live network ${when}.`;
+}
+
 export type Busy =
   | { what: "account" }
   | { what: "paying"; month: number }
@@ -41,12 +60,13 @@ export type Failure = {
 
 export type DemoState = {
   ready: boolean;
+  /** The server's `still` for the price on show: the live feed has repeated one price. False when the server did not answer. */
   priceStandsStill: boolean;
   /** What 100 test dollars buy now. Null before the first read, and after a read has failed for too long. */
   offer: Offer | null;
   /** True while the last read of the offer failed. */
   offerFailed: boolean;
-  /** 0 after a good read. After a failed refresh, the whole minutes since the read the offer on show came from. */
+  /** 0 while the price on show was posted 6 minutes ago or less. Otherwise the whole minutes since it was posted. */
   offerMinutesOld: number;
   /** Months paid so far, in order. Every figure in it came back from the network. */
   coins: Coin[];

@@ -4,7 +4,7 @@ const QUESTIONS = [
   {
     ask: "Is this real gold?",
     answer:
-      "Not yet. Kaasu runs on Stellar's test network. The dollars and the gold are stand-ins, worth nothing. The gold price is real, read from the Reflector feed. Real money would need a real gold token, and a lawyer's view on the deposit rules where you live.",
+      "Not yet. Kaasu runs on Stellar's test network. The dollars and the gold are stand-ins, worth nothing. The gold price is real, copied from the Reflector feed on Stellar's live network. Real money would need a real gold token, and a lawyer's view on the deposit rules where you live.",
   },
   {
     ask: "What if the gold price falls?",

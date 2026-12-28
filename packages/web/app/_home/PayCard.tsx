@@ -29,22 +29,25 @@ export function PayCard() {
   const [picked, setPicked] = useState(START);
   const choices = useRef<(HTMLButtonElement | null)[]>([]);
 
+  const [late, setLate] = useState<{ from: Pricing; value: Pricing } | null>(null);
   const pricing = useReading<Pricing>(
     "pay",
-    async (net, live) => {
+    (net, live) => {
       const { contracts } = live.deployment;
-      const [quotes, stillPrice] = await Promise.all([
-        Promise.all(AMOUNTS.map((amount) => live.quote(net, contracts, BigInt(amount) * live.UNIT))),
-        live.goldPriceStandsStill(net, contracts).catch(() => false),
-      ]);
-      return { quotes, stillPrice };
+      // The desk is asked first, since it may already hold a recent price. A newer price from the copy arrives as `late`.
+      return live.quotesFirst(
+        () => Promise.all(AMOUNTS.map((amount) => live.quote(net, contracts, BigInt(amount) * live.UNIT))),
+        (first, update) => setLate({ from: first, value: update }),
+      );
     },
     near,
   );
+  // A late update replaces the reading it belongs to and no other, and never passes through the loading words.
+  const prices = late !== null && late.from === pricing.value ? late.value : pricing.value;
 
   const amount = AMOUNTS[picked] ?? AMOUNTS[START];
   const radius = BIGGEST_RADIUS * Math.sqrt(amount / 250);
-  const shown = pricing.value?.quotes[picked] ?? null;
+  const shown = prices?.quotes[picked] ?? null;
   const grams = shown === null ? undefined : grams4(shown.grams);
 
   const move = (to: number) => {
@@ -117,7 +120,7 @@ export function PayCard() {
                   <dd>{grams} grams</dd>
                 </div>
               </dl>
-              {pricing.value?.stillPrice === true && (
+              {prices?.stillPrice === true && (
                 <p className="how-small">The gold market is closed, so this is its last price.</p>
               )}
               {pricing.failed && pricing.minutesOld >= 2 && (
@@ -137,7 +140,7 @@ export function PayCard() {
               </button>
             </p>
           ) : (
-            <p className="how-note">Reading the gold price from the network.</p>
+            <p className="how-note">{"Getting the gold price from Stellar's live network."}</p>
           )}
         </div>
       </div>
@@ -147,8 +150,8 @@ export function PayCard() {
           Pay in dollars, save in grams
         </h3>
         <p className="how-card-text">
-          The amount stays the same every month. The grams follow that day's price, read by the contract itself from the
-          Reflector gold feed. A price older than 15 minutes is refused.
+          The amount stays the same every month. The grams follow that day's price. It comes from the Reflector gold feed on
+          Stellar's live network, and the contract refuses one older than 15 minutes.
         </p>
       </div>
 

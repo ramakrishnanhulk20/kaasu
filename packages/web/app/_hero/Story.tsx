@@ -149,7 +149,7 @@ export function tell({ state, seconds, firstSeconds, paid }: Input): Story {
 
   if (offer === null) {
     // The price is the family's only way to check the payment, so the button waits for it.
-    return make("price", "Reading the gold price", "The coin is engraved when the price is in.", `Pay month ${month}`, {
+    return make("price", "Getting the gold price","The coin is engraved when the price is in.", `Pay month ${month}`, {
       spinner: !offerFailed,
       disabled: true,
     });

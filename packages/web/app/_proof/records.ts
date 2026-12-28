@@ -16,6 +16,7 @@ import { dollars, grams4 } from "../_chain/figures";
 
 const EXPLORER_HOST = "stellar.expert";
 const EXPLORER_PATH = "/explorer/testnet/";
+const LIVE_EXPLORER_PATH = "/explorer/public/contract/";
 const ADDRESS = /^C[A-Z2-7]{55}$/;
 const UNIT = 10_000_000n;
 
@@ -25,7 +26,17 @@ const SOURCE_LINKS = new Set<string>([
   ...cases.cases.flatMap((one) => one.links),
 ]);
 
+/** The one page on the public explorer that a link may go to: the live feed our gold price is copied from. */
+function liveFeedPage(): string {
+  const { network, contract } = testnet.priceSource;
+  if (network !== "live" || !ADDRESS.test(contract)) {
+    throw new Error("deployments/testnet.json does not name the live feed's contract in priceSource");
+  }
+  return `https://${EXPLORER_HOST}${LIVE_EXPLORER_PATH}${contract}`;
+}
+
 function explorerLink(url: string, where: string): string {
+  if (url === liveFeedPage()) return url;
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -54,7 +65,7 @@ function cutGrams(text: string, where: string): string {
   return `${grams4(unitsOf(text, where))} grams`;
 }
 
-const NUMBER_WORDS: Record<number, string> = { 5: "Five", 6: "Six", 14: "Fourteen" };
+const NUMBER_WORDS: Record<number, string> = { 5: "Five", 6: "Six", 15: "Fifteen" };
 
 /** The count written as a word. A count nobody has written the page for stops the build. */
 export function numberWord(count: number, expected: number, where: string): string {
@@ -95,17 +106,18 @@ const REASONS: Record<string, string> = {
   "A family's payment arrives twice": "That month was already paid.",
   "A family claims test dollars twice": "One gift for each account.",
   "A family takes its gold home twice": "The plan was already closed and empty.",
+  "The shop posts its own gold price": "Only our price key can post one, and it did not sign.",
 };
 
-/** The first six were sent and turned down by the network, so each has a transaction. The other eight stop before anything is sent. */
-const SENT_REFUSALS = 6;
+/** The first seven were sent and turned down by the network, so each has a transaction. The other eight stop before anything is sent. */
+const SENT_REFUSALS = 7;
 
 export type Slip = { number: number; attempt: string; reason: string; link: string | null };
 
 export function refusals(): { word: string; slips: Slip[] } {
   mustHavePassed(refusalFile, "refusals");
   if (refusalFile.untouched !== true) throw new Error("proof/refusals.json says something was changed by an attack");
-  const word = numberWord(refusalFile.results.length, 14, "proof/refusals.json");
+  const word = numberWord(refusalFile.results.length, 15, "proof/refusals.json");
   const slips = refusalFile.results.map((result, index): Slip => {
     if (result.refused !== true) throw new Error(`The attempt "${result.attempt}" was not refused`);
     const reason = REASONS[result.attempt];
@@ -278,6 +290,13 @@ function address(name: string, value: string): Address {
   return { name, address: value, link: explorerLink(`https://${EXPLORER_HOST}${EXPLORER_PATH}contract/${value}`, name) };
 }
 
+/** The live network's own gold feed, which our server copies from. Its page is on the public explorer. */
+function liveFeed(): Address {
+  const { contract } = testnet.priceSource;
+  const link = explorerLink(liveFeedPage(), "its source on the live network");
+  return { name: "its source on the live network", address: contract, link };
+}
+
 export function contracts(): { main: Address[]; small: Address[] } {
   const { contracts: live } = testnet;
   for (const key of Object.keys(live) as (keyof typeof live)[]) {
@@ -285,6 +304,11 @@ export function contracts(): { main: Address[]; small: Address[] } {
   }
   return {
     main: [address("the plan", live.plan), address("the gold desk", live.goldDesk), address("the faucet", live.faucet)],
-    small: [address("the test dollar", live.usd), address("the test gold", live.gold), address("the gold price feed", live.oracle)],
+    small: [
+      address("the test dollar", live.usd),
+      address("the test gold", live.gold),
+      address("the copied gold price", live.goldPrice),
+      liveFeed(),
+    ],
   };
 }

@@ -8,11 +8,11 @@ const WHAT = [
   { name: "The faucet:", does: "gives each new account 1,000 test dollars, once." },
 ];
 
-const SMALL_NAMES = ["The test dollar", "The test gold", "The gold price feed"];
+const SMALL_NAMES = ["The test dollar", "The test gold", "The copied gold price", "Its source, on the live network"];
 
 const COMMANDS = [
   { command: "npm ci", does: "Install" },
-  { command: "npm run proof", does: "Payment, crowd, endings and refusals, about two minutes" },
+  { command: "npm run proof", does: "Payment, crowd, endings and refusals, about four minutes" },
   { command: "npm run replay", does: "The six cases, about two minutes" },
   { command: "npm run check:deployment", does: "Nobody can make test gold or dollars by hand" },
 ];

@@ -6,6 +6,7 @@ import { grams4, pricePerOunce } from "../_chain/figures.ts";
 import type { Payment } from "../_chain/practice.ts";
 import { AMOUNTS } from "../_chain/stage.ts";
 import { useReading } from "../_chain/useReading";
+import { priceAgeMinutes } from "../_hero/state.ts";
 import type { Live } from "../_chain/useReading";
 import { Necklace } from "../_necklace/Necklace";
 import { CoinGlyph } from "../_site/Mark";
@@ -30,13 +31,13 @@ const PAID_LINE_MS = 2_500;
 type Prices = { quotes: Quote[]; stillPrice: boolean };
 
 /** One reading for the three amounts, so changing the choice never waits for the network. */
-async function readPrices(net: Network, live: Live): Promise<Prices> {
+function readPrices(net: Network, live: Live, late: (first: Prices, update: Prices) => void): Promise<Prices> {
   const { contracts } = live.deployment;
-  const [quotes, stillPrice] = await Promise.all([
-    Promise.all(AMOUNTS.map((amount) => live.quote(net, contracts, BigInt(amount) * live.UNIT))),
-    live.goldPriceStandsStill(net, contracts).catch(() => false),
-  ]);
-  return { quotes, stillPrice };
+  // The desk is asked first, since it may already hold a recent price. A newer price from the copy arrives as `late`.
+  return live.quotesFirst(
+    () => Promise.all(AMOUNTS.map((amount) => live.quote(net, contracts, BigInt(amount) * live.UNIT))),
+    late,
+  );
 }
 
 /** The family's screen: start a practice necklace, pay it month by month, and reach collection day. */
@@ -54,14 +55,19 @@ export function NecklaceScreen() {
   const seenPayments = useRef<number | null>(null);
   const confirmText = useId();
 
-  const prices = useReading<Prices>("practice-prices", readPrices);
+  const [late, setLate] = useState<{ from: Prices; value: Prices } | null>(null);
+  const prices = useReading<Prices>("practice-prices", (net, live) =>
+    readPrices(net, live, (first, update) => setLate({ from: first, value: update })),
+  );
+  // A late update replaces the reading it belongs to and no other, and never passes through the loading words.
+  const shownPrices = late !== null && late.from === prices.value ? late.value : prices.value;
   const { again: readPricesAgain } = prices;
   useEffect(() => whenAskedToReadAgain(readPricesAgain), [readPricesAgain]);
 
   const { plan, busy, failure, payments } = state;
   const ready = practice !== null && state.opened;
   const amount = plan === null ? choice.amount : monthlyAmount(plan.terms.monthlyUsd);
-  const quote = prices.value?.quotes[(AMOUNTS as readonly number[]).indexOf(amount)] ?? null;
+  const quote = shownPrices?.quotes[(AMOUNTS as readonly number[]).indexOf(amount)] ?? null;
   const scene = sceneOf({ ready, state, stage, now, choice, quote, quoteFailed: prices.failed });
 
   // A price that moved is read again as soon as the card says so, so the weight on screen is already new when the card is closed.
@@ -262,8 +268,8 @@ export function NecklaceScreen() {
             <PricePanel
               price={quote?.price ?? null}
               failed={prices.failed}
-              minutesOld={prices.minutesOld}
-              standsStill={prices.value?.stillPrice ?? false}
+              minutesOld={quote === null ? 0 : priceAgeMinutes(quote.timestamp, Date.now())}
+              standsStill={shownPrices?.stillPrice ?? false}
               onReadAgain={readPricesAgain}
             />
           )}

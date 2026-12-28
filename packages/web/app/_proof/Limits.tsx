@@ -15,8 +15,8 @@ const LIMITS = [
     sentence: "Purity, weight and making charges are outside the contract.",
   },
   {
-    name: "The gold price feed.",
-    sentence: "If the feed stops, paying in stops. If its owner reports a false price, payments use it. Neither touches saved gold.",
+    name: "The gold price.",
+    sentence: "Our server copies it. If it stops, paying in stops. If it posts a false price, payments use it. Neither touches saved gold.",
   },
   {
     name: "The company behind a real gold token.",

@@ -19,7 +19,8 @@ export function Promises() {
             <span className="trust-line trust-gold">Not the shop. Not us.</span>
           </h2>
           <p className="section-lead trust-lead">
-            The contracts have no owner and no off switch. Nobody can change the rules, freeze a plan or make gold out of nothing.
+            The contracts have no owner and no off switch. Nobody can change the rules, freeze a plan or take saved gold. Our one key
+            posts the gold price. It can do nothing else.
           </p>
         </div>
 

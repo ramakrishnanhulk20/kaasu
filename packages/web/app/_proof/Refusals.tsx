@@ -21,7 +21,7 @@ export function Refusals() {
         {word} tries. {word} times no.
       </h2>
       <p className="section-lead proof-lead">
-        We attacked our own contracts. The first six are real transactions that the network turned down, each with its link.
+        We attacked our own contracts. The first seven are real transactions that the network turned down, each with its link.
         The other eight are stopped one step earlier, before anything is sent, so there is no transaction to show.
       </p>
       <Seen className="proof-wall-box">

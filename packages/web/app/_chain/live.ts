@@ -15,7 +15,6 @@ export {
   fund,
   getPlan,
   getShop,
-  goldPriceStandsStill,
   join,
   leave,
   openGoldLine,
@@ -28,3 +27,4 @@ export {
   txLink,
 } from "@kaasu/client";
 export { deployment } from "./deployment";
+export { freshPrice, freshPriceBeforePaying, quotesFirst } from "./goldPrice";

@@ -51,10 +51,10 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     setBroken(false);
-    import("../_chain/practice.ts")
-      .then(({ Practice: Engine }) => {
+    Promise.all([import("../_chain/practice.ts"), import("../_chain/goldPrice.ts")])
+      .then(([{ Practice: Engine }, { freshPriceBeforePaying }]) => {
         if (!alive) return;
-        const next = new Engine(browserStorage());
+        const next = new Engine(browserStorage(), freshPriceBeforePaying);
         setPractice(next);
         void next.open();
       })
