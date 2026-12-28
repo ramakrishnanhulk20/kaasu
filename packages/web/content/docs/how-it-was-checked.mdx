@@ -1,0 +1,42 @@
+---
+title: How it was checked
+description: Tests, planted bugs, attacks on the live network and reviews. And what was not done.
+---
+
+Kaasu is self-audited. **No outside audit firm has reviewed it, and no static scan of the contracts could be run.** The scanner would not build on this computer after four attempts, so no contract scanner has looked at this code. This page says what was done instead.
+
+## The list first
+
+The threat model was written before the contracts, because they can never be changed after launch. Its rules are on [What we protect](/docs/what-we-protect). The code was finished when every rule had a passing test.
+
+## Tests
+
+The contracts have <Fact name="tests.contract" /> tests, one file per part: paying, joining, leaving, collecting, knocking, the bonus pool, timing, how long records live, the desk, the gold price, the faucet and more. Run them with `cargo test` from `packages/contracts`.
+
+Two of the tests play random sequences: three families and two shops make random calls (funding, joining, paying, leaving, time passing, the gold price moving, gold sent straight to the contract, and on collection day, knocks, answers and claims). After every call a plain model kept beside the contract must agree with the contract's books, and the contract's gold must cover what it owes.
+
+The desk's sum is also checked against a reference written with big integers, over random and extreme inputs.
+
+The client and the scripts have their own tests: `npm run test:client`.
+
+## Planted bugs
+
+A test is worth something only if it fails when the code is wrong. So bugs were planted on purpose, and each planted bug had to make at least one test fail. A bug that no test caught meant a missing test.
+
+## Attacks on the live network
+
+`npm run refusals` signs real transactions on Stellar's test network that try to steal, cheat and do forbidden things, with fresh keys made in memory for each run. Each one has to be refused, for the right reason. This is the list from the last run, read from the repository:
+
+<RefusalList />
+
+The check on the token issuers was attacked too. Eight ways around its older versions were found, and six of them really created tokens on the live network behind a lock that looks perfect. The check was rebuilt on one rule: it reads every transaction the network ran from an issuer's birth to its lock, and accepts only the five known harmless steps. All six now fail it.
+
+## Reviews
+
+Two rounds of review of the contracts and the client came after the first version. They found faults in the client, which were fixed with tests, and they led to two new rules for the contract: a payment names its month (C23), and a plan has a limit (C24).
+
+An audit of the finished contracts came after that. It was done on the project's own side, not by an outside firm. It found real problems, all fixed and proven again on the network. The last tables of the threat model, `docs/security/threat-model.md` in the repository, list what changed.
+
+## Other checks
+
+`npm audit` reports no known vulnerabilities in the web and client packages. `cargo clippy` with warnings as errors is clean for the contracts.

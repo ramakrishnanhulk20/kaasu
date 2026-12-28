@@ -31,6 +31,8 @@
   },
   "include": [
     "next-env.d.ts",
+    "source.config.ts",
+    "lib/**/*.ts",
     "app/**/*.ts",
     "app/**/*.tsx",
     ".next/types/**/*.ts",

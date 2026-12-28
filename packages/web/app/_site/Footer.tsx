@@ -8,15 +8,19 @@ const PAGE_LINKS = [
   { name: "If the shop shuts", href: "/#shut" },
   { name: "Questions", href: "/#questions" },
   { name: "Proof", href: "/proof" },
+  { name: "Docs", href: "/docs" },
 ];
 
-const { contracts } = deployment;
+const { contracts, priceSource } = deployment;
 const explorer = (address: string) => `https://stellar.expert/explorer/testnet/contract/${address}`;
+/** The feed we copy from lives on the public network, so its page is on the public explorer. */
+const publicExplorer = (address: string) => `https://stellar.expert/explorer/public/contract/${address}`;
 
 const NETWORK_LINKS = [
   { name: "The plan contract", href: explorer(contracts.plan) },
   { name: "The gold desk", href: explorer(contracts.goldDesk) },
-  { name: "The gold price feed", href: explorer(contracts.oracle) },
+  { name: "The copied gold price", href: explorer(contracts.goldPrice) },
+  { name: "The gold price feed", href: publicExplorer(priceSource.contract) },
 ];
 
 export function Footer() {

@@ -1,0 +1,121 @@
+---
+title: Run it on your computer
+description: Install it, start it, and run every check against the live test network.
+---
+
+You need [Node.js](https://nodejs.org) <Fact name="node.min" /> or later. No wallet, no key, no account.
+
+```bash
+npm ci
+npm run dev
+```
+
+Open http://localhost:3100. [Try it in one minute](/docs/try-it) says what to press there.
+
+## The gold price on your computer
+
+Paying needs a gold price on the network that is at most <Fact name="keeper.maxAge" /> old. Your copy of the page gets one from its own route, `/api/gold-price`, in one of two ways:
+
+- With the price key in `packages/web/.env.local`, it copies the price itself. Only the owner of the key has it.
+- Without the key, it asks the public price server named in `deployments/price-server.json`. At the time these docs were built, that server is: <Fact name="priceServer.url" />.
+
+With no key and no public server, your copy can read the network and leave plans, and it cannot pay. [The price of gold](/docs/price-of-gold) says why.
+
+## The checks from the command line
+
+All of these run against the live test network, with fresh keys made in memory for each run.
+
+<FromReadme heading="How to run" />
+
+### What they print
+
+`npm run proof` runs five of them at the same time, because running together is part of the proof: each one is a crowd for the others. It took 206 seconds. This is its output from a real run on the test network:
+
+```text
+Kaasu: every claim, checked on the live test network. A few minutes.
+
+Gold price 3600.83083275286537 dollars per troy ounce from 08:25:00 UTC, already on the test network.
+  ok    Nobody can create gold or dollars by hand, us included, and no way to was left behind (4 s)
+  ok    A payment buys the right gold at the price Reflector published on the live network (15 s)
+  ok    Eight families at two shops all get in, pay and go home at once (45 s)
+  ok    A silent shop loses its bonus, a late family loses it too, a shop that answers keeps it (110 s)
+  ok    Thefts and forbidden actions are refused, for the right reason (205 s)
+
+Kaasu: what the network refuses
+
+  refused  The shop sends the plan's gold to itself
+           not signed by CDAVW6NZXX72ILZHCZRI4PEPKBSKZ27I6J23XMAXJX73HNVPSKLANPIV
+           https://stellar.expert/explorer/testnet/tx/658d4239b1a082f333a92d499b47c3b59ab38aa44f6a6d25559e5d0003811e77
+  refused  The shop spends the family's dollars through its plan
+           not signed by GBU6YT3X4BDY2PIXEOP7APHSKVVSYISAEGSKN3SJYTTARZ26PPDKVRIW
+           https://stellar.expert/explorer/testnet/tx/7eb4bfaa3ce64616623886e904203251c631ae6b65444bc6a44c8e481777e76f
+  refused  The shop sends the family's dollars to itself
+           not signed by GBU6YT3X4BDY2PIXEOP7APHSKVVSYISAEGSKN3SJYTTARZ26PPDKVRIW
+           https://stellar.expert/explorer/testnet/tx/1d00555ad573cfd8c67087920b785d9fa5304002e82d2c69712faf2c8a47a0c2
+  refused  The shop closes the family's plan
+           not signed by GCCLCW4JJ67ER57QZDUEFHTRQFHT2EQ5FAKZEDX5U3LUWVXERVYBGZBG
+           https://stellar.expert/explorer/testnet/tx/a2732f0a05dcdee5499248a39f7efaed016575039280a1225d5d430882f7cbdb
+  refused  The shop creates gold for itself
+           not signed by CAKXRLGUQ2KE42RDJUKHCV7VR6YZPKP5NUXU3C2KIZZA6J2BZWY54UVI
+           https://stellar.expert/explorer/testnet/tx/84ea1c0e6be117b09ab34034a39a4fe39b5dc0c19dcbce8ae5a0f3c4d9c5f900
+  refused  The shop takes over the gold token
+           not signed by CAKXRLGUQ2KE42RDJUKHCV7VR6YZPKP5NUXU3C2KIZZA6J2BZWY54UVI
+           https://stellar.expert/explorer/testnet/tx/2ef035d239ac1653ccee2623e3b9b75f24b3ba786dd22c05a44bf3fe3b2decd9
+  refused  The shop posts its own gold price
+           not signed by GDNONQUCV4AGCHV4P77R7UD5CFGBCPEWOHRSLHFNWWXQAUUUCYTON3RE
+           https://stellar.expert/explorer/testnet/tx/a7481622ca74621e4ce14e6197d248e8e44c43cd63fbc0ab020038df431032ac
+  refused  The shop pays under its own name with the family's plan number
+           contract error 301
+  refused  A family opens a plan with itself
+           contract error 303
+  refused  A shop promises a bonus it has no gold for
+           contract error 305
+  refused  A family pays two months on the same day
+           contract error 306
+  refused  A family asks for more gold than its dollars buy
+           contract error 109
+  refused  A family's payment arrives twice
+           contract error 322
+  refused  A family claims test dollars twice
+           contract error 201
+  refused  A family takes its gold home twice
+           contract error 302
+
+Both plans, both families' dollars and both shops' gold are as they were.
+Saved to proof/refusals.json
+
+Every claim held. Details with links are in the proof folder.
+```
+
+`npm run check:deployment` alone took about 5 seconds and ends with `Every check passed.` Its whole output is on [Contracts and addresses](/docs/contracts).
+
+`npm run keep-alive` took 11 seconds and printed:
+
+```text
+Kaasu: 11 contract entries kept alive.
+  Shortest life before  29 days
+  Shortest life now     179 days
+  https://stellar.expert/explorer/testnet/tx/7f74fa53f86e641152fb0570f9771596a0dfbbd51910917145cb55614f43d953
+```
+
+The results of the last runs are saved in the `proof` folder, with a link for every transaction.
+
+## The tests
+
+```bash
+npm run test:client
+```
+
+This runs the tests of the client, the scripts and the page: 118 passed, none failed, in about 1 seconds.
+
+## Working on the contracts
+
+You need [Rust](https://rustup.rs) and the Stellar CLI. The right compiler version installs itself.
+
+```bash
+cd packages/contracts
+cargo test
+stellar contract build
+```
+
+`cargo test` ran <Fact name="tests.contract" /> tests and 192 passed, none failed. It took 41 seconds with the build already done. `cargo clippy --all-targets -- -D warnings` finished clean.

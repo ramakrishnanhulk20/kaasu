@@ -1,0 +1,43 @@
+---
+title: The gold and the bonus pool
+description: How a payment becomes grams, and how a shop's bonus is promised, earned and lost.
+---
+
+## Gold
+
+One unit of gold is one gram. Every amount on the network has 7 decimals, so one gram is 10,000,000 units.
+
+A payment buys grams at the gold price of that moment: dollars times 31.1034768, divided by the price per troy ounce, rounded down. The number 31.1034768 is the grams in one troy ounce. The grams go into the plan contract, and the plan records them for the family.
+
+All families' gold sits in one balance in the plan contract. The contract keeps a ledger of whose it is: each plan's grams, each shop's pool. It can show both the gold owed and the gold really held with `totals`. The gold really held is never less than what is owed to families plus what is in shop pools.
+
+## The bonus pool
+
+A shop adds gold to its pool with `fund_pool`. The pool has two parts:
+
+- **Free**: gold not promised to anyone. The shop can take it back any time.
+- **Reserved**: gold promised as bonuses on open plans. It stays put until the plan ends.
+
+When a plan opens, the bonus moves from free to reserved. If the free part is too small, the plan does not open. That is how the same gold cannot be promised twice.
+
+## Earning the bonus
+
+The bonus is for paying every month within that month. Month k runs from the start of the plan plus k minus 1 months, up to but not including the start plus k months. A payment inside its month keeps the bonus.
+
+A payment after its month still buys its gold in full. In the same call the bonus goes back to the shop's free pool, and it is gone for good, even if every later month is on time.
+
+Months can be paid in order only. A payment names its month, so a payment sent twice never pays two months.
+
+A plan with a month missed lets the shop take the bonus back from the second that month is over, because no later payment can earn it.
+
+## Where the bonus goes
+
+| How the plan ends | The bonus |
+|---|---|
+| Every month on time, both at the counter | To the shop, with the family's gold, in return for the jewellery |
+| Every month on time, the shop stays silent after a knock | To the family, with its gold |
+| Every month on time, the shop answers, the family never collects | Back to the shop's free pool, after the collection window |
+| A month paid late or missed | Back to the shop's free pool |
+| The family leaves | Back to the shop's free pool |
+
+[Collection day](/docs/collection-day) has the times.

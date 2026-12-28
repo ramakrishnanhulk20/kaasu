@@ -1,0 +1,84 @@
+---
+title: Contracts and addresses
+description: Where the contracts live on the test network, the fingerprint of their code, and the command that checks them.
+---
+
+Everything on this page is read from `deployments/testnet.json` when the docs are built. If the file changes, the page changes with it.
+
+The network is Stellar's test network, whose passphrase is `<Fact name="network.passphrase" />`. The deployment was recorded at ledger <Fact name="network.ledger" />.
+
+## The contracts and tokens
+
+<ContractList />
+
+The test dollar is <Fact name="asset.usd" /> and the test gold is <Fact name="asset.gold" />. The accounts that issued them are locked for good:
+
+| Issuer of | Account |
+|---|---|
+| Test dollar | <Address name="issuer.usd" /> |
+| Test gold | <Address name="issuer.gold" /> |
+
+## Where the price comes from
+
+<PriceSource />
+
+The key above is the only one that may post a price to the price contract. [The price of gold](/docs/price-of-gold) says what that means.
+
+## The fingerprint of the code
+
+Each contract's fingerprint is the hash of its compiled code, as the network knows it. The check below reads each contract from the live network and compares the code it runs with the fingerprint recorded here. No account can change that code: the contracts have no function that replaces it.
+
+## Check it yourself
+
+From the repository, with Node installed (see [Run it on your computer](/docs/run-it)):
+
+```bash
+npm run check:deployment
+```
+
+It reads the network and prints one `ok` or `FAIL` line for each promise: who controls each token, that both issuers are locked with nobody else able to sign, that from birth to lock they made no token and left nobody a way to make one, that each token is the asset contract of its issuer, that each contract points at the others it should, that each contract runs the recorded code, and that the price the desk reads is the price on the live network. It ends with `Every check passed.` or fails with a non-zero exit.
+
+This is the output of a real run on 2026-12-28 08:26 UTC:
+
+```text
+Checking the deployment recorded at ledger 6483841 against the live test network.
+
+  ok    dollar token admin is the faucet CDXAZAOPA7CTEVQJLOADXA2ZVB57PGTW4LCOTNEOKCSY24QIAGO6DWK4
+  ok    gold token admin is the gold desk CAKXRLGUQ2KE42RDJUKHCV7VR6YZPKP5NUXU3C2KIZZA6J2BZWY54UVI
+  ok    dollar issuer GAUNV5J2NL4FFS3HXE6V5SELF46PGREFXL3AU4F7VZNVQ7E5BK3QOS2N has master key weight 0
+  ok    dollar issuer GAUNV5J2NL4FFS3HXE6V5SELF46PGREFXL3AU4F7VZNVQ7E5BK3QOS2N has no other signers
+  ok    dollar issuer GAUNV5J2NL4FFS3HXE6V5SELF46PGREFXL3AU4F7VZNVQ7E5BK3QOS2N has no sub-entries (no trustlines, offers or data)
+  ok    dollar issuer GAUNV5J2NL4FFS3HXE6V5SELF46PGREFXL3AU4F7VZNVQ7E5BK3QOS2N sponsors nothing
+  ok    dollar issuer GAUNV5J2NL4FFS3HXE6V5SELF46PGREFXL3AU4F7VZNVQ7E5BK3QOS2N has no flags set
+  ok    gold issuer GCGMSDRTSSK6NFSDS4ZWMMGXNNLK4MM3NEWIYKBBBU6DFD4VGMDQVSQU has master key weight 0
+  ok    gold issuer GCGMSDRTSSK6NFSDS4ZWMMGXNNLK4MM3NEWIYKBBBU6DFD4VGMDQVSQU has no other signers
+  ok    gold issuer GCGMSDRTSSK6NFSDS4ZWMMGXNNLK4MM3NEWIYKBBBU6DFD4VGMDQVSQU has no sub-entries (no trustlines, offers or data)
+  ok    gold issuer GCGMSDRTSSK6NFSDS4ZWMMGXNNLK4MM3NEWIYKBBBU6DFD4VGMDQVSQU sponsors nothing
+  ok    gold issuer GCGMSDRTSSK6NFSDS4ZWMMGXNNLK4MM3NEWIYKBBBU6DFD4VGMDQVSQU has no flags set
+  ok    dollar issuer GAUNV5J2NL4FFS3HXE6V5SELF46PGREFXL3AU4F7VZNVQ7E5BK3QOS2N was set up and locked, made no token and left nobody a way to make one
+  ok    gold issuer GCGMSDRTSSK6NFSDS4ZWMMGXNNLK4MM3NEWIYKBBBU6DFD4VGMDQVSQU was set up and locked, made no token and left nobody a way to make one
+  ok    dollar token CAC6KH7CY7WHPNFOAU6D4YROSZMSSEOZJ7H2E2Z4SKJDTZIRBXK6NLXN is the asset contract of TESTUSD from its issuer
+  ok    gold token CDMRHNJOEFKRIGD3MJESVWZPLILDP2AKZZNESMTUCX3MATVZ3I7VQSQ6 is the asset contract of TESTGOLD from its issuer
+  ok    gold desk config points at the dollar CAC6KH7CY7WHPNFOAU6D4YROSZMSSEOZJ7H2E2Z4SKJDTZIRBXK6NLXN
+  ok    gold desk config points at the gold CDMRHNJOEFKRIGD3MJESVWZPLILDP2AKZZNESMTUCX3MATVZ3I7VQSQ6
+  ok    gold desk config points at the gold price contract CDSHS7ZDHXSEYAACJ4E5JLA6GUI5NME3KE45NAHK2WPWEQ22HMOZTLS7
+  ok    plan config points at the gold CDMRHNJOEFKRIGD3MJESVWZPLILDP2AKZZNESMTUCX3MATVZ3I7VQSQ6
+  ok    plan config points at the gold desk CAKXRLGUQ2KE42RDJUKHCV7VR6YZPKP5NUXU3C2KIZZA6J2BZWY54UVI
+  ok    faucet config points at the dollar CAC6KH7CY7WHPNFOAU6D4YROSZMSSEOZJ7H2E2Z4SKJDTZIRBXK6NLXN
+  ok    plan CDAVW6NZXX72ILZHCZRI4PEPKBSKZ27I6J23XMAXJX73HNVPSKLANPIV runs the recorded code 8270c2aaad90a9d8d88a5199c2c8df75401f7d29e930bebe42be3aabc70366b7
+  ok    gold desk CAKXRLGUQ2KE42RDJUKHCV7VR6YZPKP5NUXU3C2KIZZA6J2BZWY54UVI runs the recorded code d79d6a1a14c2c1ef3c311968f12ec0ca46efbe5c59913e32619ae0ef8cb87f4c
+  ok    faucet CDXAZAOPA7CTEVQJLOADXA2ZVB57PGTW4LCOTNEOKCSY24QIAGO6DWK4 runs the recorded code c2d6ec3dc77406a52a4984c059f63c1e81ae89c2f55ca606410003b5a108fae2
+  ok    gold price CDSHS7ZDHXSEYAACJ4E5JLA6GUI5NME3KE45NAHK2WPWEQ22HMOZTLS7 runs the recorded code 04e350a3e89b309df47b0aeeba4d656ec62e8dc50074c12abf68848d7e53e82d
+  ok    gold price contract takes prices only from the keeper GDNONQUCV4AGCHV4P77R7UD5CFGBCPEWOHRSLHFNWWXQAUUUCYTON3RE
+  ok    price keeper GDNONQUCV4AGCHV4P77R7UD5CFGBCPEWOHRSLHFNWWXQAUUUCYTON3RE holds at least 100 XLM for its fees
+  ok    copied gold price equals the live feed's own record for its time: 3600.6501083424191 at 1798446000
+
+Every check passed.
+EXIT 0 SECONDS 5
+```
+
+## The deployment transactions
+
+Every step of the deployment, in order:
+
+<Transactions />

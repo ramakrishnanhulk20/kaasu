@@ -1,0 +1,56 @@
+---
+title: Collection day
+description: Both agree at the counter. If nobody is there, the family knocks and the shop answers.
+---
+
+Collection day is the end of a plan. It works on a plan that is still open, and the family can always leave instead: see [Save as a family](/docs/family).
+
+## Both agree at the counter
+
+The family takes its jewellery. In the same moment the plan's gold goes to the shop.
+
+- Both the family and the shop sign one call, `collect`, on the same three things: the family, the plan, and the weight in grams.
+- The weight must be exactly the payout: the grams saved, plus the bonus when every month was paid on time. A different weight is refused with <Err contract="plan" name="WrongAmount" />.
+- It works on any second while the plan is open, before the end or long after it, whether a knock is open or not.
+- The family sends the call, so no shop can sit on a signed collection.
+
+The shop is told to hand over the jewellery only when the screen says "Final on the network." Before that, nothing has moved.
+
+## Knock and answer
+
+If nobody is at the shop, the family knocks. Four times matter. They come from the length of one month.
+
+| | What it is |
+|---|---|
+| End | The start of the plan plus all its months |
+| W | The time the shop has to answer: a quarter of a month, and never less than <Fact name="answer.floor" /> |
+| Collection window | From the end until the end plus 4 times W. For a month of two minutes or longer, that is one month |
+
+| Step | Who | Allowed | What happens |
+|---|---|---|---|
+| Knock | The family | Every month paid on time, a bonus still reserved, no knock open, from the end until the end of the collection window | The visit is recorded. The shop has W to answer |
+| Answer | The shop | Before the knock plus W | The knock is cleared. The family has at least W to come and collect |
+| Claim | The family | From the knock plus W. It never expires | Every gram saved and the bonus go to the family, and the plan closes |
+| Release | The shop | With every month paid: no knock open, from the end of the collection window and from W after its last answer, whichever is later | The bonus goes back to the shop's free pool. The family's grams stay |
+
+The two windows touch and never overlap: the shop's answer is too late at the very second the family's claim opens. So the two cannot both be open in one second.
+
+In a 30-day month, W is a quarter of it, 7 and a half days. On the 30-second necklace screen the floor applies: W is <Fact name="answer.floor" />.
+
+A family may knock again after each answer, until the collection window closes. A shop that answers late each time needs five answers at most.
+
+## The five endings
+
+`npm run collection-day` plays five endings on the live test network. [Run it on your computer](/docs/run-it) says how.
+
+| Ending | What happens to the gold and the bonus |
+|---|---|
+| Both turn up | The gold and the bonus go to the shop. The family takes the jewellery |
+| The shop stays silent | The family claims its gold and the bonus |
+| The shop answers | The knock is cleared. If the family never comes, the shop can release the bonus later. The family keeps every gram it paid for |
+| A month was missed | The shop can take the bonus back from the second that month is over. The family leaves with every gram, or both collect the gold |
+| A month was paid late | The late payment still bought its gold. The bonus went back to the shop in that same call |
+
+## A shop that is dishonest at the counter
+
+A shop can answer every knock and still refuse to hand over the jewellery. It then keeps its own bonus, and the family keeps every gram it paid for. Kaasu does not check the jewellery. See [What we do not protect](/docs/what-we-do-not-protect).

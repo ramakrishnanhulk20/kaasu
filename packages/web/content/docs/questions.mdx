@@ -1,0 +1,72 @@
+---
+title: Questions
+description: The questions from the front page, and the ones a developer asks.
+---
+
+## From the front page
+
+### Is this real gold?
+
+Not yet. Kaasu runs on Stellar's test network. The dollars and the gold are stand-ins, worth nothing. The gold price is real, copied from the Reflector feed on Stellar's live network. Real money would need a real gold token, and a lawyer's view on the deposit rules where you live.
+
+### What if the gold price falls?
+
+You keep the same grams, and they may be worth less than you paid. Kaasu saves gold. It does not promise a price or a return.
+
+### What does the jeweller get?
+
+The gold, on collection day, in return for the jewellery. And a way to show that the shop is sound: anyone can look at its bonus pool.
+
+### Can I stop half way?
+
+Yes, on any day. You leave with every gram you paid for. The shop's bonus goes back to the shop.
+
+### What if I pay late?
+
+A late month still buys its gold in full. The bonus is gone, because it is for paying every month within that month.
+
+### What if the shop is shut on collection day?
+
+You knock. The shop has a quarter of a month to answer with one tap. If it stays silent and you paid every month on time, your gold and the bonus both come home.
+
+### What does it cost?
+
+Kaasu takes nothing. The network takes a fee: in our tests a payment cost 0.0017 XLM.
+
+### What does Kaasu not protect me from?
+
+A shop that borrows your money and promises returns. Jewellery that is less pure than the shop says. And a lost key: nobody can bring it back for you.
+
+## For developers
+
+### Can the makers change the contracts or take the gold?
+
+No. The contracts have no owner, no admin and no way to replace their code. One key of ours still works: it posts the gold price, within limits, and can do nothing else. The accounts that issued the test gold and the test dollars are locked. [What we protect](/docs/what-we-protect) lists the rules and what shows each one.
+
+### What if the gold price feed stops?
+
+Paying in stops for good on these contracts, because the desk will not sell without a fresh price. Leaving never asks for a price, so every family can still take its gold home. [The price of gold](/docs/price-of-gold) has the details.
+
+### How do I know nobody can create test gold or dollars by hand?
+
+Run `npm run check:deployment`. It reads the live network and prints one line for each promise: who controls each token, that both issuers are locked, and that from birth to lock they did nothing but set up and hand over. [Contracts and addresses](/docs/contracts) shows its output.
+
+### Is there a server or a database?
+
+Not for the product. The web page talks to the network directly, and the contracts hold all the state.
+
+### What does leaving cost?
+
+Well under 1 XLM while the contracts are awake, also when nobody has used them for months, and 0.5 XLM is held back when it opens the family's gold line. Anyone else can pay the fee for the family.
+
+### Has anyone outside checked the code?
+
+No outside audit firm has reviewed it, and no static scan of the contracts could be run. [How it was checked](/docs/how-it-was-checked) says what was done.
+
+### Can I build my own page on the same contracts?
+
+The contract addresses are in `deployments/testnet.json` and [Contracts and addresses](/docs/contracts), and [The client](/docs/client) is the TypeScript library the page uses.
+
+### What happens if nobody uses the contracts for months?
+
+Each call adds one day of life, so contracts used once a month run low after about six months, and the network puts them to sleep. The next call wakes them. Anyone can keep them awake with `npm run keep-alive`.

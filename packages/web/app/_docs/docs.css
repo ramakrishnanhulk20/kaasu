@@ -1,0 +1,537 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+/*
+  The library paints from its own colour names. These lines point each one at
+  a token of the site, once, and everything it draws follows. Light only.
+*/
+:root {
+  --color-fd-background: var(--paper);
+  --color-fd-foreground: var(--ink);
+  --color-fd-muted: color-mix(in srgb, var(--ink) 5%, var(--paper));
+  --color-fd-muted-foreground: var(--muted);
+  --color-fd-popover: var(--card);
+  --color-fd-popover-foreground: var(--ink);
+  --color-fd-card: var(--card);
+  --color-fd-card-foreground: var(--ink);
+  /* The library paints every border with this. Outside the docs it must be the colour a border has anyway, so a visit to the docs changes no other page. */
+  --color-fd-border: currentColor;
+  --color-fd-primary: var(--gold-deep);
+  --color-fd-primary-foreground: var(--paper);
+  --color-fd-secondary: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  --color-fd-secondary-foreground: var(--ink);
+  --color-fd-accent: color-mix(in srgb, var(--gold) 24%, var(--paper));
+  --color-fd-accent-foreground: var(--ink);
+  --color-fd-ring: var(--gold-deep);
+}
+
+/* Code colours come from the site's tokens. Anything not named here inherits the stage text. */
+:root {
+  --shiki-background: var(--stage-deep);
+  --shiki-foreground: var(--stage-text);
+  --shiki-keyword: var(--gold);
+  --shiki-keyword-import: var(--gold);
+  --shiki-keyword-declaration: var(--gold);
+  --shiki-keyword-control: var(--gold);
+  --shiki-string: var(--gold);
+  --shiki-comment: var(--stage-muted);
+  --shiki-punctuation-bracket: var(--stage-muted);
+  --shiki-punctuation-delimiter: var(--stage-muted);
+  --shiki-punctuation-special: var(--stage-muted);
+  --shiki-operator: var(--stage-muted);
+}
+
+.dx {
+  --dx-nav: 88px;
+  --color-fd-border: var(--line);
+}
+
+.dx-top {
+  position: relative;
+  z-index: 40;
+  background: var(--paper);
+}
+
+.dx-shell {
+  width: 100%;
+}
+
+/* The library is the 768 px and wider layout with a permanent sidebar. The site's own top bar stays in view there, and the sidebar starts under it. */
+@media (min-width: 768px) {
+  .dx-top {
+    position: sticky;
+    top: 0;
+  }
+
+  .dx-shell {
+    width: min(100% - 96px, 1600px);
+    margin-inline: auto;
+  }
+
+  .dx #nd-docs-layout {
+    --fd-banner-height: var(--dx-nav);
+  }
+}
+
+.dx #nd-docs-layout {
+  background: transparent;
+}
+
+/* Sidebar */
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) {
+  background: transparent;
+  border-color: var(--line);
+  font-size: 15px;
+}
+
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) > div:first-child a {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: 20px;
+}
+
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) [data-search-full] {
+  border-color: var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 15px;
+  transition: border-color 160ms ease-out, background-color 160ms ease-out;
+}
+
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) [data-search-full]:hover {
+  border-color: var(--gold-deep);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.dx [data-search-full] kbd {
+  border-color: var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) a {
+  border-radius: 8px;
+  color: var(--ink);
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) a:hover {
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  color: var(--ink);
+}
+
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"] {
+  background: color-mix(in srgb, var(--gold) 24%, var(--paper));
+  color: var(--gold-deep);
+  font-weight: 600;
+}
+
+/* The phone drawer covers the page, so it needs a solid back. */
+.dx #nd-sidebar-mobile {
+  background: var(--paper);
+}
+
+/* A group label. It is a heading in the page tree, so it reads as one. */
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) p {
+  margin-top: 24px;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) p:first-child {
+  margin-top: 0;
+}
+
+/* The phone header the library draws under the site bar */
+.dx #nd-subnav {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  font-size: 20px;
+}
+
+.dx #nd-subnav button,
+.dx [data-sidebar-panel] button,
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) button {
+  border-radius: 8px;
+  color: var(--ink);
+  transition: background-color 160ms ease-out;
+}
+
+.dx #nd-subnav button:hover,
+.dx [data-sidebar-panel] button:hover,
+.dx :is(#nd-sidebar, #nd-sidebar-mobile) button:hover {
+  background: color-mix(in srgb, var(--ink) 8%, var(--paper));
+  color: var(--ink);
+}
+
+/* Page */
+.dx #nd-page {
+  max-width: 940px;
+  color: var(--ink);
+}
+
+.dx #nd-page > h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-size: clamp(36px, 4.6vw, 56px);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.dx #nd-page > h1 + p {
+  max-width: 60ch;
+  margin: 4px 0 24px;
+  color: var(--muted);
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.dx .prose {
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+/* Text lines stay at 72 characters. Code, tables and diagrams may use the whole column. */
+.dx .prose > :where(p, ul, ol, blockquote, h2, h3, h4, dl) {
+  max-width: 72ch;
+}
+
+.dx .prose :where(p, li) {
+  line-height: 1.65;
+}
+
+.dx .prose :where(h2, h3, h4) {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  color: var(--ink);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.dx .prose h2 {
+  margin-top: 56px;
+  margin-bottom: 14px;
+  font-size: 34px;
+}
+
+.dx .prose h3 {
+  margin-top: 36px;
+  margin-bottom: 10px;
+  font-size: 24px;
+}
+
+.dx .prose h4 {
+  margin-top: 28px;
+  font-size: 19px;
+}
+
+.dx .prose :where(h2, h3, h4) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.dx .prose :where(h2, h3, h4) button {
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.dx .prose :where(h2, h3, h4) button:hover {
+  background: color-mix(in srgb, var(--ink) 8%, var(--paper));
+  color: var(--ink);
+}
+
+.dx .prose a:not([data-card]) {
+  color: var(--gold-deep);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 160ms ease-out, text-decoration-thickness 160ms ease-out;
+}
+
+.dx .prose a:not([data-card]):hover {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+}
+
+.dx .prose strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.dx .prose :not(pre) > code {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  color: var(--ink);
+  font-size: 0.9em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.dx .prose :where(ul, ol) > li::marker {
+  color: var(--gold-deep);
+}
+
+.dx .prose hr {
+  border-color: var(--line);
+}
+
+/* Code blocks, on the dark stage */
+.dx figure.shiki {
+  margin: 24px 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--stage-deep);
+  color: var(--stage-text);
+  font-size: 15px;
+}
+
+.dx figure.shiki > div:first-child:not([tabindex]) {
+  border-color: color-mix(in srgb, var(--stage-text) 14%, transparent);
+  color: var(--stage-muted);
+}
+
+.dx figure.shiki button {
+  border-radius: 8px;
+  color: var(--stage-muted);
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.dx figure.shiki button:hover {
+  background: color-mix(in srgb, var(--stage-text) 12%, transparent);
+  color: var(--stage-text);
+}
+
+.dx figure.shiki > div[tabindex] {
+  font-size: 15px;
+}
+
+.dx figure.shiki pre,
+.dx figure.shiki code {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.dx figure.shiki :focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+/* Tables */
+.dx .prose .relative:has(> table),
+.dx .prose > .overflow-auto {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.dx .prose table {
+  margin: 0;
+  font-size: 16px;
+}
+
+.dx .prose table code {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.dx .prose th {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dx .prose :where(th, td) {
+  border-color: var(--line);
+  vertical-align: top;
+}
+
+/* Right-hand list */
+.dx #nd-toc a,
+.dx [data-toc-popover] a {
+  transition: color 160ms ease-out;
+}
+
+.dx #nd-toc a:hover,
+.dx [data-toc-popover] a:hover {
+  color: var(--ink);
+}
+
+.dx #nd-toc a[data-active="true"],
+.dx [data-toc-popover] a[data-active="true"] {
+  color: var(--gold-deep);
+  font-weight: 600;
+}
+
+/* Previous and next */
+.dx #nd-page a[href^="/docs"]:has(> p) {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  transition: border-color 160ms ease-out, background-color 160ms ease-out;
+}
+
+.dx #nd-page a[href^="/docs"]:has(> p):hover {
+  border-color: var(--gold-deep);
+  background: var(--card);
+}
+
+/* Steps */
+.dx .prose .fd-steps {
+  border-color: var(--line);
+}
+
+.dx .prose .fd-step::before {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+/* What the page components print */
+.dx-address {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.dx-address code,
+code.dx-hash {
+  overflow-wrap: anywhere;
+}
+
+/* Diagrams */
+.dx-diagram {
+  margin: 28px 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.dx-diagram-scroll {
+  overflow-x: auto;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.dx-diagram-scroll svg {
+  overflow: visible;
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: min(var(--natural, 720px), 720px);
+  max-width: var(--natural, none);
+  margin-inline: auto;
+}
+
+.dx-diagram svg .actor-man text {
+  fill: var(--ink) !important;
+}
+
+.dx-diagram-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.dx-diagram-text {
+  margin: 12px 0 0;
+  padding: 16px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--stage-deep);
+  color: var(--stage-text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Search. The dialog is drawn outside the page, so these classes do not depend on .dx. */
+.dx-search-overlay {
+  background: color-mix(in srgb, var(--stage-deep) 60%, transparent);
+}
+
+.dx-search {
+  --color-fd-popover: var(--stage-deep);
+  --color-fd-popover-foreground: var(--stage-text);
+  --color-fd-foreground: var(--stage-text);
+  --color-fd-muted-foreground: var(--stage-muted);
+  --color-fd-border: color-mix(in srgb, var(--stage-text) 16%, transparent);
+  --color-fd-secondary: color-mix(in srgb, var(--stage-text) 8%, transparent);
+  --color-fd-secondary-foreground: var(--stage-text);
+  --color-fd-accent: color-mix(in srgb, var(--stage-text) 12%, transparent);
+  --color-fd-accent-foreground: var(--stage-text);
+  --color-fd-card: color-mix(in srgb, var(--stage-text) 8%, transparent);
+  --color-fd-card-foreground: var(--stage-text);
+  --color-fd-primary: var(--gold);
+  --color-fd-primary-foreground: var(--on-gold);
+  border: 1px solid color-mix(in srgb, var(--stage-text) 16%, transparent);
+  border-radius: 12px;
+  background: var(--stage-deep);
+  color: var(--stage-text);
+  font-family: var(--font-body);
+}
+
+.dx-search :focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.dx-search button {
+  border-radius: 8px;
+  transition: background-color 160ms ease-out;
+}
+
+.dx-search [role="option"] {
+  border-radius: 8px;
+  transition: background-color 120ms ease-out;
+}
+
+.dx-search [role="option"]:hover,
+.dx-search [role="option"][aria-selected="true"] {
+  background: color-mix(in srgb, var(--stage-text) 12%, transparent);
+  color: var(--stage-text);
+}
+
+::highlight(fd-search) {
+  background-color: var(--gold);
+  color: var(--on-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dx *,
+  .dx-search,
+  .dx-search-overlay,
+  .dx-search * {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

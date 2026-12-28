@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { createMDX } from "fumadocs-mdx/next";
 
 // The repo root is the tracing root so the page can read deployments/testnet.json
 // and the shared client, both of which live outside this package.
@@ -17,4 +18,6 @@ const config = {
   devIndicators: false,
 };
 
-export default config;
+const withMDX = createMDX();
+
+export default withMDX(config);

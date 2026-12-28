@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Mark } from "./Mark";
 
-export type Place = "home" | "proof" | "necklace" | "counter" | "shop";
+export type Place = "home" | "proof" | "docs" | "necklace" | "counter" | "shop";
 
 const HOME_LINKS = [
   { name: "How it works", href: "/#how" },
   { name: "If the shop shuts", href: "/#shut" },
   { name: "Proof", href: "/proof" },
   { name: "Questions", href: "/#questions" },
+  { name: "Docs", href: "/docs" },
 ];
 
 const APP_LINKS: { name: string; href: string; place: Place }[] = [

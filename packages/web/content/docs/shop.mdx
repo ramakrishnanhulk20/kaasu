@@ -1,0 +1,34 @@
+---
+title: Run a shop
+description: Fill a bonus pool, promise part of it to families, and answer when they knock.
+---
+
+This guide follows the shop's side on [The shop](/shop). Everything is on the test network and the money is test money.
+
+## The bonus pool
+
+A shop puts gold into its pool with `fund_pool`. Only gold sent that way counts: gold sent to the contract any other way joins no pool and cannot be returned. The shop can take back what no plan has been promised with `withdraw_pool`. Gold promised to a family cannot be taken back, and the contract will not let you.
+
+## Open a plan
+
+A plan opens when the family and the shop both sign the same terms. The bonus for the plan is reserved from the free pool at that moment, so the same gold cannot be promised twice. If the free pool is too small, the plan does not open: <Err contract="plan" name="PoolTooSmall" />.
+
+## During the plan
+
+Families pay month by month. A family that pays a month late loses the bonus for that plan, and it goes back to your free pool in the same call. If a family has not paid a month by the time it is over, you can release the bonus from that second with `release_bonus`.
+
+## At the door
+
+When a family has paid every month on time, it can knock from the end of the plan. You have a quarter of a month to answer, never less than <Fact name="answer.floor" />. Press "I am here" on the shop screen. One answer is one signature from you.
+
+If you stay silent, the family can claim its gold and your bonus. If you answer, the family has at least the same time again to come to the counter. See [Collection day](/docs/collection-day) for the times.
+
+## What a shop can never do
+
+- Take a family's gold alone.
+- Promise gold it has not put in.
+- Change a plan after both signed.
+
+## Looking at any shop
+
+The shop screen can look up the book of any shop address: its bonus pool, how many plans are open there, and how much gold it owes to families. Anyone can do that, because the contract answers to everyone.

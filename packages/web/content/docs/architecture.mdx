@@ -1,0 +1,30 @@
+---
+title: Architecture
+description: The contracts, how a payment moves through them, and how a plan ends.
+---
+
+<ArchitectureIntro />
+
+<Diagram n={1} title="Who talks to whom" />
+
+The test dollar and the test gold are ordinary Stellar assets with no freeze and no seizure. One unit of gold is one gram. The desk is the only thing that can create gold and the faucet is the only thing that can create dollars. The accounts that issued them are locked.
+
+The diagram is drawn top to bottom here so it fits the page. The boxes and arrows are the ones in the architecture file of the repository, which the docs read when they are built.
+
+## What each payment does
+
+`plan.pay` calls `gold_desk.buy`, which calls Reflector for the price, takes the dollars from the family and creates the grams in the plan contract. The plan contract then compares its own gold balance before and after. It credits that rise only when it equals what the desk reported. If any step fails, the dollars never leave the family.
+
+<Diagram n={2} title="One payment, step by step" />
+
+## The end of a plan
+
+<Diagram n={3} title="How a plan ends" />
+
+On any day while the plan is open, the family can also just leave with every gram it paid for.
+
+## Where to read next
+
+- [The plan contract](/docs/plan-contract) has every function of the contract that holds the gold.
+- [The gold desk, its price and the faucet](/docs/desk-and-faucet) has the other two that act, and [The price of gold](/docs/price-of-gold) has the one that holds the price.
+- [The client](/docs/client) is the TypeScript library the page and the scripts use.

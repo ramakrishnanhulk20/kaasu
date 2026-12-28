@@ -1,0 +1,47 @@
+---
+title: What we do not protect
+description: What Kaasu does not defend against, said plainly.
+---
+
+Kaasu does not stop investment frauds, does not check the purity of jewellery and cannot recover a lost key. A real gold token may let its issuer take back a balance. Indian deposit rules need a lawyer before anyone uses this with real money.
+
+The rest of the list is below. Each item says what happens and what protects you, if anything does.
+
+## Keys and people
+
+- **A lost key.** Nobody can recover the gold. Demo keys disappear when the browser's site data is cleared.
+- **Being talked into signing.** A family that signs a collection before it has the jewellery gives the gold away.
+- **One person behind two accounts.** The contract cannot tell, so a shop can open plans with its friends.
+- **A dishonest counter.** A shop can answer every knock and still refuse to hand over jewellery. It then keeps its own bonus. The family keeps every gram it paid for.
+- **The jewellery itself.** Purity, weight and making charges are outside the contract.
+
+## The price and the gold token
+
+The price bullets below are from the threat model of the repository. [The price of gold](/docs/price-of-gold) explains how the price reaches the desk.
+
+- **A false gold price within the bounds of the price contract.** Whoever holds the price key can move the price by up to 10 percent every four minutes, and by any amount after a day of silence. A stolen key cannot be called back: the way out is a new price contract, with a new desk and a new plan contract. A price that is too high gives families fewer grams for their dollars. One that is too low lets a shop fill its pool cheaply. The minimum in each payment does not help, because our page takes it from the same price: it only stops a change between looking and paying. Comparing the price with a gold rate from somewhere else is the protection. Saved gold is out of reach of the price, and leaving never asks for one.
+- **Two of the three public servers being down, or lying together.** One that answers alone is believed, and so are two that tell the same lie, within the bounds of C25.
+- **A silent price.** If our server, or Reflector on the live network, stops, paying in stops for good on these contracts. One public server that gives another price than the others for the same moment stops the copying for as long as it does so, because then nobody is believed. The keeper cannot be replaced, so a lost key has the same effect, and so has a keeper that runs out of coins for its fees. Leaving, collecting and knocking go on.
+- **Why there is a key at all.** The desk first read Reflector's own feed on the test network. That feed stopped giving a gold price on 28 December 2026. With real money the desk would read Reflector on the live network directly, and this key would not exist.
+- **A month in which nobody could pay.** If there is no fresh price until a month is over, or the network is jammed that long, families that had waited lose their bonus without having done anything wrong. Paying early in the month is the protection. The gold is never at risk.
+- **The company behind a real gold token.** The test gold has no freeze and no seizure. A real one may: XAUm lets its owner take back a balance.
+- **Gold sent straight to the contract** without `fund_pool` or `pay`. It cannot be returned.
+
+## The network
+
+- **A server that lies about the time.** The other party's signature lives about two minutes, counted from the ledger number the server names. A lying server could stretch that. The signature is still good only for the one call both agreed to.
+- **A public archive with pages missing.** The check on the token issuers reads the network's history from Horizon. If Horizon had lost an earlier life of an issuer, the check could not see it.
+- **A test network reset,** which erases everything on it.
+- **An account with no coins for the fee.** Leaving costs well under 1 XLM while the contracts are awake, also when nobody has used them for months, and 0.5 XLM is held back when it opens the family's gold line. Anyone else can pay the fee for the family.
+- **Very little use for more than half a year.** Each call adds one day of life, so contracts used once a month run low after about six months, and the network puts them to sleep. The next call wakes them and pays about 2 XLM more for a week of life (our estimate, not measured), and so does every monthly call after it. Anyone can prevent it with `npm run keep-alive`.
+- **A paid flood.** Calls that move gold share one total, so somebody willing to outbid everyone can delay them for as long as they pay. The client raises its own offer once, from 0.1 to 1 XLM, when it is crowded out or the queue is full.
+
+## Timing in a demo
+
+- **A slow network in a very short demo month.** The 30 seconds to answer are for demos. In a real month the shop has about a week.
+- **One family opening two plans in the same second.** The second one can fail and has to be sent again.
+- **A family that knocks after every answer.** It may, until the collection window closes. A shop that answers each time at its leisure needs five answers at most.
+
+## Review
+
+No outside firm has reviewed Kaasu, and no static scan of the contracts could be run. [How it was checked](/docs/how-it-was-checked) says what was done instead.

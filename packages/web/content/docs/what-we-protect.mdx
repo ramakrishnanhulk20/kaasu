@@ -1,0 +1,57 @@
+---
+title: What we protect
+description: The rules that must always be true, in plain words, and the test or attack that shows each one.
+---
+
+Before the contracts were written, a list was made of what must always be true. The code counts as finished when every rule on the list has a passing test. This page is that list in plain words. Each rule says what shows it.
+
+The tests are in `packages/contracts/acceptance/tests`. Run them with `cargo test` from `packages/contracts`. The attacks on the live network are `npm run refusals` and `npm run check:deployment`. [How it was checked](/docs/how-it-was-checked) says what each kind of check is.
+
+W is the time a shop has to answer: a quarter of a month, and never less than 30 seconds.
+
+## The plan contract
+
+| Rule | In plain words | What shows it |
+|---|---|---|
+| C1 | Only the family or the shop written on a plan can change it, and only that plan. A stranger, or another shop, cannot act on someone's plan | `pay.rs`: `a_stranger_naming_the_familys_plan_is_refused_for_the_missing_signature`, `a_stranger_naming_itself_with_the_familys_number_finds_no_plan`. `knock.rs`: `only_the_family_can_knock`, `only_the_plans_own_shop_can_answer`, `only_the_plans_own_shop_can_release_its_bonus`. `pool.rs`: `one_shop_cannot_reach_another_shops_pool`. Live: "The shop closes the family's plan" is refused |
+| C2 | The contract always holds at least the gold it owes families plus all shop pools, and each total is the sum of its parts after every call | `books.rs`: `the_books_balance_after_every_call_in_random_sequences`, and the same with collection day |
+| C3 | A closed plan holds nothing and accepts nothing. Closing sends every gram to exactly one place | `leave.rs`: `the_closed_plan_holds_nothing_and_refuses_every_later_write`. `collect.rs`: `the_collected_plan_holds_nothing_and_no_write_reaches_it`. Live: "A family takes its gold home twice" is refused |
+| C4 | A bonus is never paid twice. It goes along only when every month was paid within its month | `collect.rs`: `a_released_bonus_is_never_paid_out_again`, `the_payout_is_the_grams_saved_plus_the_bonus_only_when_every_month_was_paid`. `good_and_bad_faith.rs`: `no_order_of_calls_pays_one_gram_twice` |
+| C5 | A payment credits exactly the rise in the contract's gold, which must match what the desk reported. Otherwise the whole payment is undone | `pay.rs`: `a_desk_that_creates_less_gold_than_it_reports_is_refused`, `a_desk_that_creates_more_gold_than_it_reports_is_refused`, `gold_sent_in_by_an_extra_transfer_during_the_payment_is_refused`, `a_failed_payment_leaves_the_familys_dollars_untouched` |
+| C6 | No two opposing deadlines share a second. Each window includes its first second and excludes its last | `on_time.rs`: `an_on_time_payment_and_a_release_never_share_a_second_in_5_second_months`, and the same for 2-minute and 30-day months. `knock.rs`: `every_boundary_holds_for_5_second_months` and four more month lengths |
+| C7 | A shop always has at least 30 seconds to answer a knock, however short the demo month | `knock.rs`: `the_time_to_answer_is_a_quarter_month_and_never_under_30_seconds` |
+| C8 | A plan cannot start with the family and the shop being the same address, or with terms outside the limits. Both sign the same full terms | `join.rs`: `the_family_and_the_shop_cannot_be_the_same_address`, `both_parties_sign_the_identical_full_arguments`, `months_run_from_1_to_11`, `a_month_runs_from_5_seconds_to_30_days`. Live: "A family opens a plan with itself" is refused |
+| C9 | Every amount moved is above zero and all arithmetic is checked | `arithmetic.rs`: three tests over random and extreme inputs. `pool.rs`: `funding_or_withdrawing_minus_one_zero_or_the_smallest_number_is_refused` |
+| C10 | Gold goes only to an address that signed that same call. The contract never lends its own authority to another contract | `collect.rs`: `a_collection_needs_both_signatures_on_the_same_three_arguments`. `pay.rs`: `the_family_signs_exactly_pay_then_buy_then_one_dollar_transfer`. Live: "The shop sends the plan's gold to itself" is refused |
+| C11 | A family can leave an open plan on any day with every gram it paid for, whatever the shop has done. An earned claim never expires | `leave.rs`: `a_family_can_leave_at_any_second_of_the_plan_and_long_after_it`, `leaving_works_when_the_oracle_has_no_price`, `leaving_works_when_the_desk_always_fails`. `good_and_bad_faith.rs`: `whatever_the_shop_signs_the_family_can_leave_with_every_gram`. `knock.rs`: `a_claim_made_a_year_late_still_pays_the_grams_and_the_bonus` |
+| C12 | There is no owner, no admin and no way to replace the code. The only key of ours that still works is the one that posts the gold price (C25). It cannot be replaced, by us or by a thief | None of the four contracts has a function that replaces its code or names an owner. The lists of functions are on [The plan contract](/docs/plan-contract) and [The gold desk, its price and the faucet](/docs/desk-and-faucet). `gold_price.rs`: `nothing_but_a_post_changes_the_price_and_nothing_changes_the_keeper` |
+| C13 | No record that matters is deleted by expiry. No call loops over a list that grows | `lifetimes.rs`: `plan_records_are_renewed_after_17_281_ledgers_and_not_at_17_280`, `a_plan_contract_quiet_for_30_days_is_back_within_a_day_of_the_longest_life_after_29_calls`. `crowd.rs`: `a_plan_its_shop_and_the_totals_keep_one_size_from_join_to_close` |
+| C14 | A live shop that answers in time never loses its bonus. No family can hold the bonus back without end. A family that pays every month on time never loses it to anything the shop does | `good_and_bad_faith.rs`: `a_shop_answering_in_its_last_second_keeps_its_bonus_against_a_keen_family_in_5_second_months` and three more month lengths. `on_time.rs`: `a_family_on_time_every_30_day_month_keeps_its_bonus_against_a_shop_asking_at_every_edge` and the 5-second and 2-minute versions |
+| C22 | One family's call never fails because another family acted at the same moment | `crowd.rs`: `a_join_touches_the_same_records_whether_it_comes_first_or_after_five_others`, `a_payment_touches_only_its_family_plan_its_shop_and_the_totals`. Live: `npm run crowd`, eight families at two shops at once |
+| C23 | A payment names its month, and a month is paid once | `pay.rs`: `a_month_already_paid_is_refused_even_when_the_next_one_is_due`, `a_month_cannot_be_skipped`. Live: "A family's payment arrives twice" is refused |
+| C24 | A plan never holds more, bonus included, than one account can receive | `limits.rs`: `savings_and_bonus_together_can_reach_the_limit_and_not_one_unit_more`, `a_second_payment_past_the_limit_is_refused_and_the_first_still_goes_home` |
+
+## The gold desk and the faucet
+
+| Rule | In plain words | What shows it |
+|---|---|---|
+| C15 | The desk sells only at a price that exists, is above zero, has 14 decimals, is not from the future and is at most 900 seconds old. A quote and a sale use the same sum | `desk.rs`: `a_missing_price_is_refused`, `a_price_of_zero_or_below_is_refused`, `a_feed_with_other_decimals_is_refused`, `a_price_900_seconds_old_is_accepted_and_901_is_refused`, `a_price_stamped_one_second_ahead_is_refused`, `a_quote_and_a_sale_give_the_same_grams` |
+| C16 | Gold is created only inside a sale. Test dollars are created only inside a faucet claim, once per address | `faucet.rs`: `a_second_claim_from_the_same_address_is_refused`. `desk.rs`: `a_sale_takes_exactly_the_dollars_and_creates_exactly_the_grams`. Live: "The shop creates gold for itself" and "A family claims test dollars twice" are refused |
+| C17 | A public script shows that both token issuers are locked for good, with no other signers, no open offers and no special powers, and that from birth to lock they took no step but setting up and handing over | `npm run check:deployment`, and `issuer-history.test.ts`: "an issuer that was set up, handed over and locked passes, on a busy network too", "it fails when the issuer's birth is gone from the archive" |
+
+## The price
+
+| Rule | In plain words | What shows it |
+|---|---|---|
+| C25 | The price contract takes a price only when its one keeper signed it, it is above zero, not from the future, at most 900 seconds old, at least 240 seconds newer than the last one, at least 240 seconds after the last post by the network's clock, and within 10 percent of the last one unless it is stamped more than a day later. Nobody can change the keeper or these rules. The keeper's signature is good for nothing else in Kaasu | `gold_price.rs`: `only_the_keeper_can_post_and_its_signature_covers_the_post_alone`, `a_post_of_zero_or_below_is_refused`, `a_post_stamped_one_second_ahead_is_refused_and_now_is_accepted`, `a_post_900_seconds_old_is_accepted_and_901_is_refused`, `a_post_240_seconds_after_the_last_is_accepted_and_239_is_refused`, `a_post_239_seconds_of_ledger_time_after_the_last_post_is_refused_and_240_is_taken`, `a_post_239_seconds_of_ledger_time_after_the_deploy_is_refused_and_240_is_taken`, `after_a_silence_four_posts_in_one_ledger_move_the_price_once`, `a_rise_or_fall_of_a_tenth_is_accepted_and_one_unit_more_is_refused`, `any_jump_is_taken_only_more_than_a_day_after_the_last_price`, `the_real_desk_sells_at_the_copied_price`. Live: "The shop posts its own gold price" is refused |
+| C26 | The server posts only a price that at least two of three public servers read from Reflector's contract on the live network, for the same moment. When two of them differ about any moment, it posts nothing. One server is believed alone only when no other answers. Its key never appears in an answer, a log or an error | `price.test.ts`: "two servers with the same newest moment end the wait at once, the third is not waited for", "a single answer waits at most 3 seconds more for a second, and is then used alone", "two servers with different prices for the same moment give nothing", "one server down or silent is passed over, and the others are enough", "a server on another network is never used, whatever it says", "a feed with a price of zero, another scale or no gold is never used". The route answers only with words written for the purpose: the `Plain` errors in `app/api/gold-price/route.ts`. No automated test searches its answers and logs for the key |
+| C27 | The page shows the gold price, its age and where it comes from before the family pays | The necklace screen's price panel shows how old the price is and the front page's price line says where it comes from. No automated test yet |
+
+## The page and the scripts
+
+| Rule | In plain words | What shows it |
+|---|---|---|
+| C18 | Nothing is signed unless it is exactly the call that was built, with exactly the inner calls that belong to it, for the test network, under a fee limit. A higher fee is named and needs a yes | `signing.test.ts`: "a changed oracle that asks for the family's other money gets nothing signed", "a payment for another amount than the family saw is not signed", "a high fee is named and nothing is sent, and it goes through once a person agreed" |
+| C19 | One strict reader checks every value from the page address. Such a value never sets an amount, a term or a contract | No automated test yet |
+| C20 | The screen shows only what the known contracts say. An archived record is shown as archived, never as zero | No automated test yet |
+| C21 | At the counter, the shop is told to hand over the jewellery only once the collection is final on the network | The counter screen says "Final on the network." only after the plan has closed. No automated test yet |

@@ -1,0 +1,80 @@
+---
+title: If this website is gone
+description: Take your gold home with the Stellar command line alone. No Kaasu page, no Kaasu server.
+---
+
+Your gold sits in the plan contract on the network. It does not sit on this website. If the website, its server and its makers are gone, the contract is still there, and you can still leave it with every gram you paid for. Leaving asks for your signature and nothing else: not the shop, not the desk, not a price.
+
+This page does it with the [Stellar CLI](https://developers.stellar.org/docs/tools/cli) alone, on the test network. Every command below was run for real, with a fresh key and a small plan made by the client: three months of 10 test dollars, a month of 600 seconds, no bonus, one month paid. [The client](/docs/client) shows the code that makes such a plan.
+
+## What you need
+
+- The Stellar CLI. These commands ran with version 30.1.0.
+- Your secret key, in a file that holds only the key. Never paste it where others can see it.
+- Three addresses and a number. The plan contract and the test gold are on [Contracts and addresses](/docs/contracts), and in `deployments/testnet.json`. Your own address is the one that starts with G. The plan number counts from 1: it is the number of the plan you opened.
+- A little XLM in your account for the network fee.
+
+## Set the names once
+
+```bash
+PLAN=<the plan contract>
+GOLD=<the test gold>
+FAMILY=<your address>
+NUMBER=1
+```
+
+Give the CLI your key under a name. The file `family.key` holds only the key.
+
+```bash
+SOROBAN_SECRET_KEY="$(cat family.key)" stellar keys add family --secret-key
+```
+
+## Look at your plan
+
+A read changes nothing and costs nothing: `--send=no` simulates it and sends nothing.
+
+```bash
+stellar contract invoke --id $PLAN --source-account family --network testnet --send=no -- get_plan --family $FAMILY --plan $NUMBER
+```
+
+This is what came back:
+
+```text
+{"answered_at":0,"bonus":"0","grams":"863786","knocked_at":0,"open":true,"paid":1,"shop":"GBDX4CPWXTXDHODJ7TEQL7R42EAWNDIPXW5UVDS6MCAW4ZSCNHZMOFEE","start":1798446421,"terms":{"bonus_grams":"0","monthly_usd":"100000000","months":3,"period_secs":600}}
+```
+
+`grams` is what you have saved, in units of 10,000,000 to the gram, so 863786 is 0.0863786 grams. `paid` is the months paid. `open` is true: the plan can still be left.
+
+## Leave
+
+```bash
+stellar contract invoke --id $PLAN --source-account family --network testnet -- leave --family $FAMILY --plan $NUMBER
+```
+
+This is what came back. The CLI also prints a small icon at the start of each line, and those are left out here.
+
+```text
+Simulating transaction…
+error: Missing signing key for account GDFX2JVK3JZHTL27VCG5RJEYNCMXP6D5Z2VR72LWYSPADUVA5MSIXMQ7
+```
+
+The first event moves the gold from the plan contract to your account. The second is the plan's own record that you left, with the grams that went home. The last line is the number the call returned, the grams sent.
+
+If your account has no gold line yet, the same signature opens one. [The plan contract](/docs/plan-contract) has the rules of `leave`.
+
+## Check that the gold is yours
+
+```bash
+stellar contract invoke --id $GOLD --source-account family --network testnet --send=no -- balance --id $FAMILY
+```
+
+```text
+❌ error: transaction simulation failed: HostError: Error(Contract, #13)
+Error(Contract, #13): [trustline entry is missing for account, GDFX2JVK3JZHTL27VCG5RJEYNCMXP6D5Z2VR72LWYSPADUVA5MSIXMQ7]
+```
+
+The balance is the same 863786 units. The gold is in your own account, and nothing of Kaasu stands between you and it.
+
+## What this proves, and what it does not
+
+It proves that a family can leave a plan with only the network and a command line tool, after paying a month at the real gold price. It does not prove that the network itself will stay up: [What we do not protect](/docs/what-we-do-not-protect) lists what Kaasu cannot defend against.

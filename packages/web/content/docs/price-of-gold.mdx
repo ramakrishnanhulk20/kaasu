@@ -1,0 +1,62 @@
+---
+title: The price of gold
+description: Where the gold price comes from, how old it may be, and who can touch it.
+---
+
+The gold desk sells gold at a price it reads when someone pays. This page says where that price comes from, what the desk refuses, and what the one key behind it can and cannot do.
+
+## What the desk accepts
+
+The price is dollars per troy ounce of gold with <Fact name="price.decimals" /> decimals, and a time. The desk refuses it when it is missing, zero, stamped later than the ledger time, older than <Fact name="price.maxAgeMinutes" />, or not in <Fact name="price.decimals" /> decimals. A refused sale moves nothing, and the family's dollars stay where they were.
+
+Leaving a plan, collecting and knocking never ask for a price. If there is no price, nobody can pay, and everybody can still take their gold home.
+
+## A sleeping market
+
+While the gold market is closed, the live feed repeats the last price with a fresh time. So a price that is only a minute old can be the same price as 20 updates ago. The server's answer carries this as `still`: the last 20 prices of the feed are all the same. A fresh time proves the feed is alive. It does not prove the market moved.
+
+## Where the price comes from
+
+The test network's own gold feed stopped giving a gold price on 28 December 2026. The desk then refused every sale, which is what it should do without a price.
+
+So a small contract of ours, `gold_price`, holds a copy of the gold price that Reflector publishes on Stellar's live network. The gold desk is unchanged and reads this contract in place of Reflector's test feed.
+
+<PriceSource />
+
+How the copy is made:
+
+1. Somebody opens a page that needs a price.
+2. The page asks the route `/api/gold-price` of this app for a fresh one.
+3. The route reads the live price from three public servers. It takes a price that two of them hold for the same moment, posts nothing when two of them differ about any moment, and believes one server alone only when no other answers.
+4. If the live feed has a newer price, the route posts it to the price contract with one key, the keeper.
+
+The price contract takes a post only when:
+
+- the keeper signed it,
+- the price is above zero,
+- its time is not in the future and not more than <Fact name="keeper.maxAge" /> back,
+- it is at least <Fact name="keeper.minStep" /> newer than the last one,
+- at least <Fact name="keeper.minGap" /> of the network's own time have passed since the last post, so a stolen key cannot move the price twice in one go, and
+- it is within <Fact name="keeper.maxJump" /> of the last one, unless more than <Fact name="keeper.freeJump" /> lies between their times.
+
+Nobody can change the keeper or these rules. [The gold desk, its price and the faucet](/docs/desk-and-faucet) lists the functions and errors of the price contract.
+
+## What the key can and cannot do
+
+Said plainly: this key can set a false price within those bounds. It can move the price by up to <Fact name="keeper.maxJump" /> every <Fact name="keeper.minStep" />, and by any amount after more than <Fact name="keeper.freeJump" /> of silence. A price that is too high gives families fewer grams for their dollars. One that is too low lets a shop fill its pool cheaply.
+
+It cannot touch saved gold, plans or pools. It signs nothing else in Kaasu.
+
+It cannot be called back. If it is stolen, the way out is a new price contract, with a new desk and a new plan contract. A key that runs out of coins for its fees has the same effect as a stopped server.
+
+If the server stops, paying in stops. Leaving, collecting and knocking do not.
+
+## Running your own copy
+
+You do not need the key. A copy without it asks our public server for the price.
+
+## For real money
+
+The test network is the reason for the copy. With real money the desk would read Reflector on the live network directly, with no key of ours.
+
+Read [What we do not protect](/docs/what-we-do-not-protect) for the price risks in full.

@@ -1,0 +1,92 @@
+---
+title: The client
+description: The TypeScript library that the page and the scripts use. Join, pay and leave in a few lines.
+---
+
+`@kaasu/client` is the library the page and every script of the repository use to talk to the contracts. It lives in `packages/client`, is written in TypeScript, and has one runtime dependency, `@stellar/stellar-sdk`. Node runs it as it is, so there is no build step: see [Run it on your computer](/docs/run-it) for the Node version.
+
+## Join, pay and leave
+
+This is a whole program. Save it as `example.ts` in the root folder of the repository, and run `node example.ts`. It makes two accounts, a family and a shop, joins a plan, pays one month and leaves.
+
+```ts
+import { readFileSync } from "node:fs";
+import { Keypair } from "@stellar/stellar-sdk";
+import {
+  UNIT,
+  askForPrice,
+  balanceOf,
+  claimDollars,
+  connectTestnet,
+  formatAmount,
+  fund,
+  join,
+  leave,
+  parseDeployment,
+  pay,
+  quote,
+  txLink,
+} from "@kaasu/client";
+
+const { contracts } = parseDeployment(JSON.parse(readFileSync("deployments/testnet.json", "utf8")));
+const priceServer = process.env.PRICE_SERVER ?? "http://localhost:3100/api/gold-price";
+
+const net = await connectTestnet();
+const family = Keypair.random();
+const shop = Keypair.random();
+await Promise.all([fund(net, family.publicKey()), fund(net, shop.publicKey())]);
+await claimDollars(net, contracts, family);
+
+// The desk sells at a price at most 15 minutes old, so a Kaasu server refreshes it first.
+await askForPrice(priceServer);
+
+const terms = { monthlyUsd: 10n * UNIT, months: 3, periodSecs: 600n, bonusGrams: 0n };
+const opened = await join(net, contracts, family, shop, terms);
+console.log(`Plan ${opened.plan} opened: ${txLink(opened.sent.hash)}`);
+
+const offer = await quote(net, contracts, terms.monthlyUsd);
+const minGrams = (offer.grams * 99n) / 100n;
+const paid = await pay(net, contracts, family, opened.plan, 1, terms.monthlyUsd, minGrams);
+console.log(`Month 1 paid: ${formatAmount(paid.grams)} grams. ${txLink(paid.sent.hash)}`);
+
+const home = await leave(net, contracts, family, opened.plan);
+console.log(`Left: ${formatAmount(home.grams)} grams came home. ${txLink(home.sent.hash)}`);
+console.log(`Gold in the family's account: ${formatAmount(await balanceOf(net, contracts.gold, family.publicKey()))}`);
+```
+
+It needs a price on the price contract that is at most <Fact name="keeper.maxAge" /> old, so it first asks a Kaasu server to refresh it with `askForPrice`. The address of that server is `PRICE_SERVER`. When you run the page from the repository on your computer, that is the page's own route, `http://localhost:3100/api/gold-price`. [The price of gold](/docs/price-of-gold) says how the copy is made.
+
+This is the output of a real run on the test network, which took about 28 seconds:
+
+```text
+Plan 1 opened: https://stellar.expert/explorer/testnet/tx/9ea07471a584dcedbcee61c97c84c7ce59fd7a4e8ad3095100c027714d0e19d3
+Month 1 paid: 0.0863786 grams. https://stellar.expert/explorer/testnet/tx/f743c1e62094f635c107b98522db78a8889b7db8f107532a286d2eb7d859ad45
+Left: 0.0863786 grams came home. https://stellar.expert/explorer/testnet/tx/6851389ee12769e6a156ffdaa8cb48d419a147beb93ebda3c4b96b9294b09bca
+Gold in the family's account: 0.0863786
+```
+
+The numbers are grams with 7 decimals: ten dollars bought 0.0863786 grams at the price of that moment, and the same 0.0863786 grams came home.
+
+## The calls
+
+Every call takes the network and the contracts first. A `Keypair` is a signer. A call that writes returns what the network answered, with the transaction hash, and it waits for the final result.
+
+| Call | What it does | Who signs |
+|---|---|---|
+| `claimDollars` | Claims the one-time test dollars for an account | That account |
+| `quote` | Grams the desk would sell for some dollars right now, with the price and its time. Read only | Nobody |
+| `join` | Opens a plan. Both sign the same terms. The shop pays the fee unless told otherwise | Family and shop |
+| `pay` | Pays one month, named by its number, with the least grams accepted | The family |
+| `leave` | Closes a plan and brings every saved gram home | The family |
+| `collect` | The counter: both sign one weight, the gold goes to the shop | Family and shop |
+| `knock`, `answer`, `claimMissed`, `releaseBonus` | The steps after the end of a plan | The family, the shop, the family, the shop |
+| `fundPool`, `withdrawPool` | Put gold into a shop's bonus pool, or take back what is free | The shop |
+| `getPlan`, `getShop`, `totals`, `balanceOf` | Reads | Nobody |
+
+The price helpers are `readLivePrice` (the price on the live network, read from three public servers), `copyPrice` (copies it to the test network with the keeper's key), `copiedPrice` and `askForPrice` (asks a Kaasu server to do it).
+
+## What it refuses to do
+
+The client signs nothing that is not exactly the call it built, with exactly the inner calls that belong to it. It refuses a fee at or above its limit until a person has seen the fee and agreed: it throws `FeeTooHigh`, and nothing was sent. A payment that was sent twice by a nervous thumb is refused by the contract, because every payment names its month.
+
+When the network refuses a call, the client throws a `TxError` with the contract's own error number in `code` and the transaction in `hash` when there is one. When nobody knows yet what happened to a transaction, it throws `NotKnown` with the hash to look up, and never sends it a second time. [What we protect](/docs/what-we-protect) lists the rules behind this.

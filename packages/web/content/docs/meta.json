@@ -1,0 +1,30 @@
+{
+  "title": "Docs",
+  "pages": [
+    "---Start---",
+    "index",
+    "try-it",
+    "run-it",
+    "---Guides---",
+    "family",
+    "shop",
+    "collection-day",
+    "if-this-website-is-gone",
+    "---How it works---",
+    "gold-and-bonus",
+    "price-of-gold",
+    "real-or-stand-in",
+    "---Developers---",
+    "architecture",
+    "plan-contract",
+    "desk-and-faucet",
+    "client",
+    "contracts",
+    "---Security---",
+    "what-we-protect",
+    "what-we-do-not-protect",
+    "how-it-was-checked",
+    "---Help---",
+    "questions"
+  ]
+}

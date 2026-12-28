@@ -1,0 +1,119 @@
+---
+title: The plan contract
+description: Who can do what to a plan, and when. Every function, with its errors.
+---
+
+The plan contract holds each family's saved gold and each shop's bonus pool, in one gold balance. It is fixed at deploy to one gold token and one gold desk. There is no owner, no admin and no way to change the code.
+
+## What a plan is
+
+A plan is found by its family and that family's own plan number, counted from 1. There is no number shared by everyone, so two families joining in the same second never reach for the same record.
+
+Both sides sign the same terms when a plan opens:
+
+| Term | Meaning | Limits |
+|---|---|---|
+| `monthly_usd` | Test dollars per payment, 7 decimals | Above 0 |
+| `months` | Number of payments | 1 to <Fact name="months.max" /> |
+| `period_secs` | Length of one month in seconds | <Fact name="month.shortest" /> to <Fact name="month.longest" /> |
+| `bonus_grams` | Grams the shop adds when every month is paid on time | 0 up to what one account can hold, and no more than the shop's free pool |
+
+The plan record also holds the shop, the start time, the number of payments made, the grams saved, the bonus still reserved, the time of an open knock (0 for none), the time of the shop's latest answer (0 for never) and whether the plan is open. Times are plain numbers and never optional, so the record never changes size.
+
+A plan never holds more, bonus included, than one Stellar account can receive: 9,223,372,036,854,775,807 units. A plan above that could be opened and never emptied.
+
+## The clock
+
+Month k runs from `start + (k - 1) * period_secs` up to `start + k * period_secs`, the last second not included. The end is `start + months * period_secs`. W, the time a shop has to answer, is `max(period_secs / 4, 30)` seconds. The collection window is 4 times W. [Collection day](/docs/collection-day) has the whole timeline.
+
+## Writes
+
+Each function lists who signs, when it is allowed, what it does and which errors it can give. A refused call moves nothing. `BooksBroken` can come from any call that changes figures: it means the books no longer add up, and the call stops instead of writing a wrong figure. <Err contract="plan" name="BooksBroken" />
+
+### fund_pool(shop, grams)
+
+- **Signed by** the shop. The one signature covers the transfer of the gold.
+- **Allowed** always.
+- **Does** moves the shop's own gold into the contract and adds it to the shop's free pool. Returns the free pool.
+- **Refuses with** <Err contract="plan" name="BadAmount" /> when grams is not above zero. The gold token's own refusals come through, for example when the shop holds fewer grams.
+
+### withdraw_pool(shop, grams)
+
+- **Signed by** the shop.
+- **Allowed** up to the free pool.
+- **Does** sends grams from the free pool back to the shop. Reserved bonuses stay where they are.
+- **Refuses with** <Err contract="plan" name="BadAmount" />, and <Err contract="plan" name="PoolTooSmall" /> when grams is more than the free pool.
+
+### join(family, shop, terms)
+
+- **Signed by** the family and the shop, each on these exact arguments.
+- **Allowed** when the free pool covers the bonus.
+- **Does** opens a plan starting now and reserves the bonus. Returns the family's own number for the plan.
+- **Refuses with** <Err contract="plan" name="SameParty" /> when family and shop are the same address (checked before any signature), <Err contract="plan" name="BadTerms" /> when a term is outside its limits, and <Err contract="plan" name="PoolTooSmall" /> when the bonus is more than the free pool.
+
+### pay(family, plan, month, min_grams)
+
+- **Signed by** the family. The one signature covers the desk's sale and one dollar transfer of exactly the monthly amount.
+- **Allowed** for the next unpaid month, from `start + (month - 1) * period_secs`, and before the end. Missed months can be caught up before the end.
+- **Does** buys the month's gold from the desk into the contract and credits the plan with the rise in the contract's real gold balance. A month paid after it is over also sends the bonus back to the shop, in the same call. Returns the grams credited.
+- **Refuses with**, in this order: <Err contract="plan" name="NoSuchPlan" />, a missing signature, <Err contract="plan" name="BadAmount" /> when `min_grams` is not above zero, <Err contract="plan" name="PlanClosed" />, <Err contract="plan" name="AllPaid" />, <Err contract="plan" name="WrongMonth" /> when the month is not the next unpaid one, <Err contract="plan" name="PaymentsOver" /> from the end, <Err contract="plan" name="NotDueYet" />, any refusal of the desk, <Err contract="plan" name="GoldMismatch" /> when the rise differs from what the desk reported or is zero, <Err contract="plan" name="BelowMinimum" /> when the rise is below `min_grams`, and <Err contract="plan" name="TooMuchGold" /> when savings and bonus together would pass the limit.
+
+### leave(family, plan)
+
+- **Signed by** the family.
+- **Allowed** at any second while the plan is open, whatever the shop has done.
+- **Does** closes the plan and sends every gram saved to the family. The bonus goes back to the shop's free pool. When the family has no gold line, the same signature opens one. Reads no price and calls nothing but the gold token. Returns the grams sent.
+- **Refuses with** <Err contract="plan" name="NoSuchPlan" /> and <Err contract="plan" name="PlanClosed" />.
+
+### collect(family, plan, grams)
+
+- **Signed by** the family and the plan's shop, each on these exact arguments.
+- **Allowed** at any second while the plan is open, a knock open or not, when `grams` is exactly the payout.
+- **Does** closes the plan and sends the payout to the shop: the grams saved, plus the bonus when every month was paid on time. A bonus that does not go along returns to the shop's free pool. Returns the payout.
+- **Refuses with** <Err contract="plan" name="NoSuchPlan" />, <Err contract="plan" name="PlanClosed" />, <Err contract="plan" name="NothingSaved" /> when the payout is 0, and <Err contract="plan" name="WrongAmount" /> when `grams` is not the payout.
+
+### knock(family, plan)
+
+- **Signed by** the family.
+- **Allowed** with every month paid on time, a bonus reserved and no knock open, from the end and before the end plus 4 times W.
+- **Does** records the visit. Returns the first second the shop's answer is too late.
+- **Refuses with**, in this order: <Err contract="plan" name="NoSuchPlan" />, <Err contract="plan" name="PlanClosed" />, <Err contract="plan" name="NotAllPaid" />, <Err contract="plan" name="NoBonus" />, <Err contract="plan" name="AlreadyKnocked" />, <Err contract="plan" name="TooEarly" /> before the end, and <Err contract="plan" name="TooLate" /> from the close of collection.
+
+### answer(family, plan)
+
+- **Signed by** the plan's shop.
+- **Allowed** before the knock plus W.
+- **Does** clears the knock. The family then has at least W to come and collect before the shop may release the bonus.
+- **Refuses with** <Err contract="plan" name="NoSuchPlan" />, <Err contract="plan" name="PlanClosed" />, <Err contract="plan" name="NoKnock" />, and <Err contract="plan" name="TooLate" /> from W after the knock.
+
+### claim_missed(family, plan)
+
+- **Signed by** the family.
+- **Allowed** from the knock plus W. It never expires.
+- **Does** closes the plan and sends every gram saved, plus the bonus, to the family in one transfer. Returns the total.
+- **Refuses with** <Err contract="plan" name="NoSuchPlan" />, <Err contract="plan" name="PlanClosed" />, <Err contract="plan" name="NoKnock" />, and <Err contract="plan" name="TooEarly" /> before W after the knock.
+
+### release_bonus(family, plan)
+
+- **Signed by** the plan's shop.
+- **Allowed** with a month missed: from the second the next unpaid month is over. With every month paid: no knock open, from the close of collection and from W after the shop's latest answer, whichever is later.
+- **Does** moves the plan's reserved bonus back to the shop's free pool. The plan stays open with its grams, and no gold moves. Returns the bonus.
+- **Refuses with** <Err contract="plan" name="NoSuchPlan" />, <Err contract="plan" name="PlanClosed" />, <Err contract="plan" name="NoBonus" />, then with months missing <Err contract="plan" name="TooEarly" />, and with every month paid <Err contract="plan" name="KnockOpen" /> and then <Err contract="plan" name="TooEarly" />.
+
+## Reads
+
+Nobody signs a read.
+
+| Function | Returns |
+|---|---|
+| `get_plan(family, plan)` | One plan. <Err contract="plan" name="NoSuchPlan" /> when the family has no plan with that number |
+| `plan_count(family)` | How many plans a family has joined, which is also its latest plan number. 0 for a family never seen |
+| `get_shop(shop)` | A shop's free pool, reserved pool, the grams families saved on its open plans, and its open plans. All zero for a shop never seen |
+| `totals()` | The gold owed to families and pooled by shops, beside the gold the contract really holds |
+| `config()` | The gold token and the gold desk fixed at deploy |
+
+## Every error
+
+The numbers are the ones the network reports. No two contracts share a number, so a bare number always names its reason.
+
+<ErrorTable contract="plan" />
