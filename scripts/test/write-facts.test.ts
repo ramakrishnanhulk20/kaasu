@@ -32,6 +32,7 @@ const README = [
   "<!-- tx:payment -->old<!-- /tx:payment --> and <!-- tx:refusal -->old<!-- /tx:refusal -->.",
   "<!-- crowd -->old<!-- /crowd -->, <!-- refusals.count -->old<!-- /refusals.count --> and <!-- refusals.count -->9<!-- /refusals.count -->.",
   "<!-- tests.contracts -->1<!-- /tests.contracts --> and <!-- tests.client -->2<!-- /tests.client -->.",
+  "Join <!-- fee.join -->old<!-- /fee.join --> XLM, pay <!-- fee.pay -->old<!-- /fee.pay --> XLM, leave <!-- fee.leave -->old<!-- /fee.leave --> XLM.",
   "<!-- contracts -->",
   "<!-- /contracts -->",
   "<!-- run -->",
@@ -69,6 +70,7 @@ function project(change: (files: Record<string, Record<string, unknown>>) => voi
       paidAt: "2026-12-28T07:08:51.000Z",
       dollarsPaid: "100",
       gramsCredited: "0.8627397",
+      fees: { join: "0.0039152", pay: "0.0016943", leave: "0.0021308" },
       transactions: [{ step: "fund family", hash: hash(7) }, { step: "family pays month 1", hash: hash(8) }],
     },
     "proof/refusals.json": {
@@ -99,6 +101,7 @@ test("every marker is filled from the files, and the markers stay", () => {
   assert.ok(text.includes(`[the shop tried to take the plan's gold](${txLink(hash(9))})`));
   assert.match(text, /<!-- crowd -->48 of 48<!-- \/crowd -->, <!-- refusals.count -->2<!-- \/refusals.count --> and <!-- refusals.count -->2</);
   assert.match(text, /<!-- tests.contracts -->188<!-- \/tests.contracts --> and <!-- tests.client -->107</);
+  assert.ok(text.includes("Join <!-- fee.join -->0.0039152<!-- /fee.join --> XLM, pay <!-- fee.pay -->0.0016943<!-- /fee.pay --> XLM, leave <!-- fee.leave -->0.0021308<!-- /fee.leave --> XLM."));
   assert.match(text, /\| The faucet \| Gives each new account 1,000 test dollars, once \|/);
   assert.ok(text.includes(`| The test gold | A stand-in for gold, one unit for one gram. Only the gold desk can make more | [\`${contract(5)}\`]`));
   assert.ok(text.includes("### The last run\n\n28 December 2026, 07:10 UTC.\n\n```text\ncargo test in packages/contracts: 188 passed, 0 failed, 0 ignored\n"));
@@ -126,6 +129,13 @@ test("an unknown marker, a missing end, a stray end and one marker inside anothe
   assert.throws(() => findMarkers("<!-- crowd -->1<!-- /crowd --> <!-- never closed"), /never closes/);
   assert.throws(() => findMarkers("<!-- page:proof = The [proof] page -->x<!-- /page -->"), /Unknown marker/);
   assert.throws(() => fill("<!-- contract:bank -->x<!-- /contract:bank -->", readFacts(project()), run), /names no contract/);
+});
+
+test("fees that the first payment did not record, or that are not amounts, stop it", () => {
+  const first = (fees: unknown) => (files: Record<string, Record<string, unknown>>) => (files["proof/first-payment.json"] = { ...files["proof/first-payment.json"], fees });
+  assert.throws(() => readFacts(project(first(undefined))), /proof\/first-payment\.json: fees/);
+  assert.throws(() => readFacts(project(first({ join: "0.0039152", pay: "0.0016943" }))), /fees\.leave/);
+  assert.throws(() => readFacts(project(first({ join: "0.0039152", pay: "about 0.002", leave: "0.0021308" }))), /fees\.pay is not a number/);
 });
 
 test("a proof file that did not pass stops it", () => {

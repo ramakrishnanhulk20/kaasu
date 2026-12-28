@@ -15,7 +15,7 @@
 | <!-- page:necklace = A practice plan -->A practice plan<!-- /page --> | Both sides of a plan: the family pays, the shop answers the door, both agree at the counter | Nothing |
 | `npm run proof` | The same claims checked from your own computer, on the live test network, in about four minutes | Node.js 22.18 |
 
-Kaasu runs on Stellar's test network. The plan contract is <!-- contract:plan -->[`CDAVW6NZ...`](https://stellar.expert/explorer/testnet/contract/CDAVW6NZXX72ILZHCZRI4PEPKBSKZ27I6J23XMAXJX73HNVPSKLANPIV)<!-- /contract:plan -->. A payment: <!-- tx:payment -->[100 dollars became 0.8637 grams](https://stellar.expert/explorer/testnet/tx/e66035cd6c16c8ddd566707b47fefc47ee3831ef79b80d246d43794f3f2159a2)<!-- /tx:payment -->. A theft that was refused: <!-- tx:refusal -->[the shop tried to take the plan's gold](https://stellar.expert/explorer/testnet/tx/658d4239b1a082f333a92d499b47c3b59ab38aa44f6a6d25559e5d0003811e77)<!-- /tx:refusal -->.
+Kaasu runs on Stellar's test network. The plan contract is <!-- contract:plan -->[`CDAVW6NZ...`](https://stellar.expert/explorer/testnet/contract/CDAVW6NZXX72ILZHCZRI4PEPKBSKZ27I6J23XMAXJX73HNVPSKLANPIV)<!-- /contract:plan -->. A payment: <!-- tx:payment -->[100 dollars became 0.8630 grams](https://stellar.expert/explorer/testnet/tx/d14f0a50a8b4464076fba25b0071375e41404e4ae3ee8932504156600124c383)<!-- /tx:payment -->. A theft that was refused: <!-- tx:refusal -->[the shop tried to take the plan's gold](https://stellar.expert/explorer/testnet/tx/658d4239b1a082f333a92d499b47c3b59ab38aa44f6a6d25559e5d0003811e77)<!-- /tx:refusal -->.
 
 ## For judges
 
@@ -24,7 +24,7 @@ Kaasu runs on Stellar's test network. The plan contract is <!-- contract:plan --
 | **Working product, 30.** Does it build, run and do what your README says? | One command starts it. Every claim is a command that runs on the live test network. <!-- crowd -->48 of 48<!-- /crowd --> transactions of eight families at once went through | [How to run](#how-to-run), [`proof`](proof) |
 | **Innovation, 25.** Is this new for Stellar, or a real twist on a known idea? | We found no other gold savings plan on Stellar. The twist is the bonus pool: a shop can only promise gold it has already put in, so anyone can see if a shop is sound before joining it | [The bonus pool](#the-bonus-pool), [`plan`](packages/contracts/plan/src/lib.rs) |
 | **Market fit, 25.** Who is it for, and would they actually use it? | Families who save for gold with a local jeweller, and honest jewellers who lost their trust. Six real collapses, dated and sourced. Not shown yet: a real family or shop using it | [Six real collapses](#six-real-collapses), [`replay/cases.json`](replay/cases.json) |
-| **Code quality, 20.** Would another developer trust it and build on it? | Four small contracts with no owner. <!-- tests.contracts -->192<!-- /tests.contracts --> contract tests, <!-- tests.client -->118<!-- /tests.client --> for the client, the scripts and the app. A threat model that says what is not defended | [Threat model](docs/security/threat-model.md), [Architecture](ARCHITECTURE.md) |
+| **Code quality, 20.** Would another developer trust it and build on it? | Four small contracts with no owner. <!-- tests.contracts -->192<!-- /tests.contracts --> contract tests, <!-- tests.client -->131<!-- /tests.client --> for the client, the scripts and the app. A threat model that says what is not defended | [Threat model](docs/security/threat-model.md), [Architecture](ARCHITECTURE.md) |
 
 ## The problem
 
@@ -127,7 +127,7 @@ The plan contract, in short. Every function with its limits and errors is in [AR
 
 There is no owner, no admin and no way to replace the code. One key of ours still works: it posts the gold price, within limits, and can do nothing else.
 
-What it costs, measured: joining a plan about 0.2 XLM, which pays for half a year of storage. A payment 0.0017 XLM. Leaving 0.0016 XLM.
+What the network charged in the last run: joining a plan <!-- fee.join -->0.3648015<!-- /fee.join --> XLM, which pays for half a year of storage, a payment <!-- fee.pay -->0.0016931<!-- /fee.pay --> XLM, leaving <!-- fee.leave -->0.0015666<!-- /fee.leave --> XLM. The run is [`proof/first-payment.json`](proof/first-payment.json).
 
 ## How it fits together
 
@@ -178,16 +178,16 @@ This needs [Rust](https://rustup.rs) and [Stellar CLI](https://developers.stella
 
 ### The last run
 
-28 December 2026, 08:32 UTC.
+28 December 2026, 09:04 UTC.
 
 ```text
 cargo test in packages/contracts: 192 passed, 0 failed, 0 ignored
-npm run test:client: 118 passed, 0 failed, 0 skipped, 0 todo, 0 cancelled
+npm run test:client: 131 passed, 0 failed, 0 skipped, 0 todo, 0 cancelled
 ```
 
 - [`proof/collection-day.json`](proof/collection-day.json): the ways a plan can end at the counter. Passed, 28 December 2026, 08:29 UTC.
 - [`proof/crowd.json`](proof/crowd.json): families joining, paying and going home at the same time. Passed, 28 December 2026, 08:27 UTC.
-- [`proof/first-payment.json`](proof/first-payment.json): one payment, checked against the live gold price. Passed, 28 December 2026, 08:27 UTC.
+- [`proof/first-payment.json`](proof/first-payment.json): one payment, checked against the live gold price. Passed, 28 December 2026, 08:55 UTC.
 - [`proof/refusals.json`](proof/refusals.json): thefts and forbidden actions, each one refused. Passed, 28 December 2026, 08:30 UTC.
 - [`proof/replay.json`](proof/replay.json): real collapses played again. Passed, 28 December 2026, 07:49 UTC.
 

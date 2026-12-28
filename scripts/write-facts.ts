@@ -16,7 +16,7 @@ import { ROOT } from "./record.ts";
 const README = "README.md";
 const TX_LINK = /^https:\/\/stellar\.expert\/explorer\/testnet\/tx\/([0-9a-f]{64})$/;
 const HASH = /^[0-9a-f]{64}$/;
-const FIXED = new Set(["links", "crowd", "refusals.count", "tests.contracts", "tests.client", "contracts", "run"]);
+const FIXED = new Set(["links", "crowd", "refusals.count", "tests.contracts", "tests.client", "contracts", "run", "fee.join", "fee.pay", "fee.leave"]);
 // Path and words are pasted into a markdown link, so they may hold nothing that could end the link or open a tag.
 const PAGE = /^page:((?:[a-z0-9_-]+(?:\/[a-z0-9_-]+)*)?) = ([A-Za-z0-9][A-Za-z0-9 ,.'-]*)$/;
 const TEST_MINUTES = 20;
@@ -41,6 +41,8 @@ export type Facts = {
   origin: string | undefined;
   faucetClaim: string;
   payment: { dollars: string; grams: string; link: string };
+  /** What the network charged the first payment's join, pay and leave, in XLM. */
+  fees: { join: string; pay: string; leave: string };
   refusals: { count: number; firstLink: string };
   crowd: { passed: number; wanted: number };
   proofs: Proof[];
@@ -128,6 +130,12 @@ function valueOf(id: string, facts: Facts, run: TestRun, eol: string): string {
       return String(run.contracts.passed);
     case "tests.client":
       return String(run.client.passed);
+    case "fee.join":
+      return facts.fees.join;
+    case "fee.pay":
+      return facts.fees.pay;
+    case "fee.leave":
+      return facts.fees.leave;
     case "tx:payment":
       return `[${facts.payment.dollars} dollars became ${facts.payment.grams} grams](${facts.payment.link})`;
     case "tx:refusal":
@@ -257,12 +265,16 @@ export function readFacts(root: string): Facts {
   const firstHash = typeof firstLink === "string" ? TX_LINK.exec(firstLink)?.[1] : undefined;
   if (!firstHash) throw new Error("proof/refusals.json: the first attempt has no explorer link.");
 
+  const charged = fields(paid.fees, "proof/first-payment.json: fees");
+  const fees = { join: decimal(charged.join, "fees.join"), pay: decimal(charged.pay, "fees.pay"), leave: decimal(charged.leave, "fees.leave") };
+
   const crowd = proof("crowd.json");
   return {
     deployment,
     origin: originOf(readJson(root, "deployments/price-server.json")),
     faucetClaim: faucetClaim(root),
     payment: { dollars: decimal(paid.dollarsPaid, "dollarsPaid"), grams: cut(decimal(paid.gramsCredited, "gramsCredited")), link: txLink(payHash) },
+    fees,
     refusals: { count: refused.length, firstLink: txLink(firstHash) },
     crowd: { passed: count(crowd.transactionsPassed, "crowd transactionsPassed"), wanted: count(crowd.transactionsWanted, "crowd transactionsWanted") },
     proofs: proofs.lines,
