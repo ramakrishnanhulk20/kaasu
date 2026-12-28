@@ -14,14 +14,28 @@ import {
 } from "../packages/client/src/kaasu.ts";
 import type { Terms } from "../packages/client/src/kaasu.ts";
 import { connectTestnet, fund, txLink } from "../packages/client/src/network.ts";
+import type { Network } from "../packages/client/src/network.ts";
+import { copiedPrice } from "../packages/client/src/price.ts";
 import { TxError, sendClassic, sendWithoutPermission, sleep } from "../packages/client/src/send.ts";
 import { isEntry, runScript } from "./cli.ts";
+import { freshPrice } from "./fresh-price.ts";
 import { ROOT, jsonText, readRecord, writeJson } from "./record.ts";
 
 const PERIOD_SECS = 5n;
 const TERMS: Terms = { monthlyUsd: 100n * UNIT, months: 11, periodSecs: PERIOD_SECS, bonusGrams: 0n };
 const SLOW: Terms = { ...TERMS, periodSecs: 30n * 24n * 60n * 60n };
 const PROOF_PATH = join(ROOT, "proof", "refusals.json");
+/** The price contract takes a price at least this much newer than the last. */
+const PRICE_STEP_SECS = 240n;
+/** The ledger's clock runs a few seconds behind this computer's. */
+const LEDGER_LAG_MS = 6_000;
+/** A post is taken only 240 seconds of ledger time after the last one. */
+const POST_GAP_SECS = 240;
+/** Ten minutes of ledgers, more than enough to find the last post that can still be in the way. */
+const RECENT_LEDGERS = 120;
+/** A post from outside this script, such as an open page, can still land meanwhile; then the try is made again. */
+const PRICE_TRIES = 3;
+const PRICE_RETRY_MS = 5_000;
 
 type Result = { attempt: string; refused: boolean; why: string; link?: string };
 
@@ -36,6 +50,7 @@ async function refusals(): Promise<boolean> {
   const net = await connectTestnet();
   const record = readRecord();
   const c = record.contracts;
+  await freshPrice(net, record);
   const dollars = new Asset(USD_CODE, record.assets.usd.issuer);
 
   const open = async (terms: Terms, holdsDollars: boolean): Promise<Pair> => {
@@ -86,6 +101,22 @@ async function refusals(): Promise<boolean> {
       await theft(shop, "The shop sends the family's dollars to itself", c.usd, "transfer", [theirs, mine, i128(UNIT)]),
     ];
   };
+  // A price the contract would take from the keeper, 5 percent up, newer by the full step and
+  // 240 seconds of ledger time after the last real post, so the keeper's missing signature is the
+  // only thing in its way. It waits for that time to come.
+  const postsItsOwnPrice = async (shop: Keypair): Promise<Result> => {
+    const attempt = "The shop posts its own gold price";
+    for (let tries = 1; ; tries += 1) {
+      const [last, postedAt] = await Promise.all([copiedPrice(net, c), lastPostAt(net, c.goldPrice)]);
+      const at = last.timestamp + PRICE_STEP_SECS;
+      const ready = Math.max(Number(at), postedAt + POST_GAP_SECS);
+      await sleep(Math.max(0, ready * 1_000 + LEDGER_LAG_MS - Date.now()));
+      const result = await theft(shop, attempt, c.goldPrice, "post", [i128(last.price + last.price / 20n), u64(at)]);
+      // Too soon after the last post, or a copy landing meanwhile: wait, and try again from the price then.
+      if (result.refused || tries >= PRICE_TRIES) return result;
+      await sleep(PRICE_RETRY_MS);
+    }
+  };
   const bySlowShop = async (): Promise<Result[]> => {
     const { family, shop, plan } = slow;
     const mine = address(shop.publicKey());
@@ -93,6 +124,7 @@ async function refusals(): Promise<boolean> {
       await theft(shop, "The shop closes the family's plan", c.plan, "leave", [address(family.publicKey()), u32(plan)]),
       await theft(shop, "The shop creates gold for itself", c.gold, "mint", [mine, i128(UNIT)]),
       await theft(shop, "The shop takes over the gold token", c.gold, "set_admin", [mine]),
+      await postsItsOwnPrice(shop),
     ];
   };
 
@@ -137,6 +169,17 @@ async function refusals(): Promise<boolean> {
   return passed;
 }
 
+/** The ledger time of the last post to the price contract, from its own events; 0 when none is recent. */
+async function lastPostAt(net: Network, goldPrice: string): Promise<number> {
+  const { sequence } = await net.server.getLatestLedger();
+  const { events } = await net.server.getEvents({
+    startLedger: sequence - RECENT_LEDGERS,
+    filters: [{ type: "contract", contractIds: [goldPrice] }],
+    limit: 100,
+  });
+  return Math.max(0, ...events.map((event) => Math.floor(Date.parse(event.ledgerClosedAt) / 1_000)));
+}
+
 function address(value: string): xdr.ScVal {
   return Address.fromString(value).toScVal();
 }
@@ -147,6 +190,10 @@ function i128(value: bigint): xdr.ScVal {
 
 function u32(value: number): xdr.ScVal {
   return nativeToScVal(value, { type: "u32" });
+}
+
+function u64(value: bigint): xdr.ScVal {
+  return nativeToScVal(value, { type: "u64" });
 }
 
 if (isEntry(import.meta.url)) await runScript(refusals);

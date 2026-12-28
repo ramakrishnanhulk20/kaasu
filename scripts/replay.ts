@@ -17,6 +17,7 @@ import { connectTestnet, fund, txLink } from "../packages/client/src/network.ts"
 import type { Network } from "../packages/client/src/network.ts";
 import { TxError, sleep } from "../packages/client/src/send.ts";
 import { isEntry, runScript } from "./cli.ts";
+import { freshPrice } from "./fresh-price.ts";
 import { ROOT, readRecord, writeJson } from "./record.ts";
 
 type Month = { month: string; goldUsdPerOunce: number; localPerUsd: number };
@@ -56,6 +57,7 @@ type Then = { paid: number; grams: number; worthWhenItShut: number };
 async function replay(): Promise<boolean> {
   const net = await connectTestnet();
   const record = readRecord();
+  await freshPrice(net, record);
   const { cases } = JSON.parse(readFileSync(join(ROOT, "replay", "cases.json"), "utf8")) as { cases: Case[] };
   console.log(`Kaasu: ${cases.length} real collapses, one example saver each. About two minutes, all at the same time.\n`);
 

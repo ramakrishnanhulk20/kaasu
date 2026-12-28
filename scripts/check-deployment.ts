@@ -1,15 +1,17 @@
 import { Asset } from "@stellar/stellar-sdk";
 import type { xdr } from "@stellar/stellar-sdk";
 import {
-  REFLECTOR_TESTNET,
+  PRICE_DECIMALS,
   deskConfig,
   faucetConfig,
+  formatAmount,
   planConfig,
   sameAddress,
 } from "../packages/client/src/kaasu.ts";
 import type { AssetRecord, Deployment } from "../packages/client/src/kaasu.ts";
 import { connectTestnet } from "../packages/client/src/network.ts";
 import type { Network } from "../packages/client/src/network.ts";
+import { copiedPrice, priceKeeper, readLiveRecords } from "../packages/client/src/price.ts";
 import { read, toHex } from "../packages/client/src/send.ts";
 import { isEntry, runScript } from "./cli.ts";
 import { historyLine } from "./issuer-history.ts";
@@ -17,11 +19,15 @@ import { readRecord } from "./record.ts";
 
 export type Line = { ok: boolean; text: string; detail?: string };
 
+/** 100 XLM in stroops: thousands of posts at about 0.0004 XLM each, so the copy never stops for want of fees. */
+const KEEPER_MIN_STROOPS = 1_000_000_000n;
+
 /**
  * Reads the live network and prints one ok or FAIL line per promise the
  * deployment makes: who controls each token, that both issuers are locked
- * for good, and that every contract points at the right partners and runs
- * the recorded code. Anything that cannot be read counts as a FAIL.
+ * for good, that every contract points at the right partners and runs the
+ * recorded code, and that the copied gold price has the recorded keeper and
+ * the live feed's own figure. Anything that cannot be read counts as a FAIL.
  *
  * @returns true only when every line is ok.
  */
@@ -42,7 +48,9 @@ export async function checkDeployment(net: Network, record: Deployment): Promise
       codeLine(net, "plan", contracts.plan, wasm.plan),
       codeLine(net, "gold desk", contracts.goldDesk, wasm.goldDesk),
       codeLine(net, "faucet", contracts.faucet, wasm.faucet),
+      codeLine(net, "gold price", contracts.goldPrice, wasm.goldPrice),
     ]),
+    priceLines(net, record),
   ]);
   return printLines(groups.flat());
 }
@@ -106,14 +114,12 @@ export async function configLines(net: Network, record: Deployment): Promise<Lin
     settle(planConfig(net, c.plan)),
     settle(faucetConfig(net, c.faucet)),
   ]);
-  const lines: Line[] = [
-    { ok: sameAddress(c.oracle, REFLECTOR_TESTNET), text: `recorded oracle is Reflector ${REFLECTOR_TESTNET}`, detail: `found ${c.oracle}` },
-  ];
+  const lines: Line[] = [];
   lines.push(
     ...pointsAt("gold desk config", desk, [
       ["dollar", (v) => v.usd, c.usd],
       ["gold", (v) => v.gold, c.gold],
-      ["Reflector oracle", (v) => v.oracle, REFLECTOR_TESTNET],
+      ["gold price contract", (v) => v.oracle, c.goldPrice],
     ]),
     ...pointsAt("plan config", plan, [
       ["gold", (v) => v.gold, c.gold],
@@ -137,6 +143,46 @@ export async function codeLine(net: Network, label: string, contract: string, re
   } catch (error) {
     return { ok: false, text, detail: errorText(error) };
   }
+}
+
+/**
+ * The copied price answers only to the recorded keeper, who has the coins to
+ * go on posting, and holds the very figure the live feed published for its
+ * time while that time is still among the feed's last 20 records, which reach
+ * back about 100 minutes.
+ */
+export async function priceLines(net: Network, record: Deployment): Promise<Line[]> {
+  const { contracts, priceSource } = record;
+  const keeperText = `gold price contract takes prices only from the keeper ${priceSource.keeper}`;
+  const keeperLine = priceKeeper(net, contracts.goldPrice).then(
+    (found): Line => ({ ok: sameAddress(found, priceSource.keeper), text: keeperText, detail: `found ${found}` }),
+    (error: unknown): Line => ({ ok: false, text: keeperText, detail: errorText(error) }),
+  );
+  const coinsText = `price keeper ${priceSource.keeper} holds at least 100 XLM for its fees`;
+  const coinsLine = net.server.getAccountEntry(priceSource.keeper).then(
+    (entry): Line => {
+      const stroops = BigInt(String(entry.balance));
+      return { ok: stroops >= KEEPER_MIN_STROOPS, text: coinsText, detail: `found ${formatAmount(stroops)} XLM` };
+    },
+    (error: unknown): Line => ({ ok: false, text: coinsText, detail: errorText(error) }),
+  );
+  const figureLine = (async (): Promise<Line> => {
+    const base = "copied gold price equals the live feed's own record for its time";
+    try {
+      const [ours, live] = await Promise.all([copiedPrice(net, contracts), readLiveRecords()]);
+      const text = `${base}: ${formatAmount(ours.price, PRICE_DECIMALS)} at ${ours.timestamp}`;
+      const same = live.find((entry) => entry.timestamp === ours.timestamp);
+      if (same === undefined) {
+        const oldest = live.at(-1)?.timestamp ?? 0n;
+        if (ours.timestamp < oldest) return { ok: true, text: `${text} is older than the live feed's last 20 records, so it is not compared` };
+        return { ok: false, text, detail: "the live feed has no record for that time" };
+      }
+      return { ok: same.price === ours.price, text, detail: `live feed says ${formatAmount(same.price, PRICE_DECIMALS)}` };
+    } catch (error) {
+      return { ok: false, text: base, detail: errorText(error) };
+    }
+  })();
+  return Promise.all([keeperLine, coinsLine, figureLine]);
 }
 
 /** Prints each line and returns true only when every one is ok. */

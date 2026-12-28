@@ -19,7 +19,7 @@ import { FeeTooHigh, TxError, asksOnlyFor } from "../src/send.ts";
 import type { Call } from "../src/send.ts";
 
 const contract = (n: number): string => StrKey.encodeContract(new Uint8Array(32).fill(n));
-const contracts: Contracts = { plan: contract(1), goldDesk: contract(2), faucet: contract(3), usd: contract(4), gold: contract(5), oracle: contract(6) };
+const contracts: Contracts = { plan: contract(1), goldDesk: contract(2), faucet: contract(3), usd: contract(4), gold: contract(5), goldPrice: contract(6) };
 const family = Keypair.random();
 const who = family.publicKey();
 const thief = Keypair.random().publicKey();

@@ -15,6 +15,7 @@ import type { Terms } from "../packages/client/src/kaasu.ts";
 import { connectTestnet, fund, txLink } from "../packages/client/src/network.ts";
 import { sleep } from "../packages/client/src/send.ts";
 import { isEntry, runScript } from "./cli.ts";
+import { freshPrice } from "./fresh-price.ts";
 import { ROOT, readRecord, writeJson } from "./record.ts";
 
 const FAMILIES = 8;
@@ -36,6 +37,7 @@ async function crowd(): Promise<boolean> {
   const net = await connectTestnet();
   const record = readRecord();
   const { contracts } = record;
+  await freshPrice(net, record);
   console.log(`Kaasu: ${FAMILIES} families at ${SHOPS} shops at the same time, ${PAYMENTS} payments each, then all go home\n`);
 
   const shops = Array.from({ length: SHOPS }, () => Keypair.random());

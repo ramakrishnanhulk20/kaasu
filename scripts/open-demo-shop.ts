@@ -20,6 +20,7 @@ import { connectTestnet, fund } from "../packages/client/src/network.ts";
 import type { Network } from "../packages/client/src/network.ts";
 import { TxError, sleep } from "../packages/client/src/send.ts";
 import { errorMessage, isEntry, runScript } from "./cli.ts";
+import { freshPrice } from "./fresh-price.ts";
 import { ROOT, readRecord, writeJson } from "./record.ts";
 
 export const BONUS = UNIT / 2n;
@@ -74,6 +75,7 @@ async function openDemoShop(): Promise<boolean> {
     }
   }
 
+  await freshPrice(net, record);
   const openedAt = new Date().toISOString();
   const shop = Keypair.random();
   const families = PLANS.map((terms) => ({ key: Keypair.random(), terms }));

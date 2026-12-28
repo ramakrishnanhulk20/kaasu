@@ -1,6 +1,7 @@
 /**
  * How the practice engine keeps its one storage entry: a round trip, damaged
- * entries, an entry from other contracts and a storage that throws. The
+ * entries, an entry from other contracts and a storage that throws, and that
+ * a failed request for a fresh gold price never stops a step. The
  * network is switched off, so every call that would reach it fails at once.
  * After each case the whole state, every failure message and its plain words
  * are searched for the secret keys.
@@ -17,6 +18,7 @@ import type { Stored } from "../app/_chain/practice.ts";
 import { wordsFor } from "../app/_chain/words.ts";
 
 const SECRET = /S[A-Z2-7]{55}/;
+const UNIT_GRAM = 10_000_000n;
 const LINK = `https://stellar.expert/explorer/testnet/tx/${"ab".repeat(32)}`;
 const realFetch = globalThis.fetch;
 
@@ -156,6 +158,31 @@ test("a storage that throws leaves the practice in memory only", async () => {
   assert.ok(practice.state.who !== null, "the keys live on in memory");
   assert.equal(practice.state.failure?.action, "start");
   assertNoSecret(practice, []);
+});
+
+test("a fresh gold price is asked for before each step that buys gold, and its failure is left to the contract", async () => {
+  const storage = new Memory();
+  storage.setItem(STORAGE_KEY, storedText(whole));
+  let asked = 0;
+  const failing = (() => {
+    asked += 1;
+    if (asked === 1) throw new Error("no gold price today");
+    return Promise.reject(new Error("no gold price today"));
+  }) as () => Promise<unknown>;
+  const practice = new Practice(storage, failing);
+  await practice.open();
+  assert.equal(asked, 0, "opening reads, it buys nothing");
+
+  await practice.fundPool(UNIT_GRAM);
+  assert.equal(asked, 1);
+  assert.equal(practice.state.failure?.action, "fundPool");
+  assert.doesNotMatch(practice.state.failure?.message ?? "", /no gold price/, "the step went on to the network");
+
+  await practice.pay({ grams: UNIT_GRAM, price: 1n, timestamp: 1n });
+  assert.equal(asked, 2);
+  assert.equal(practice.state.failure?.action, "pay");
+  assert.doesNotMatch(practice.state.failure?.message ?? "", /no gold price/, "the step went on to the network");
+  assertNoSecret(practice, [family.secret(), shop.secret()]);
 });
 
 test("forget throws the necklace away in memory and in storage", async () => {

@@ -189,9 +189,12 @@ export class Practice {
   #reading: Promise<void> | null = null;
   /** Moves on at every forget, so a step still on its way cannot write into the next practice. */
   #epoch = 0;
+  #freshPrice: () => Promise<unknown>;
 
-  constructor(storage: Store | null) {
+  /** `freshPrice` brings the test network a fresh gold price before every step that buys gold. */
+  constructor(storage: Store | null, freshPrice: () => Promise<unknown> = async () => undefined) {
     this.#storage = storage;
+    this.#freshPrice = freshPrice;
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -253,6 +256,7 @@ export class Practice {
       await Promise.all([fundOnce(net, keys.family), fundOnce(net, keys.shop)]);
       this.#step("dollars");
       await Promise.all([this.#claim(net, keys.family), this.#claim(net, keys.shop)]);
+      await this.#priced();
       this.#step("pool");
       bonus ??= await bonusFor(net, monthlyUsd);
       await this.#poolUpTo(net, keys.shop, 2n * bonus, (monthlyUsd * SHOP_GOLD_TENTHS) / 10n, "start");
@@ -275,6 +279,7 @@ export class Practice {
     return this.#run("pay", async () => {
       const minGrams = (shown.grams * 99n) / 100n;
       if (minGrams <= 0n) throw new TxError("the gold shown is not above zero; nothing was sent", BAD_AMOUNT);
+      await this.#priced();
       const { net, keys, number } = await this.#context();
       for (let waits = 0; ; waits += 1) {
         const plan = await this.#fresh(net, number);
@@ -424,6 +429,7 @@ export class Practice {
     return this.#run("fundPool", async () => {
       if (grams <= 0n) throw new TxError("the amount is not above zero; nothing was sent", BAD_AMOUNT);
       const keys = this.#need();
+      await this.#priced();
       const net = await connect();
       // Fixed at the first try, so a retry after a lost answer tops up to the same figure instead of adding again.
       target ??= (await getShop(net, deployment.contracts, keys.shop.publicKey())).free + grams;
@@ -699,6 +705,15 @@ export class Practice {
   async #tooLate(closesAt: number, error: unknown, net: Network): Promise<void> {
     await this.#readClock(net).catch(() => undefined);
     if (this.now() < closesAt - BORDER_SECS) throw error;
+  }
+
+  /** A failure here is not the step's: the contract decides whether the price on the network is fresh enough. */
+  async #priced(): Promise<void> {
+    try {
+      await this.#freshPrice();
+    } catch {
+      // Paying with the price already there is still worth a try.
+    }
   }
 
   #sent(action: Action, sent: Sent): void {

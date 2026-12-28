@@ -25,6 +25,7 @@ import { connectTestnet, fund, txLink } from "../packages/client/src/network.ts"
 import type { Network } from "../packages/client/src/network.ts";
 import { TxError, sendWithoutPermission, sleep } from "../packages/client/src/send.ts";
 import { isEntry, runScript } from "./cli.ts";
+import { freshPrice } from "./fresh-price.ts";
 import { ROOT, readRecord, writeJson } from "./record.ts";
 
 const BONUS = UNIT / 2n;
@@ -50,6 +51,7 @@ async function collectionDay(): Promise<boolean> {
   const net = await connectTestnet();
   const record = readRecord();
   const c = record.contracts;
+  await freshPrice(net, record);
   console.log("Kaasu: five endings at the same time. A month lasts 20 seconds, a shop has 30 seconds to answer.\n");
   const days = await Promise.all([bothTurnUp(net, c), shopStaysSilent(net, c), shopAnswers(net, c), monthMissed(net, c), monthPaidLate(net, c)]);
   for (const { title, facts } of days) {

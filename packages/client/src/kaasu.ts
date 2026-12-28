@@ -2,6 +2,7 @@ import { Address, Operation, StrKey, nativeToScVal, xdr } from "@stellar/stellar
 import type { Keypair } from "@stellar/stellar-sdk";
 import { TESTNET_PASSPHRASE } from "./network.ts";
 import type { Network } from "./network.ts";
+import { LIVE_ORACLE } from "./price.ts";
 import { read, send, sendWithoutPermission } from "./send.ts";
 import type { Call, Refusal, SendOptions, Sent } from "./send.ts";
 
@@ -12,7 +13,6 @@ export const UNIT = 10n ** BigInt(DECIMALS);
 export const PRICE_DECIMALS = 14;
 export const USD_CODE = "TESTUSD";
 export const GOLD_CODE = "TESTGOLD";
-export const REFLECTOR_TESTNET = "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W";
 
 export type Terms = {
   monthlyUsd: bigint;
@@ -49,10 +49,14 @@ export type Contracts = {
   faucet: string;
   usd: string;
   gold: string;
-  oracle: string;
+  /** Our copy of the live network's gold price, the only price the desk reads. */
+  goldPrice: string;
 };
 
 export type AssetRecord = { code: string; issuer: string };
+
+/** Where the copied gold price comes from, and the one account allowed to post it. */
+export type PriceSource = { network: "live"; contract: string; keeper: string };
 
 /** The shape of `deployments/testnet.json`. */
 export type Deployment = {
@@ -61,7 +65,8 @@ export type Deployment = {
   ledger: number;
   contracts: Contracts;
   assets: { usd: AssetRecord; gold: AssetRecord };
-  wasm: { plan: string; goldDesk: string; faucet: string };
+  wasm: { plan: string; goldDesk: string; faucet: string; goldPrice: string };
+  priceSource: PriceSource;
   transactions: Record<string, string>;
 };
 
@@ -248,19 +253,6 @@ export function tryToTakeGold(net: Network, contracts: Contracts, thief: Keypair
   return sendWithoutPermission(net, call(contracts.gold, "transfer", args), thief);
 }
 
-/**
- * True when Reflector's last 20 gold prices or more are all the same. The
- * feed repeats the last price with a fresh time while the gold market is
- * closed, so the time alone would call a sleeping price live.
- */
-export async function goldPriceStandsStill(net: Network, contracts: Contracts): Promise<boolean> {
-  const gold = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), xdr.ScVal.scvSymbol("XAU")]);
-  const value = await read(net, contracts.oracle, "prices", [gold, u32Arg(20)]);
-  if (!Array.isArray(value) || value.length < 20) return false;
-  const prices = value.map((entry) => bigintOf(struct(entry, "price", ["price", "timestamp"]).price, "price.price"));
-  return prices.every((price) => price === prices[0]);
-}
-
 /** @throws TxError #301 when the family has no plan with this number. */
 export async function getPlan(net: Network, contracts: Contracts, family: string, plan: number): Promise<Plan> {
   const value = await read(net, contracts.plan, "get_plan", [addressArg(family), u32Arg(plan)]);
@@ -362,6 +354,7 @@ export function parseDeployment(value: unknown): Deployment {
     "contracts",
     "assets",
     "wasm",
+    "priceSource",
     "transactions",
   ]);
   if (top.network !== "testnet") throw new Error('deployment.network: expected "testnet"');
@@ -371,18 +364,26 @@ export function parseDeployment(value: unknown): Deployment {
     throw new Error("deployment.ledger: expected a ledger number");
   }
 
-  const c = struct(top.contracts, "deployment.contracts", ["plan", "goldDesk", "faucet", "usd", "gold", "oracle"]);
+  const c = struct(top.contracts, "deployment.contracts", ["plan", "goldDesk", "faucet", "usd", "gold", "goldPrice"]);
   const contracts: Contracts = {
     plan: contractOf(c.plan, "contracts.plan"),
     goldDesk: contractOf(c.goldDesk, "contracts.goldDesk"),
     faucet: contractOf(c.faucet, "contracts.faucet"),
     usd: contractOf(c.usd, "contracts.usd"),
     gold: contractOf(c.gold, "contracts.gold"),
-    oracle: contractOf(c.oracle, "contracts.oracle"),
+    goldPrice: contractOf(c.goldPrice, "contracts.goldPrice"),
   };
 
+  const s = struct(top.priceSource, "deployment.priceSource", ["network", "contract", "keeper"]);
+  if (s.network !== "live") throw new Error('deployment.priceSource.network: expected "live"');
+  if (s.contract !== LIVE_ORACLE) throw new Error("deployment.priceSource.contract: not Reflector on the live network");
+  const keeper = s.keeper;
+  if (typeof keeper !== "string" || !StrKey.isValidEd25519PublicKey(keeper)) {
+    throw new Error("deployment.priceSource.keeper: expected an account address");
+  }
+
   const a = struct(top.assets, "deployment.assets", ["usd", "gold"]);
-  const w = struct(top.wasm, "deployment.wasm", ["plan", "goldDesk", "faucet"]);
+  const w = struct(top.wasm, "deployment.wasm", ["plan", "goldDesk", "faucet", "goldPrice"]);
   const t = top.transactions;
   if (typeof t !== "object" || t === null || Array.isArray(t)) throw new Error("deployment.transactions: expected a record");
   const transactions: Record<string, string> = {};
@@ -398,7 +399,9 @@ export function parseDeployment(value: unknown): Deployment {
       plan: hashOf(w.plan, "wasm.plan"),
       goldDesk: hashOf(w.goldDesk, "wasm.goldDesk"),
       faucet: hashOf(w.faucet, "wasm.faucet"),
+      goldPrice: hashOf(w.goldPrice, "wasm.goldPrice"),
     },
+    priceSource: { network: "live", contract: LIVE_ORACLE, keeper },
     transactions,
   };
 }

@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Keypair } from "@stellar/stellar-sdk";
 import type { SorobanEvent } from "@stellar/stellar-sdk";
 import {
   PRICE_DECIMALS,
@@ -15,9 +15,9 @@ import {
 } from "../packages/client/src/kaasu.ts";
 import type { Terms } from "../packages/client/src/kaasu.ts";
 import { connectTestnet, fund, txLink } from "../packages/client/src/network.ts";
-import type { Network } from "../packages/client/src/network.ts";
-import { read } from "../packages/client/src/send.ts";
+import { readLiveRecords } from "../packages/client/src/price.ts";
 import { isEntry, runScript } from "./cli.ts";
+import { freshPrice } from "./fresh-price.ts";
 import { ROOT, readRecord, writeJson } from "./record.ts";
 
 const MONTHLY_USD = 100n * UNIT;
@@ -36,6 +36,7 @@ async function firstPayment(): Promise<boolean> {
   const record = readRecord();
   const { contracts } = record;
   console.log("Kaasu: a first payment on the Stellar test network (network checked)\n");
+  await freshPrice(net, record);
 
   const transactions: { step: string; hash: string; link: string }[] = [];
   const note = (step: string, hash: string | undefined): void => {
@@ -72,13 +73,13 @@ async function firstPayment(): Promise<boolean> {
   ]);
   const sale = saleIn(paid.sent.events, contracts.goldDesk);
   const priceAge = BigInt(paid.sent.closedAt) - sale.timestamp;
-  const published = await reflectorPrice(net, contracts.oracle, sale.timestamp);
+  const published = await livePriceAt(sale.timestamp);
   // Worked out here from the published price, so the contract's own sum is not what vouches for it.
   const exactGrams = (MONTHLY_USD * 311_034_768n * 10n ** 7n) / published;
 
   const checks: Check[] = [
     {
-      name: "the desk used the gold price Reflector published for that time",
+      name: "the desk used the gold price Reflector published on the live network for that time",
       ok: sale.price === published,
       expected: formatAmount(published, PRICE_DECIMALS),
       found: formatAmount(sale.price, PRICE_DECIMALS),
@@ -164,14 +165,11 @@ async function firstPayment(): Promise<boolean> {
   return passed;
 }
 
-/** Asks Reflector itself, not the desk, for the gold price it published at `timestamp`. */
-async function reflectorPrice(net: Network, oracle: string, timestamp: bigint): Promise<bigint> {
-  const gold = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), xdr.ScVal.scvSymbol("XAU")]);
-  const found = await read(net, oracle, "price", [gold, nativeToScVal(timestamp, { type: "u64" })]);
-  if (typeof found === "object" && found !== null && "price" in found && typeof found.price === "bigint" && found.price > 0n) {
-    return found.price;
-  }
-  throw new Error(`Reflector has no gold price for ${timestamp}`);
+/** Asks Reflector on the live network itself, not the desk or our copy, for the gold price it published at `timestamp`. */
+async function livePriceAt(timestamp: bigint): Promise<bigint> {
+  const found = (await readLiveRecords()).find((record) => record.timestamp === timestamp);
+  if (found === undefined) throw new Error(`Reflector on the live network has no gold price for ${timestamp} among its last 20`);
+  return found.price;
 }
 
 /**

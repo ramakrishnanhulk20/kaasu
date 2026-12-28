@@ -17,7 +17,7 @@ const LEDGERS_PER_DAY = 17_280;
  * by a week at a time and no more.
  */
 export async function keepAlive(net: Network, { contracts, wasm }: Pick<Deployment, "contracts" | "wasm">, payer: Keypair): Promise<boolean> {
-  const own = { plan: contracts.plan, goldDesk: contracts.goldDesk, faucet: contracts.faucet };
+  const own = { plan: contracts.plan, goldDesk: contracts.goldDesk, faucet: contracts.faucet, goldPrice: contracts.goldPrice };
   const heldGold = balanceKey(contracts.gold, contracts.plan);
   const keys = [
     ...Object.values({ ...own, usd: contracts.usd, gold: contracts.gold }).map((id) => new Contract(id).getFootprint()),

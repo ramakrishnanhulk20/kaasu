@@ -1,7 +1,7 @@
 {
   "network": "testnet",
-  "deploymentLedger": 6457132,
-  "ranAt": "2026-12-27T07:04:56.506Z",
+  "deploymentLedger": 6483841,
+  "ranAt": "2026-12-28T07:49:21.934Z",
   "kept": 6,
   "of": 6,
   "results": [
@@ -10,11 +10,11 @@
       "live": {
         "monthlyUsd": "29.57",
         "payments": 11,
-        "gramsPaidFor": "2.8333745",
-        "gramsHome": "2.8333745",
+        "gramsPaidFor": "2.813745",
+        "gramsHome": "2.813745",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/2cbfb74f7b2d8b7267d721a6fe6d313b26e428423477b594637edeaef2348b54",
-        "home": "https://stellar.expert/explorer/testnet/tx/0e3ef3ec7fa1ba45b7f1f87ce39af0abef33c57aa254570e3685c4951dd67800"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/ce0151738847400b4edac0110b5ce04f95a590d25b94bcdbd908f75b9d5f47f2",
+        "home": "https://stellar.expert/explorer/testnet/tx/caa8880142a80cd1c278c64fa2f12429b7737ba3cabab19fc6e0ba354f57f887"
       },
       "failed": null,
       "atThePricesOfTheTime": {
@@ -28,11 +28,11 @@
       "live": {
         "monthlyUsd": "24.49",
         "payments": 11,
-        "gramsPaidFor": "2.3466124",
-        "gramsHome": "2.3466124",
+        "gramsPaidFor": "2.3303555",
+        "gramsHome": "2.3303555",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/2017dff734939977c5bc31019203efa507c6602d6b6ac0ecdc50c20f4d6ea209",
-        "home": "https://stellar.expert/explorer/testnet/tx/efcd2b8a09195ad1e7a9ad0a18872b66bfbe3764a460659cd86f938777aa0eac"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/678eb46bb53324ff08520336e3e8b6cd80d030dd9e93778c12a7c38625f425bb",
+        "home": "https://stellar.expert/explorer/testnet/tx/90871f9de9bb76f64edc1edc11270c34abec4375ae17aa1cf3d62d1a063042ae"
       },
       "failed": null,
       "atThePricesOfTheTime": {
@@ -46,11 +46,11 @@
       "live": {
         "monthlyUsd": "27.88",
         "payments": 11,
-        "gramsPaidFor": "2.6714402",
-        "gramsHome": "2.6714402",
+        "gramsPaidFor": "2.6529316",
+        "gramsHome": "2.6529316",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/9c9f74ce4bbb8f4ca90ec895f829333f7f9a84facf00791eaf00e0acc392134b",
-        "home": "https://stellar.expert/explorer/testnet/tx/dd7a3721600c38d673e63bb364b558fe66b2b934f23d4f4f58a18e0a2c3add24"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/5bb68c362a05df8cca7ecc3f6a9077e2fe05cb5718a2529381101b925c90f637",
+        "home": "https://stellar.expert/explorer/testnet/tx/e912e1a587066dcaf0f4731494e7d33415c023bb5c0a3917e900afa0a64e5214"
       },
       "failed": null,
       "atThePricesOfTheTime": {
@@ -64,11 +64,11 @@
       "live": {
         "monthlyUsd": "22.64",
         "payments": 11,
-        "gramsPaidFor": "2.1693474",
-        "gramsHome": "2.1693474",
+        "gramsPaidFor": "2.1543181",
+        "gramsHome": "2.1543181",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/0b85a86d1c62c2dcfd30aebb1ce6c3f8d23d14763dfaeddb0fb50ccc0b40e893",
-        "home": "https://stellar.expert/explorer/testnet/tx/301f30b112e20588ee9dbecea325e0f39da3a15e5b3976fa87a2769c018fa5d0"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/bf7369ebee740088a881493cafbda3151b1c78454256639ff73708df3fccdbf2",
+        "home": "https://stellar.expert/explorer/testnet/tx/7b733d97f7a4f041996ae4a12a75327350e16ac6bb7f445ef5afed3e883514db"
       },
       "failed": null,
       "atThePricesOfTheTime": {
@@ -82,11 +82,11 @@
       "live": {
         "monthlyUsd": "26.6",
         "payments": 11,
-        "gramsPaidFor": "2.5487913",
-        "gramsHome": "2.5487913",
+        "gramsPaidFor": "2.531133",
+        "gramsHome": "2.531133",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/9b9a76b1507be2779f7d9e02dbfcb3757a2d7bcfa0e56a3d1699cba9130d56ca",
-        "home": "https://stellar.expert/explorer/testnet/tx/299e9e08301d3abf2a9ee7bd4cf00c23a8d382447369d68fa6614b42222d945a"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/0e9f48d8b47e8ff6e38cee7811c572d49e475b30834b63b256c54a715a6bb2aa",
+        "home": "https://stellar.expert/explorer/testnet/tx/52f4b02d3f41d9ebd90b535bc0b33a11d5f97d0eafce1ddf56494b03d03b53da"
       },
       "failed": null,
       "atThePricesOfTheTime": {
@@ -100,11 +100,11 @@
       "live": {
         "monthlyUsd": "35.37",
         "payments": 10,
-        "gramsPaidFor": "3.081024",
-        "gramsHome": "3.081024",
+        "gramsPaidFor": "3.059678",
+        "gramsHome": "3.059678",
         "gramsWithShop": "0",
-        "refusal": "https://stellar.expert/explorer/testnet/tx/7afa4e57efb19f22f441da558e31aa73e76ba19a806d13595d52adc7a18649a0",
-        "home": "https://stellar.expert/explorer/testnet/tx/ec984e9609c8468ffe11664bd495f93da5266ead6e6478147c3a4f94a90762d5"
+        "refusal": "https://stellar.expert/explorer/testnet/tx/c743bd97fc87875911a3d32973a2418afb52036206b0a93c1169e45d6f69d1f7",
+        "home": "https://stellar.expert/explorer/testnet/tx/e7beea908613c9d0b812dbce4c406462af5bb297a568779e7088684426fb0305"
       },
       "failed": null,
       "atThePricesOfTheTime": {

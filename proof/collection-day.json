@@ -1,7 +1,7 @@
 {
   "network": "testnet",
-  "deploymentLedger": 6457132,
-  "ranAt": "2026-12-27T07:04:42.437Z",
+  "deploymentLedger": 6483841,
+  "ranAt": "2026-12-28T08:29:02.678Z",
   "days": [
     {
       "title": "Both turn up",
@@ -10,7 +10,7 @@
           "fact": "The shop cannot collect alone",
           "ok": true,
           "found": "not signed by the family",
-          "link": "https://stellar.expert/explorer/testnet/tx/32fb261c14dc5eac19504609555b820299cb27f084328ebc3902d00a0dead762"
+          "link": "https://stellar.expert/explorer/testnet/tx/8825a8b98733acbd984ad4c5928dee58a392f71995801fb059a0083331b8af14"
         },
         {
           "fact": "A weight that leaves out the bonus is refused",
@@ -20,8 +20,8 @@
         {
           "fact": "With both signatures the shop gets the savings and its bonus",
           "ok": true,
-          "found": "2.242168 grams",
-          "link": "https://stellar.expert/explorer/testnet/tx/5c81646f49553684a2acb27a3b983f7e7d7ea48bbc5b0c02482eeae0b363d9e3"
+          "found": "2.2275722 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/a043a48ca387085895a3449e16ec0649279eae98dbce809b195bfb4cda753943"
         },
         {
           "fact": "The plan is closed and empty",
@@ -37,7 +37,7 @@
           "fact": "The family knocks, and the shop gets 30 seconds",
           "ok": true,
           "found": "30 seconds to answer",
-          "link": "https://stellar.expert/explorer/testnet/tx/46d879a700cb29b3c59ed50e53ee9274810ac7afcaa30be1f5acdfdd67f2a30e"
+          "link": "https://stellar.expert/explorer/testnet/tx/3b28574e83a2eb12030604530b0986ee6c4d64b495336da5fccb915307ac1cfb"
         },
         {
           "fact": "It cannot claim before the time is up",
@@ -47,8 +47,8 @@
         {
           "fact": "Then every gram and the shop's bonus go home",
           "ok": true,
-          "found": "2.242168 grams",
-          "link": "https://stellar.expert/explorer/testnet/tx/58dc5d81748cbc73b146ef9c5d752adec604f534f6f3a725e324d7519acd37ba"
+          "found": "2.2275722 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/3fc271f6e1833f86310e4a5605fb257d6313098acc57f72a0514963e75394b3a"
         },
         {
           "fact": "An answer after that changes nothing",
@@ -69,7 +69,7 @@
           "fact": "The shop answers the knock",
           "ok": true,
           "found": "in time",
-          "link": "https://stellar.expert/explorer/testnet/tx/ed35acb2cdf8a058ca3beae51a9dccdd771033d2a8cf912d017195d31919c8ed"
+          "link": "https://stellar.expert/explorer/testnet/tx/fe1715f61926ed0fa1ad99b9e341b747e07d05c08bf29d3c0d35b326a298e74b"
         },
         {
           "fact": "The family cannot take the bonus after an answer",
@@ -84,8 +84,8 @@
         {
           "fact": "A family that changes its mind still takes home every gram it paid for",
           "ok": true,
-          "found": "1.742168 grams",
-          "link": "https://stellar.expert/explorer/testnet/tx/0bb7c7c7fbae83db7d7eb17ae36cf952ee63687e6e465cf65d4f36dfcb5ce384"
+          "found": "1.7275722 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/d805eabd8028e727aefd9d9e43a7d3684580cdc21fb3811586a599d9d4e5ae3f"
         },
         {
           "fact": "The bonus is back in the shop's free pool",
@@ -101,7 +101,7 @@
           "fact": "After the end the shop gets its bonus back",
           "ok": true,
           "found": "0.5 grams",
-          "link": "https://stellar.expert/explorer/testnet/tx/0af6bdb86029c001785aee8bfbe4034ff662fadf995e6f41fac15e065d26d507"
+          "link": "https://stellar.expert/explorer/testnet/tx/81304aaf3a88f9ffe41e84f66af4810f2d077f23e7c0721b5db0a1fb314a7645"
         },
         {
           "fact": "The family cannot knock for a bonus it did not earn",
@@ -112,13 +112,13 @@
           "fact": "The shop can take that gold out of the pool",
           "ok": true,
           "found": "0.5 grams",
-          "link": "https://stellar.expert/explorer/testnet/tx/0376bafaf010abdee9793bca4118982f185062a494c65e17028005af84be9e8d"
+          "link": "https://stellar.expert/explorer/testnet/tx/fc2c1f239ec8a8a9beab1300c163874b7d2e75a8d53f3cd29f82c9e45345fcde"
         },
         {
           "fact": "The family still takes home every gram it paid for",
           "ok": true,
-          "found": "0.871084 grams",
-          "link": "https://stellar.expert/explorer/testnet/tx/9dc016d430041923b764530950ea42d3b4011829d6fa49d74932a2fcdd51c13c"
+          "found": "0.8637861 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/e4513a8c6111fcd0487e432b4a2b887bc98c2427c00354c1cc42f63eb05aa6ee"
         }
       ]
     },
@@ -128,8 +128,8 @@
         {
           "fact": "The late month still buys all its gold",
           "ok": true,
-          "found": "0.871084 grams",
-          "link": "https://stellar.expert/explorer/testnet/tx/5fe353c5e9e74b9b8b6e2e4499928aebe092c77208bf5252562c2809cd1f52c6"
+          "found": "0.8637861 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/e89a7a66af0bf844b5a6793ae80185d672a5dd12ef742db2f063a95cccf2f790"
         },
         {
           "fact": "The shop has its bonus back in the same moment",
@@ -144,8 +144,8 @@
         {
           "fact": "The family takes home every gram it paid for",
           "ok": true,
-          "found": "1.742168 grams",
-          "link": "https://stellar.expert/explorer/testnet/tx/9dc75cc6ee477a01299d1a6270a29cb3539f3670a5482e1e410d976fcc0581c0"
+          "found": "1.7275722 grams",
+          "link": "https://stellar.expert/explorer/testnet/tx/fd01c5ca6bf3350ff9f9dcb2bba9701181471ceb8207c57cb1c58a7fc39a8cc3"
         }
       ]
     }
