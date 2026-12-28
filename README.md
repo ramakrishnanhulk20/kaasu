@@ -2,7 +2,7 @@
 
 **Save for gold every month without losing it when the jeweller shuts.**
 
-<!-- links -->[Docs in the app](packages/web/content/docs) · [Proof](proof) · [Threat model](docs/security/threat-model.md)<!-- /links -->
+<!-- links -->[Live site](https://kaasu-gold.vercel.app) · [Docs](https://kaasu-gold.vercel.app/docs) · [Proof](https://kaasu-gold.vercel.app/proof) · [Threat model](docs/security/threat-model.md)<!-- /links -->
 
 ![Save for gold. Keep it if the shop shuts. A necklace of gold coins, two of its months already paid.](packages/web/app/opengraph-image.png)
 
@@ -10,9 +10,9 @@
 
 | Open | What you will see | You need |
 |---|---|---|
-| <!-- page: = The front page -->The front page<!-- /page --> | Pay three months, watch the shop shut and try to take your gold, see the network refuse, take the gold home | Nothing. No wallet, no key |
-| <!-- page:proof = The proof page -->The proof page<!-- /page --> | <!-- refusals.count -->15<!-- /refusals.count --> attacks on our own contracts, all refused, and six real collapses run again | Nothing |
-| <!-- page:necklace = A practice plan -->A practice plan<!-- /page --> | Both sides of a plan: the family pays, the shop answers the door, both agree at the counter | Nothing |
+| <!-- page: = The front page -->[The front page](https://kaasu-gold.vercel.app/)<!-- /page --> | Pay three months, watch the shop shut and try to take your gold, see the network refuse, take the gold home | Nothing. No wallet, no key |
+| <!-- page:proof = The proof page -->[The proof page](https://kaasu-gold.vercel.app/proof)<!-- /page --> | <!-- refusals.count -->15<!-- /refusals.count --> attacks on our own contracts, all refused, and six real collapses run again | Nothing |
+| <!-- page:necklace = A practice plan -->[A practice plan](https://kaasu-gold.vercel.app/necklace)<!-- /page --> | Both sides of a plan: the family pays, the shop answers the door, both agree at the counter | Nothing |
 | `npm run proof` | The same claims checked from your own computer, on the live test network, in about four minutes | Node.js 22.18 |
 
 Kaasu runs on Stellar's test network. The plan contract is <!-- contract:plan -->[`CDAVW6NZ...`](https://stellar.expert/explorer/testnet/contract/CDAVW6NZXX72ILZHCZRI4PEPKBSKZ27I6J23XMAXJX73HNVPSKLANPIV)<!-- /contract:plan -->. A payment: <!-- tx:payment -->[100 dollars became 0.8630 grams](https://stellar.expert/explorer/testnet/tx/d14f0a50a8b4464076fba25b0071375e41404e4ae3ee8932504156600124c383)<!-- /tx:payment -->. A theft that was refused: <!-- tx:refusal -->[the shop tried to take the plan's gold](https://stellar.expert/explorer/testnet/tx/658d4239b1a082f333a92d499b47c3b59ab38aa44f6a6d25559e5d0003811e77)<!-- /tx:refusal -->.
@@ -178,7 +178,7 @@ This needs [Rust](https://rustup.rs) and [Stellar CLI](https://developers.stella
 
 ### The last run
 
-28 December 2026, 09:04 UTC.
+28 December 2026, 09:28 UTC.
 
 ```text
 cargo test in packages/contracts: 192 passed, 0 failed, 0 ignored
