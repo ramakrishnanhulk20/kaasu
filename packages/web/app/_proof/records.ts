@@ -54,6 +54,46 @@ function sourceLink(url: string, where: string): string {
   return url;
 }
 
+/** Who published each source, by the end of its address. The archived pages are all TradeArabia. */
+const PUBLISHERS: Record<string, string> = {
+  "thequint.com": "The Quint",
+  "thenewsminute.com": "The News Minute",
+  "krishjayaprakash.blogspot.com": "Blog copy of a Times News Network report",
+  "dtnext.in": "DT Next",
+  "taxscan.in": "Taxscan",
+  "oquilia.com": "Oquilia",
+  "businesstoday.in": "Business Today",
+  "thelogicalindian.com": "The Logical Indian",
+  "thefederal.com": "The Federal",
+  "gulfnews.com": "Gulf News",
+  "ibbi.gov.in": "Tribunal order",
+  "newskarnataka.com": "News Karnataka",
+  "siasat.com": "Siasat",
+  "web.archive.org": "TradeArabia",
+  "judiciary.uk": "The judge's statement",
+  "moneyweek.com": "MoneyWeek",
+  "crimeandjustice.org.uk": "Centre for Crime and Justice Studies",
+  "channel4.com": "Channel 4 News",
+  "wsws.org": "World Socialist Web Site",
+};
+
+export type Source = { link: string; label: string };
+
+/** Names each source after its publisher. A publisher with more than one page here gets them numbered. */
+function namedSources(links: string[], where: string): Source[] {
+  const names = links.map((link) => {
+    const host = new URL(sourceLink(link, where)).hostname.replace(/^www\./, "");
+    const name = PUBLISHERS[host];
+    if (name === undefined) throw new Error(`${where} has a source at ${host}, which has no publisher's name`);
+    return name;
+  });
+  return links.map((link, index) => {
+    const name = names[index] ?? "";
+    const many = names.filter((other) => other === name).length > 1;
+    return { link, label: many ? `${name} ${names.slice(0, index + 1).filter((other) => other === name).length}` : name };
+  });
+}
+
 /** A decimal written in grams, such as "2.242168", as whole 7-decimal units. */
 function unitsOf(text: string, where: string): bigint {
   const found = /^(\d+)(?:\.(\d{1,7}))?$/.exec(text);
@@ -199,7 +239,11 @@ export type CaseRow = {
   withShop: string;
   refusal: string;
   homeLink: string;
-  sources: string[];
+  whatHappened: string;
+  saversGot: string;
+  /** What the same payments would have bought at the prices of the time, as on the landing page. */
+  gramsThen: string;
+  sources: Source[];
 };
 
 export function caseRows(): { word: string; rows: CaseRow[] } {
@@ -225,7 +269,10 @@ export function caseRows(): { word: string; rows: CaseRow[] } {
       withShop: "0 grams",
       refusal: explorerLink(live.refusal, `${one.id} refusal`),
       homeLink: explorerLink(live.home, `${one.id} gold home`),
-      sources: one.links.map((link) => sourceLink(link, one.id)),
+      whatHappened: one.whatHappened,
+      saversGot: one.saversGot,
+      gramsThen: `${grams4(BigInt(Math.floor(result.atThePricesOfTheTime.grams * 1e7)))} grams`,
+      sources: namedSources(one.links, one.id),
     };
   });
   return { word, rows };

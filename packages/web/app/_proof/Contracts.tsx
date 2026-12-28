@@ -12,7 +12,7 @@ const SMALL_NAMES = ["The test dollar", "The test gold", "The copied gold price"
 
 const COMMANDS = [
   { command: "npm ci", does: "Install" },
-  { command: "npm run proof", does: "Payment, crowd, endings and refusals, about four minutes" },
+  { command: "npm run proof", does: "Payment, crowd, endings and refusals, two to four minutes" },
   { command: "npm run replay", does: "The six cases, about two minutes" },
   { command: "npm run check:deployment", does: "Nobody can make test gold or dollars by hand" },
 ];

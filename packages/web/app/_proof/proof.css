@@ -380,6 +380,15 @@
   border-bottom: 1px solid var(--line);
 }
 
+.proof-case-story {
+  max-width: 46em;
+  margin: 10px 0 8px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
 .proof-sources-row {
   display: flex;
   flex-wrap: wrap;
@@ -461,7 +470,7 @@
 .proof-sources {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 4px;
+  gap: 0 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -655,6 +664,13 @@
   font-size: clamp(72px, 10vw, 148px);
   line-height: 0.95;
   font-variant-numeric: tabular-nums;
+}
+
+.proof-crowd-unit {
+  margin: 8px 0 0;
+  color: var(--stage-text);
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .proof-crowd-text {

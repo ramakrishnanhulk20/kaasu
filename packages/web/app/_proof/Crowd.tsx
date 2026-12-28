@@ -15,6 +15,7 @@ export function Crowd() {
           <p className="proof-crowd-figure">
             {passed} of {wanted}
           </p>
+          <p className="proof-crowd-unit">transactions went through</p>
           <p className="proof-crowd-text">
             Eight families at two shops joined, paid three months and went home at the same time. No family had to wait for
             another.

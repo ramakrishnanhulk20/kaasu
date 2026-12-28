@@ -72,13 +72,17 @@ export function SixCases() {
             </tr>
             <tr role="row" className="proof-case-sources">
               <td role="cell" colSpan={5}>
+                <p className="proof-case-story">
+                  {row.whatHappened} Savers got: {row.saversGot} At the prices of the time, the example saver would have kept{" "}
+                  {row.gramsThen}.
+                </p>
                 <div className="proof-sources-row">
                   <span className="proof-sources-label">Sources:</span>
                   <ul className="proof-sources">
-                    {row.sources.map((link, index) => (
+                    {row.sources.map(({ link, label }) => (
                       <li key={link}>
-                        <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Source ${index + 1} for ${row.name}`}>
-                          {index + 1}
+                        <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`${label}, on ${row.name}`}>
+                          {label}
                         </a>
                       </li>
                     ))}
@@ -96,7 +100,7 @@ export function SixCases() {
         <a href={gold} target="_blank" rel="noopener noreferrer">
           World Bank
         </a>{" "}
-        monthly averages, exchange rates are the{" "}
+        monthly averages (an Excel file), exchange rates are the{" "}
         <a href={rates} target="_blank" rel="noopener noreferrer">
           Federal Reserve
         </a>
