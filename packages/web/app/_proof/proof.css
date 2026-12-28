@@ -620,6 +620,10 @@
   .proof-case-sources td {
     padding-top: 6px;
   }
+
+  .proof-sources a {
+    height: 40px;
+  }
 }
 
 /* ---------- A crowd at the counter ---------- */

@@ -133,6 +133,15 @@
     gap: 32px 56px;
   }
 
+  .foot-link {
+    min-width: 44px;
+    padding: 10px 0;
+  }
+
+  .foot-link::after {
+    bottom: 6px;
+  }
+
   .lost-panel {
     min-height: clamp(380px, calc(100svh - 140px), 640px);
     padding: 40px 24px;

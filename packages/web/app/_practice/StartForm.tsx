@@ -131,7 +131,7 @@ export function StartSteps({ step }: { step: StartStep | undefined }) {
           );
         })}
       </ol>
-      <p className="pr-form-note">About 30 seconds.</p>
+      <p className="pr-form-note">About 40 seconds.</p>
     </div>
   );
 }

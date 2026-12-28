@@ -448,7 +448,7 @@ code.dx-hash {
   display: block;
   width: 100%;
   height: auto;
-  min-width: min(var(--natural, 720px), 720px);
+  min-width: min(var(--natural, 680px), 680px);
   max-width: var(--natural, none);
   margin-inline: auto;
 }

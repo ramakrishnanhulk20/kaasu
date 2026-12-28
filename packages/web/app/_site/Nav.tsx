@@ -11,6 +11,12 @@ const HOME_LINKS = [
   { name: "Docs", href: "/docs" },
 ];
 
+/** Always in the top row, on a phone and on the app screens too, because they are what a visitor in doubt looks for. */
+const SHORT_LINKS: { name: string; href: string; place: Place }[] = [
+  { name: "Proof", href: "/proof", place: "proof" },
+  { name: "Docs", href: "/docs", place: "docs" },
+];
+
 const APP_LINKS: { name: string; href: string; place: Place }[] = [
   { name: "My necklace", href: "/necklace", place: "necklace" },
   { name: "The counter", href: "/counter", place: "counter" },
@@ -39,13 +45,22 @@ export function Nav({ place = "home" }: { place?: Place }) {
               </Link>
             ))}
       </div>
-      {inApp ? (
-        <span className="nav-note">Practice, test money only</span>
-      ) : (
-        <Link href="/necklace" className="nav-button">
-          My necklace
-        </Link>
-      )}
+      <div className="nav-end">
+        <div className="nav-short">
+          {SHORT_LINKS.map((link) => (
+            <Link key={link.name} href={link.href} className="nav-link" aria-current={link.place === place ? "page" : undefined}>
+              {link.name}
+            </Link>
+          ))}
+        </div>
+        {inApp ? (
+          <span className="nav-note">Test money only</span>
+        ) : (
+          <Link href="/necklace" className="nav-button">
+            My necklace
+          </Link>
+        )}
+      </div>
     </nav>
   );
 }
