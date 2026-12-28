@@ -192,12 +192,13 @@ export async function priceKeeper(net: Network, goldPrice: string): Promise<stri
 
 /**
  * Asks our price server to copy the live price, and reads its answer
- * strictly. Its words on failure are passed on as text only.
+ * strictly. Its words on failure are passed on as text only. A redirect is a
+ * failure, so a copy without its key can never be sent round to ask itself.
  *
  * @throws when the server is silent, fails, or answers in any other shape.
  */
 export async function askForPrice(url: string): Promise<PriceStatus> {
-  const response = await fetch(url, { method: "POST", headers: { accept: "application/json" }, signal: AbortSignal.timeout(ASK_WAIT_MS) });
+  const response = await fetch(url, { method: "POST", redirect: "error", headers: { accept: "application/json" }, signal: AbortSignal.timeout(ASK_WAIT_MS) });
   const text = await response.text();
   if (text.length > MAX_ANSWER_CHARS) throw new Error("the price server's answer is too long to be a price");
   let body: unknown;

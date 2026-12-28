@@ -11,6 +11,13 @@ const GOLD_PRICE: Words = {
   line: "Nothing was paid. Your saved gold is not affected. Try again in a few minutes.",
   button: TRY,
 };
+const ASLEEP: Words = {
+  title: "This record is asleep on the network",
+  line: "Nothing is lost. It has to be woken first. Try again in a minute.",
+  button: TRY,
+};
+/** Sentences that speak of money moving or staying. */
+const MONEY = /money|paid|nothing was sent|dollars stayed/i;
 const PRICE_MOVED: Words = {
   title: "The gold price moved",
   line: "Nothing was paid. Today's price gives less gold than you were shown. Look at the new weight and pay again.",
@@ -95,9 +102,21 @@ const TOKEN: Record<number, Words> = {
 /**
  * Plain words for a failure: what happened to the money and what to do next.
  * Every contract error a screen can meet has words, a code with none of its
- * own gets the words of its range, and anything else the general case.
+ * own gets the words of its range, and anything else the general case. A
+ * start that failed says only that no plan was opened: by its later steps the
+ * test dollars and the pool gold have moved.
  */
 export function wordsFor(failure: Failure): Words {
+  const words = plainWords(failure);
+  return failure.action === "start" && !failure.unclear ? afterStart(words) : words;
+}
+
+function afterStart(words: Words): Words {
+  const rest = words.line.split(/(?<=\.) /).filter((sentence) => !MONEY.test(sentence) && !sentence.startsWith("No plan was opened"));
+  return { ...words, line: ["No plan was opened.", ...rest].join(" ") };
+}
+
+function plainWords(failure: Failure): Words {
   if (failure.fee !== null) {
     return {
       title: "The network asks for more than usual",
@@ -108,7 +127,10 @@ export function wordsFor(failure: Failure): Words {
   if (failure.feeTooHigh) {
     return {
       title: "The network asks for more than usual",
-      line: "The fee is above what this step may pay, so nothing was sent and no money moved. Try again in a minute.",
+      line:
+        failure.action === "start"
+          ? "The fee for this step is above what it may pay, so it was not sent. Try again in a minute."
+          : "The fee is above what this step may pay, so nothing was sent and no money moved. Try again in a minute.",
       button: TRY,
     };
   }
@@ -119,6 +141,7 @@ export function wordsFor(failure: Failure): Words {
       button: "Look again",
     };
   }
+  if (failure.reason === "asleep") return ASLEEP;
   const code = failure.code;
   if (code !== undefined) {
     const known = (failure.action === null ? undefined : PLAN_BY_ACTION[failure.action]?.[code]) ?? PLAN[code] ?? DESK[code] ?? FAUCET[code] ?? TOKEN[code];

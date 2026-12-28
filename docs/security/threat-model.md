@@ -94,6 +94,7 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 | C19 | One strict reader checks every value from the page address. Such a value never sets an amount, a term or a contract. Text from the network is only ever shown as text | Key theft, and links that change what gets signed |
 | C20 | The screen shows only what the known contracts say. An archived record is shown as archived, never as zero | Lookalike contracts, and savings that seem to vanish |
 | C21 | At the counter, the shop is told to hand over the jewellery only once the collection is final on the network | A family that takes the jewellery and then leaves with the gold |
+| C28 | The page never overwrites or deletes stored keys that may hold money, and it can read back every entry it writes | Two open tabs, or a tab that slept, throwing away a visitor's keys |
 
 ### How the code is written
 

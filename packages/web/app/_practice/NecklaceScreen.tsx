@@ -285,7 +285,7 @@ export function NecklaceScreen() {
           <div className="pr-caption">
             {fresh !== null && (
               <p key={fresh.month} className="pr-caption-line pr-in">
-                {`Paid. ${grams4(fresh.grams)} grams${fresh.price === null ? "" : ` at ${pricePerOunce(fresh.price)}`}.`}
+                {fresh.grams === null ? "Paid." : `Paid. ${grams4(fresh.grams)} grams${fresh.price === null ? "" : ` at ${pricePerOunce(fresh.price)}`}.`}
                 {fresh.link !== null && (
                   <>
                     {" "}

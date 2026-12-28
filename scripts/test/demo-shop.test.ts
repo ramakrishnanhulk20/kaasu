@@ -5,12 +5,14 @@
  *
  * Not covered here: the run on the network itself, which `npm run
  * open:demo-shop` proves, or whether the network still keeps the records.
+ * Which errors may replace an earlier shop is tested on the errors alone.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import type { Plan, Shop } from "../../packages/client/src/kaasu.ts";
-import { BONUS, POOL, bookProblems, parseDemoShop } from "../open-demo-shop.ts";
+import { NotKnown, TxError } from "../../packages/client/src/send.ts";
+import { BONUS, POOL, bookChanged, bookProblems, parseDemoShop } from "../open-demo-shop.ts";
 import type { DemoShop } from "../open-demo-shop.ts";
 
 const shop = Keypair.random().publicKey();
@@ -67,4 +69,17 @@ test("a damaged or foreign file is refused, never trusted", () => {
     ["a time that is not ISO", { ...demo, openedAt: "yesterday" }],
   ];
   for (const [what, value] of bad) assert.throws(() => parseDemoShop(value), Error, what);
+});
+
+test("only the plan contract's own answer replaces an earlier shop; a network failure stops the run", () => {
+  assert.equal(bookChanged(new TxError("the plan contract has no such plan", 301)), true);
+  for (const failure of [
+    new TxError("the test network's server did not answer: fetch failed"),
+    new TxError("the call touches an archived record that must be restored first; nothing was sent"),
+    new NotKnown(),
+    new TypeError("fetch failed"),
+    "a thrown string",
+  ]) {
+    assert.equal(bookChanged(failure), false, String(failure));
+  }
 });

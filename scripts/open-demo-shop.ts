@@ -186,12 +186,21 @@ async function alreadyOpen(net: Network, c: Contracts, ledger: number): Promise<
     const book = await readBook(net, c, demo);
     problems = bookProblems(demo, book.shop, book.plans);
   } catch (error) {
-    if (!(error instanceof TxError)) throw error;
+    if (!bookChanged(error)) throw error;
     problems = [errorMessage(error)];
   }
   if (problems.length === 0) return demo;
   console.log(`The earlier demo shop no longer reads as it should (${problems.join("; ")}). Opening a new shop.`);
   return undefined;
+}
+
+/**
+ * True only for the plan contract's own answer, such as "no such plan": then
+ * the book really changed. A server that did not answer, an archived record
+ * or anything else says nothing about the book, so the run stops instead.
+ */
+export function bookChanged(error: unknown): boolean {
+  return error instanceof TxError && error.code !== undefined;
 }
 
 async function readBook(net: Network, c: Contracts, demo: DemoShop): Promise<{ shop: Shop; plans: Plan[] }> {

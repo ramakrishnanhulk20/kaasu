@@ -375,3 +375,24 @@ test("asking our server reads a good answer and refuses everything else", async 
   answer("<html>busy</html>", 502);
   await assert.rejects(askForPrice("https://kaasu.example/api/gold-price"), /not answer in JSON/);
 });
+
+test("asking our server never follows a redirect, so a copy without its key cannot be sent back to itself", async () => {
+  const { createServer } = await import("node:http");
+  let followed = 0;
+  const server = createServer((request, response) => {
+    if (request.url === "/api/gold-price") {
+      response.writeHead(307, { location: "/elsewhere" }).end();
+      return;
+    }
+    followed += 1;
+    response.writeHead(200, { "content-type": "application/json" }).end(priceJson(status));
+  });
+  await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+  const { port } = server.address() as { port: number };
+  try {
+    await assert.rejects(askForPrice(`http://127.0.0.1:${port}/api/gold-price`));
+    assert.equal(followed, 0, "the redirect was followed");
+  } finally {
+    await new Promise((closed) => server.close(closed));
+  }
+});

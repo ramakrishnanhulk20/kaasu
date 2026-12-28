@@ -74,7 +74,7 @@ export function PlanCards({ state, stage }: { state: PracticeState; stage: Stage
                 <GoldCoin r={26} big={String(coin.month)} className="pr-coin-picture" />
                 <div className="pr-coin-words">
                   <p className="pr-coin-month">{`Month ${coin.month}`}</p>
-                  <p>{coin.grams > 0n ? `${grams4(coin.grams)} grams` : "Paid"}</p>
+                  <p>{coin.grams !== null && coin.grams > 0n ? `${grams4(coin.grams)} grams` : "Paid"}</p>
                   {coin.price !== null && <p className="pr-coin-price">{`at ${pricePerOunce(coin.price)}`}</p>}
                 </div>
                 {coin.link !== null && (
