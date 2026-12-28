@@ -16,6 +16,7 @@ import { ROOT } from "./record.ts";
 const README = "README.md";
 const TX_LINK = /^https:\/\/stellar\.expert\/explorer\/testnet\/tx\/([0-9a-f]{64})$/;
 const HASH = /^[0-9a-f]{64}$/;
+const VIDEO = "https://youtu.be/x0zjt1PCshs";
 const FIXED = new Set(["links", "crowd", "refusals.count", "tests.contracts", "tests.client", "contracts", "run", "fee.join", "fee.pay", "fee.leave"]);
 // Path and words are pasted into a markdown link, so they may hold nothing that could end the link or open a tag.
 const PAGE = /^page:((?:[a-z0-9_-]+(?:\/[a-z0-9_-]+)*)?) = ([A-Za-z0-9][A-Za-z0-9 ,.'-]*)$/;
@@ -120,7 +121,7 @@ function valueOf(id: string, facts: Facts, run: TestRun, eol: string): string {
   switch (id) {
     case "links":
       return site
-        ? `[Live site](${site}) · [Docs](${site}/docs) · [Proof](${site}/proof) · [Threat model](docs/security/threat-model.md)`
+        ? `[Live site](${site}) · [Video, 88 seconds](${VIDEO}) · [Docs](${site}/docs) · [Proof](${site}/proof) · [Threat model](docs/security/threat-model.md)`
         : "[Docs in the app](packages/web/content/docs) · [Proof](proof) · [Threat model](docs/security/threat-model.md)";
     case "crowd":
       return `${facts.crowd.passed} of ${facts.crowd.wanted}`;

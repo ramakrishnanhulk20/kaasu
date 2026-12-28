@@ -114,7 +114,7 @@ test("every marker is filled from the files, and the markers stay", () => {
 test("a filled url turns the words into links on the live site's origin", () => {
   const facts = readFacts(project((files) => (files["deployments/price-server.json"] = { url: "https://kaasu.example/api/price" })));
   const { text } = fill(README, facts, run);
-  assert.match(text, /<!-- links -->\[Live site\]\(https:\/\/kaasu\.example\) · \[Docs\]\(https:\/\/kaasu\.example\/docs\) · \[Proof\]\(https:\/\/kaasu\.example\/proof\) · \[Threat model\]/);
+  assert.match(text, /<!-- links -->\[Live site\]\(https:\/\/kaasu\.example\) · \[Video, 88 seconds\]\(https:\/\/youtu\.be\/x0zjt1PCshs\) · \[Docs\]\(https:\/\/kaasu\.example\/docs\) · \[Proof\]\(https:\/\/kaasu\.example\/proof\) · \[Threat model\]/);
   assert.match(text, /\[The front page\]\(https:\/\/kaasu\.example\/\)/);
   assert.match(text, /\[The proof page\]\(https:\/\/kaasu\.example\/proof\)/);
   assert.throws(() => readFacts(project((files) => (files["deployments/price-server.json"] = { url: "http://kaasu.example" }))), /https/);

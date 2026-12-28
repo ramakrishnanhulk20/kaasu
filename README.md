@@ -2,7 +2,7 @@
 
 **Save for gold every month without losing it when the jeweller shuts.**
 
-<!-- links -->[Live site](https://kaasu-gold.vercel.app) · [Docs](https://kaasu-gold.vercel.app/docs) · [Proof](https://kaasu-gold.vercel.app/proof) · [Threat model](docs/security/threat-model.md)<!-- /links -->
+<!-- links -->[Live site](https://kaasu-gold.vercel.app) · [Video, 88 seconds](https://youtu.be/x0zjt1PCshs) · [Docs](https://kaasu-gold.vercel.app/docs) · [Proof](https://kaasu-gold.vercel.app/proof) · [Threat model](docs/security/threat-model.md)<!-- /links -->
 
 ![Save for gold. Keep it if the shop shuts. A necklace of gold coins, two of its months already paid.](packages/web/app/opengraph-image.png)
 
@@ -180,7 +180,7 @@ This needs [Rust](https://rustup.rs) and [Stellar CLI](https://developers.stella
 
 ### The last run
 
-28 December 2026, 09:28 UTC.
+28 December 2026, 11:04 UTC.
 
 ```text
 cargo test in packages/contracts: 192 passed, 0 failed, 0 ignored
