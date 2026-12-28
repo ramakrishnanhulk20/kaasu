@@ -14,7 +14,7 @@ const QUESTIONS = [
   {
     ask: "What does the jeweller get?",
     answer:
-      "The gold, on collection day, in return for the jewellery. And a way to show that the shop is sound: anyone can look at its bonus pool.",
+      "The gold, on the day you come for your jewellery and both of you agree. And a way to show that the shop is sound: anyone can look at its bonus pool.",
   },
   {
     ask: "Can I stop half way?",

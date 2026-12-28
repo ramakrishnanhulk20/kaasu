@@ -17,6 +17,7 @@ export type Shop = {
   bought: string;
   news: { label: string; href: string };
   replay: string;
+  replayed: string;
 };
 
 /** How a shutter comes on stage. A number is the delay of its fall in seconds. */
@@ -153,7 +154,7 @@ function Storefront({ shop }: { shop: Shop }) {
           </p>
           <p>
             <span className="shop-figure">{shop.grams}</span>
-            <span className="shop-label">home with the family</span>
+            <span className="shop-label">would be home with the family</span>
           </p>
         </div>
         {shop.caution !== null && <p className="shop-caution">{shop.caution}</p>}
@@ -163,7 +164,7 @@ function Storefront({ shop }: { shop: Shop }) {
             {shop.news.label}
           </a>
           <a href={shop.replay} target="_blank" rel="noopener noreferrer">
-            Replayed on the network
+            {shop.replayed}
           </a>
         </p>
       </div>

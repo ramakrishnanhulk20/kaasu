@@ -40,6 +40,8 @@ function joinShops(): Shop[] {
       bought: `${one.exampleSaver.payments} payments of ${money(one.exampleSaver.amount)} would have bought`,
       news: { label: one.id === "farepak-2006" ? "The judge's statement" : "In the news", href: firstLink },
       replay: result.live.home,
+      // The replay pays at today's price, so its grams differ from the ones above. The link says its own figure.
+      replayed: `Run again at today's price: ${cutGrams(Number(result.live.gramsHome))} home`,
     };
   });
 }
@@ -86,7 +88,7 @@ export function Cases() {
         <a href={gold} target="_blank" rel="noopener noreferrer">
           World Bank
         </a>{" "}
-        monthly averages, exchange rates are the{" "}
+        monthly averages (an Excel file), exchange rates are the{" "}
         <a href={rates} target="_blank" rel="noopener noreferrer">
           Federal Reserve
         </a>

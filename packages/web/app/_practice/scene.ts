@@ -189,9 +189,12 @@ export function sceneOf(input: SceneInput): Scene {
 
   if (stage.kind === "full") {
     const text = bonusAlive ? `You have ${grams} grams. The shop's bonus of ${grams4(plan.bonus)} grams is waiting.` : `You have ${grams} grams. ${BONUS_GONE}`;
-    const title = ["Now wait for", "collection day."];
+    const title = ["Every month", "is paid."];
+    const extra = bonusAlive
+      ? "You can collect now if the shop agrees. From collection day you can also knock on a shut shop."
+      : "You can collect now if the shop agrees.";
     const clock = { until: stage.knockFrom, total: period, label: "until collection day" };
-    return { ...after, title, text, clock, announce: title.join(" ") };
+    return { ...after, title, text, extra, clock, announce: title.join(" ") };
   }
 
   if (stage.kind === "collection") {
