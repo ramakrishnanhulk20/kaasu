@@ -40,10 +40,10 @@ stellar contract invoke --id $PLAN --source-account family --network testnet --s
 This is what came back:
 
 ```text
-{"answered_at":0,"bonus":"0","grams":"863786","knocked_at":0,"open":true,"paid":1,"shop":"GBDX4CPWXTXDHODJ7TEQL7R42EAWNDIPXW5UVDS6MCAW4ZSCNHZMOFEE","start":1798446421,"terms":{"bonus_grams":"0","monthly_usd":"100000000","months":3,"period_secs":600}}
+{"answered_at":0,"bonus":"0","grams":"864111","knocked_at":0,"open":true,"paid":1,"shop":"GDHKKUVOPF2TDVFUJYKGTSKJCO2YAHA4ZGN2Y2VSCLE57FCZJ6B77UWH","start":1798447426,"terms":{"bonus_grams":"0","monthly_usd":"100000000","months":3,"period_secs":600}}
 ```
 
-`grams` is what you have saved, in units of 10,000,000 to the gram, so 863786 is 0.0863786 grams. `paid` is the months paid. `open` is true: the plan can still be left.
+`grams` is what you have saved, in units of 10,000,000 to the gram, so 864111 is 0.0864111 grams. `paid` is the months paid. `open` is true: the plan can still be left.
 
 ## Leave
 
@@ -55,7 +55,13 @@ This is what came back. The CLI also prints a small icon at the start of each li
 
 ```text
 Simulating transaction…
-error: Missing signing key for account GDFX2JVK3JZHTL27VCG5RJEYNCMXP6D5Z2VR72LWYSPADUVA5MSIXMQ7
+Signing transaction: a43dae2bbb675f62b84a5eae1321150643bbe69c53fbc9aece86438cfabdcedd
+Sending transaction…
+Transaction submitted successfully!
+https://stellar.expert/explorer/testnet/tx/a43dae2bbb675f62b84a5eae1321150643bbe69c53fbc9aece86438cfabdcedd
+CDMRHNJOEFKRIGD3MJESVWZPLILDP2AKZZNESMTUCX3MATVZ3I7VQSQ6 - Success - Event: [{"symbol":"transfer"},{"address":"CDAVW6NZXX72ILZHCZRI4PEPKBSKZ27I6J23XMAXJX73HNVPSKLANPIV"},{"address":"GAVIONNOVBDJQ37CCCCKIHMKGKLX3W3PCSDQFZ55HP7XUUSACDEECLAP"},{"string":"TESTGOLD:GCGMSDRTSSK6NFSDS4ZWMMGXNNLK4MM3NEWIYKBBBU6DFD4VGMDQVSQU"}] = {"i128":"864111"}
+CDAVW6NZXX72ILZHCZRI4PEPKBSKZ27I6J23XMAXJX73HNVPSKLANPIV - Success - Event: Left (left), family: "GAVIONNOVBDJQ37CCCCKIHMKGKLX3W3PCSDQFZ55HP7XUUSACDEECLAP", plan: 1, shop: "GDHKKUVOPF2TDVFUJYKGTSKJCO2YAHA4ZGN2Y2VSCLE57FCZJ6B77UWH", grams: "864111", bonus_returned: "0"
+"864111"
 ```
 
 The first event moves the gold from the plan contract to your account. The second is the plan's own record that you left, with the grams that went home. The last line is the number the call returned, the grams sent.
@@ -69,11 +75,10 @@ stellar contract invoke --id $GOLD --source-account family --network testnet --s
 ```
 
 ```text
-❌ error: transaction simulation failed: HostError: Error(Contract, #13)
-Error(Contract, #13): [trustline entry is missing for account, GDFX2JVK3JZHTL27VCG5RJEYNCMXP6D5Z2VR72LWYSPADUVA5MSIXMQ7]
+"864111"
 ```
 
-The balance is the same 863786 units. The gold is in your own account, and nothing of Kaasu stands between you and it.
+The balance is the same 864111 units. The gold is in your own account, and nothing of Kaasu stands between you and it.
 
 ## What this proves, and what it does not
 

@@ -91,7 +91,7 @@ The last results are in [`proof`](proof), with links.
 | | |
 |---|---|
 | The gold price | Real, copied by our server from the [Reflector](https://reflector.network) oracle on Stellar's live network. The test network's own gold feed stopped on 28 December 2026 |
-| The refusals and the transfers | Real transactions on Stellar's test network |
+| The transfers and the thefts that were refused | Real transactions on Stellar's test network, with links. Other forbidden actions are stopped in the network's trial run, so they leave no transaction |
 | The gold | Stand-in. A test token, one unit for one gram. No metal behind it |
 | The dollars | Stand-in. A test token, 1,000 per new account |
 | A month | 10 seconds on the front page, 30 seconds in the practice plan |
@@ -164,7 +164,7 @@ Kaasu is self-audited. No outside firm has reviewed it, and no static scan of th
 
 - a [threat model](docs/security/threat-model.md) written before the contracts, with every rule tied to a test or a check
 - <!-- tests.contracts -->192<!-- /tests.contracts --> contract tests, some with random sequences of calls. Bugs were planted on purpose, and each had to make a test fail
-- <!-- refusals.count -->15<!-- /refusals.count --> attacks on the live contracts, all refused, with links
+- <!-- refusals.count -->15<!-- /refusals.count --> attacks on the live contracts, all refused. Seven were sent and turned down by the network, each with a link. The other eight were stopped in the network's own trial run, before anything was sent
 
 ```bash
 cd packages/contracts

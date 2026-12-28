@@ -35,7 +35,7 @@ export function priceAgeMinutes(timestamp: bigint, nowMs: number): number {
 /** The words after the price on the first screen and the practice screen. */
 export function copiedWords(minutesOld: number): string {
   const when = minutesOld > 0 ? `${minutesOld} minutes ago` : "just now";
-  return `for an ounce of gold, copied from Stellar's live network ${when}.`;
+  return `for an ounce of gold on Stellar's live network ${when}.`;
 }
 
 export type Busy =

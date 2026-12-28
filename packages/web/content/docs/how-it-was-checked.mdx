@@ -25,7 +25,7 @@ A test is worth something only if it fails when the code is wrong. So bugs were 
 
 ## Attacks on the live network
 
-`npm run refusals` signs real transactions on Stellar's test network that try to steal, cheat and do forbidden things, with fresh keys made in memory for each run. Each one has to be refused, for the right reason. This is the list from the last run, read from the repository:
+`npm run refusals` tries to steal, cheat and do forbidden things on Stellar's test network, with fresh keys made in memory for each run. The thefts are signed, sent, and turned down by the network, each with a link. The others are stopped one step earlier: the network's own trial run refuses them, so nothing is sent and there is no transaction to show. Each one has to be refused, for the right reason. This is the list from the last run, read from the repository:
 
 <RefusalList />
 

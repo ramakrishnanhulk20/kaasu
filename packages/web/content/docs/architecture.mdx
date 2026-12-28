@@ -13,7 +13,7 @@ The diagram is drawn top to bottom here so it fits the page. The boxes and arrow
 
 ## What each payment does
 
-`plan.pay` calls `gold_desk.buy`, which calls Reflector for the price, takes the dollars from the family and creates the grams in the plan contract. The plan contract then compares its own gold balance before and after. It credits that rise only when it equals what the desk reported. If any step fails, the dollars never leave the family.
+`plan.pay` calls `gold_desk.buy`, which asks `gold_price` for the price, takes the dollars from the family and creates the grams in the plan contract. The plan contract then compares its own gold balance before and after. It credits that rise only when it equals what the desk reported. If any step fails, the dollars never leave the family.
 
 <Diagram n={2} title="One payment, step by step" />
 

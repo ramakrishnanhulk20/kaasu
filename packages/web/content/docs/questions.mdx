@@ -53,7 +53,7 @@ Run `npm run check:deployment`. It reads the live network and prints one line fo
 
 ### Is there a server or a database?
 
-Not for the product. The web page talks to the network directly, and the contracts hold all the state.
+No database: the contracts hold all the state, and the web page talks to the network directly. One small server route copies the gold price from Stellar's live network to the test network, so paying needs it. Leaving, collecting and knocking do not. See [The price of gold](/docs/price-of-gold).
 
 ### What does leaving cost?
 
