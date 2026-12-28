@@ -1,11 +1,12 @@
 # Architecture
 
-Three small contracts and a web page that talks to the network directly. No server, no database, no owner key, no way to change the contracts after launch.
+Four small contracts and a web page that talks to the network directly. No database, no owner key, no way to change the contracts after launch. One small server route copies the gold price from Stellar's live network, and its key can do nothing else.
 
 | Contract | One job |
 |---|---|
 | `plan` | Holds each family's gold and each shop's bonus pool |
-| `gold_desk` | Stand-in gold seller. Reads the gold price from Reflector, takes test dollars, creates test gold |
+| `gold_desk` | Stand-in gold seller. Reads the gold price from `gold_price`, takes test dollars, creates test gold |
+| `gold_price` | Holds a copy of the live gold price. One key may post, within bounds |
 | `faucet` | Gives a new account 1,000 test dollars, once |
 
 ```mermaid
@@ -18,13 +19,19 @@ flowchart LR
     plan[plan]
     desk[gold_desk]
     faucet[faucet]
+    price[gold_price]
     usd[(Test dollar)]
     gold[(Test gold)]
+  end
+  subgraph live [Stellar live network]
     oracle[Reflector gold price]
   end
+  page -->|asks for a fresh price| server[Price route]
+  server -->|reads| oracle
+  server -->|posts, signed| price
   plan --> desk
   plan --> gold
-  desk --> oracle
+  desk --> price
   desk --> usd
   desk --> gold
   faucet --> usd
@@ -90,6 +97,19 @@ Reads: `get_plan(family, plan)`, `get_shop(shop)`, `plan_count(family)`, `totals
 
 Grams are `usd * 31.1034768 / price`, rounded down. The price is refused when it is missing, zero, from the future, older than 900 seconds, or not in 14 decimals.
 
+## `gold_price`
+
+`__constructor(keeper: Address, price: i128, timestamp: u64)`
+
+- `post(price: i128, timestamp: u64)`, signed by the keeper
+- `lastprice(asset) -> Option<PriceData { price, timestamp }>`, the same call as Reflector's, for gold only
+- `decimals() -> u32`, always 14
+- `keeper() -> Address`
+
+A post is refused when the price is not above zero, when its time is in the future or more than 900 seconds back, when it is less than 240 seconds newer than the last one, when the last post is less than 240 seconds ago, or when it is more than 10 percent away from the last one and stamped less than a day after it. Nobody can change the keeper or the rules.
+
+Why it exists: on 28 December 2026 Reflector's feed on the test network stopped giving a gold price, while the one on the live network went on. The route `/api/gold-price` reads the live one from three public servers, takes a price that two of them hold for the same moment, refuses when they disagree, and posts it here when somebody needs a price. With real money the desk would read Reflector directly.
+
 ## `faucet`
 
 `__constructor(usd: Address)`
@@ -98,14 +118,14 @@ Grams are `usd * 31.1034768 / price`, rounded down. The price is refused when it
 
 ## What each payment does
 
-`plan.pay` calls `gold_desk.buy`, which calls Reflector for the price, takes the dollars from the family and creates the grams in the plan contract. The plan contract then compares its own gold balance before and after. It credits that rise only when it equals what the desk reported. If any step fails, the dollars never leave the family.
+`plan.pay` calls `gold_desk.buy`, which asks `gold_price` for the price, takes the dollars from the family and creates the grams in the plan contract. The plan contract then compares its own gold balance before and after. It credits that rise only when it equals what the desk reported. If any step fails, the dollars never leave the family.
 
 ```mermaid
 sequenceDiagram
   actor Family
   participant Plan as plan
   participant Desk as gold_desk
-  participant Oracle as Reflector
+  participant Oracle as gold_price
   participant Dollar as Test dollar
   participant Gold as Test gold
   Family->>Plan: pay(family, plan, month, min_grams), signed once

@@ -1,7 +1,7 @@
 [package]
 name = "acceptance"
 version = "0.0.0"
-description = "Acceptance tests for the faucet, gold desk and plan contracts, written before their code."
+description = "Acceptance tests for the faucet, gold desk, gold price and plan contracts, written before their code."
 edition.workspace = true
 rust-version.workspace = true
 publish = false
@@ -13,6 +13,7 @@ doctest = false
 soroban-sdk = { workspace = true, features = ["testutils"] }
 faucet = { path = "../faucet" }
 gold_desk = { path = "../gold_desk" }
+gold_price = { path = "../gold_price" }
 plan = { path = "../plan" }
 
 [dev-dependencies]

@@ -8,6 +8,7 @@ version = "0.0.0"
 dependencies = [
  "faucet",
  "gold_desk",
+ "gold_price",
  "num-bigint 0.5.1",
  "plan",
  "proptest",
@@ -939,6 +940,13 @@ dependencies = [
 
 [[package]]
 name = "gold_desk"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "gold_price"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",

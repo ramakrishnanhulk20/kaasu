@@ -6,7 +6,7 @@ Kaasu is self-audited. No outside firm has reviewed it.
 
 ## A. What kind of system this is
 
-Kaasu is a shared ledger that holds money for several parties at once. One contract keeps every family's savings and every shop's bonus pool in a single gold balance. It pays gold out when the right people have signed and the clock allows it. It buys gold at a price from an oracle that somebody else can upgrade. The web page acts as a wallet: it holds keys, reads values from the page address, and builds transactions from the answers of a public server.
+Kaasu is a shared ledger that holds money for several parties at once. One contract keeps every family's savings and every shop's bonus pool in a single gold balance. It pays gold out when the right people have signed and the clock allows it. It buys gold at a price that our own server copies from an oracle on Stellar's live network. The web page acts as a wallet: it holds keys, reads values from the page address, and builds transactions from the answers of a public server.
 
 What usually goes wrong with systems like this, and where it could happen here:
 
@@ -16,21 +16,22 @@ What usually goes wrong with systems like this, and where it could happen here:
 | Paying one person with another's gold | All gold sits in one balance, so a wrong figure at closing does not fail. It is quietly paid from other people's savings |
 | Steps in the wrong order | A plan can be open, paid in full, knocked, answered, released or closed. A second close or a stale bonus figure pays twice or strands gold |
 | Two deadlines on the same second | Every transaction in one ledger carries the same time. Where two rules meet, the order inside the ledger picks the winner |
-| A price we do not control | A missing, zero, old or differently scaled price would mint free gold |
+| A price from outside | A missing, zero, old or differently scaled price would mint free gold |
+| A key that is always online | The server that copies the gold price holds a key. Whoever steals it can post a false price |
 | Outside code running during a payment | Stellar refuses calls back into a running contract, but the oracle and a contract account's own signature check still run inside `pay`. Gold they send in would be counted |
 | Arithmetic | Negative amounts, overflow, and payments that round down to zero grams |
 | Signing something else | A page that signs whatever a server returns, or one person playing both sides of a plan |
 | Gold stuck for good | There is no owner to rescue anything. A transfer that cannot be delivered or a list that grows too long could lock a plan |
 | Keys in a browser | Demo keys sit in browser storage. A script injected into the page could take them |
 
-Not applicable: server, database, file and session attacks, because there is no server, database, file or session. Cross-site request forgery, because every action needs a signature.
+The one server route takes no input at all, so nobody can feed it anything. Not applicable: database, file and session attacks, because there is no database, file or session. Cross-site request forgery, because every action needs a signature, and asking the server for a fresh price is open to everybody on purpose.
 
 ## B. Who could attack, and with what
 
 **Where untrusted data comes in**
 1. Any account can call any public function.
 2. A valid signature is trusted only for the exact call that was signed.
-3. The desk trusts the Reflector oracle for a price, its scale and its time.
+3. The desk trusts our price contract for a price, its scale and its time. That contract trusts one key of ours, within bounds. Our server trusts Reflector on the live network, as told by up to three public servers.
 4. A family or shop can be a contract with its own signature rules, which is outside code.
 5. The network sets the clock.
 6. A public server gives the page its readings, its simulations and its fee suggestions.
@@ -39,7 +40,7 @@ Not applicable: server, database, file and session attacks, because there is no 
 
 **What an attacker can choose:** addresses, plan numbers, amounts, plan terms, which second a call lands in, whether an account can receive gold, extra signers on an account, gold sent straight to the contract, everything in the page address, and lookalike contracts that send lookalike events.
 
-**What is worth attacking:** the plan contract can send its whole gold balance. The desk is the only thing that can create test gold. The faucet is the only thing that can create test dollars. The page holds two keys per visitor.
+**What is worth attacking:** the plan contract can send its whole gold balance. The desk is the only thing that can create test gold. The faucet is the only thing that can create test dollars. The page holds two keys per visitor. The price key can move the price at which test gold is sold, and nothing else.
 
 **The five things an attacker would try first**
 1. Take gold from someone else's plan.
@@ -67,7 +68,7 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 | C9 | Every amount moved is above zero and all arithmetic is checked | Negative credits, wrapped numbers, empty transfers that fail |
 | C10 | Gold goes only to an address that signed that same call. The contract never lends its own authority to another contract | One side's broken account blocking the other side's way out |
 | C11 | A family can leave an open plan on any day with every gram it paid for, whatever the shop has done. An earned claim never expires | A shop holding savings hostage |
-| C12 | There is no owner, no admin and no way to replace the code | A hidden way in, including ours |
+| C12 | There is no owner, no admin and no way to replace the code. The only key of ours that still works is the one that posts the gold price (C25). It cannot be replaced, by us or by a thief | A hidden way in, including ours |
 | C13 | No record that matters can be deleted by expiry. No call loops over a list that grows | A plan that vanishes, or a family that can no longer join |
 | C14 | A live shop that answers in time never loses its bonus, and no family can hold that bonus back without end. A family that pays every month on time never loses it to anything the shop does | A family skipping the shop to keep the bonus |
 | C22 | One family's call never fails because another family acted at the same moment. Which records a call touches is fixed by its own family and shop. Calls that move gold also update one shared total, so they may wait for each other and never fail for it | Families breaking each other's calls by accident. Somebody who pays to flood the network can still delay them: see below |
@@ -78,7 +79,8 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 
 | | Must always be true | Stops |
 |---|---|---|
-| C15 | The desk sells only at a price that exists, is above zero, has 14 decimals, is not from the future and is at most 900 seconds old. A quote and a sale use the same sum | Gold sold at no price, an old price or a price in another scale. It does not stop an oracle that lies about the price: see below |
+| C15 | The desk sells only at a price that exists, is above zero, has 14 decimals, is not from the future and is at most 900 seconds old. A quote and a sale use the same sum | Gold sold at no price, an old price or a price in another scale. It does not stop a false price: see C25 and below |
+| C25 | The price contract takes a price only when its one keeper signed it, it is above zero, not from the future, at most 900 seconds old, at least 240 seconds newer than the last one, at least 240 seconds after the last post by the network's clock, and within 10 percent of the last one unless it is stamped more than a day later. Nobody can change the keeper or these rules. The keeper's signature is good for nothing else in Kaasu | A stranger setting the price, and a stolen key or a broken server jumping it to any figure at once |
 | C16 | Gold is created only inside a sale. Test dollars are created only inside a faucet claim, once per address | Tokens from nowhere |
 | C17 | Before the first plan opens, a public script shows that both token issuers are locked for good, with no other signers, no open offers and no special powers switched on, and that from birth to lock they took no step but setting up and handing over | Us creating or seizing tokens later, or having made some before |
 
@@ -86,6 +88,8 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 
 | | Must always be true | Stops |
 |---|---|---|
+| C26 | The server posts only a price that at least two of three public servers read from Reflector's contract on the live network, for the same moment. When two of them differ about any moment, it posts nothing. One server is believed alone only when no other answers. Its key never appears in an answer, a log or an error | One lying server setting our price, and a leaked key |
+| C27 | The page shows the gold price, its age and where it comes from before the family pays | A family paying at a price it never saw |
 | C18 | Nothing is signed unless it is exactly the call that was built, with exactly the inner calls that belong to it, for the test network, under a fee limit, and valid for about two minutes. A higher fee is named and needs a yes | A lying server, a changed oracle that asks for the family's other money, or a wallet pointed at the main network |
 | C19 | One strict reader checks every value from the page address. Such a value never sets an amount, a term or a contract. Text from the network is only ever shown as text | Key theft, and links that change what gets signed |
 | C20 | The screen shows only what the known contracts say. An archived record is shown as archived, never as zero | Lookalike contracts, and savings that seem to vanish |
@@ -107,7 +111,10 @@ W is the time a shop has to answer: a quarter of a month, and never less than 30
 - **A server that lies about the time.** The other party's signature lives about two minutes, counted from the ledger number the server names. A lying server could stretch that. The signature is still good only for the one call both agreed to.
 - **Being talked into signing.** A family that signs a collection before it has the jewellery gives the gold away.
 - **One person behind two accounts.** The contract cannot tell, so a shop can open plans with its friends.
-- **The oracle beyond C15.** If Reflector stops, paying in stops for good on these contracts. If its owner changes it to report a false price, payments go on at that price. The minimum in each payment does not help there, because our page takes it from the same oracle: it only stops a change between looking and paying. Comparing the price with a gold rate from somewhere else is the protection. Neither can touch saved gold, and leaving never asks for a price.
+- **A false gold price within the bounds of C25.** Whoever holds the price key can move the price by up to 10 percent every four minutes, and by any amount after a day of silence. A stolen key cannot be called back: the way out is a new price contract, with a new desk and a new plan contract. A price that is too high gives families fewer grams for their dollars. One that is too low lets a shop fill its pool cheaply. The minimum in each payment does not help, because our page takes it from the same price: it only stops a change between looking and paying. Comparing the price with a gold rate from somewhere else is the protection. Saved gold is out of reach of the price, and leaving never asks for one.
+- **Two of the three public servers being down, or lying together.** One that answers alone is believed, and so are two that tell the same lie, within the bounds of C25.
+- **A silent price.** If our server, or Reflector on the live network, stops, paying in stops for good on these contracts. One public server that gives another price than the others for the same moment stops the copying for as long as it does so, because then nobody is believed. The keeper cannot be replaced, so a lost key has the same effect, and so has a keeper that runs out of coins for its fees. Leaving, collecting and knocking go on.
+- **Why there is a key at all.** The desk first read Reflector's own feed on the test network. That feed stopped giving a gold price on 28 December 2026. With real money the desk would read Reflector on the live network directly, and this key would not exist.
 - **A month in which nobody could pay.** If there is no fresh price until a month is over, or the network is jammed that long, families that had waited lose their bonus without having done anything wrong. Paying early in the month is the protection. The gold is never at risk.
 - **The company behind a real gold token.** The test gold has no freeze and no seizure. A real one may: XAUm lets its owner take back a balance.
 - **Gold sent straight to the contract** without `fund_pool` or `pay`. It cannot be returned.
@@ -154,3 +161,9 @@ Found later, by an audit of the finished contracts:
 | The client signed any inner call the server reported | Only the exact calls that belong to the action (C18) |
 | A shop's answer made the plan's record longer and broke a leave already on its way | The record never changes size |
 | The check on the token issuers looked only at how they stand today | It reads every transaction on the network from their birth to their lock, and accepts nothing but the known steps |
+
+Found later, when the test network's gold feed went silent on 28 December 2026:
+
+| Before | After |
+|---|---|
+| The desk read Reflector's feed on the test network. It gave no gold price any more, so nobody could pay | The desk reads our copy of Reflector's live price (C25, C26). The code of the desk, the plan and the faucet did not change |
