@@ -13,7 +13,7 @@
 | <!-- page: = The front page -->[The front page](https://kaasu-gold.vercel.app/)<!-- /page --> | Pay three months, watch the shop shut and try to take your gold, see the network refuse, take the gold home | Nothing. No wallet, no key |
 | <!-- page:proof = The proof page -->[The proof page](https://kaasu-gold.vercel.app/proof)<!-- /page --> | <!-- refusals.count -->15<!-- /refusals.count --> attacks on our own contracts, all refused, and six real collapses run again | Nothing |
 | <!-- page:necklace = A practice plan -->[A practice plan](https://kaasu-gold.vercel.app/necklace)<!-- /page --> | Both sides of a plan: the family pays, the shop answers the door, both agree at the counter | Nothing |
-| `npm run proof` | The same claims checked from your own computer, on the live test network, in two to four minutes | Node.js 22.18 |
+| `npm run proof` | The same claims checked from your own computer, on the live test network, in two to five minutes | Node.js 22.18 |
 
 Kaasu runs on Stellar's test network. The plan contract is <!-- contract:plan -->[`CDAVW6NZ...`](https://stellar.expert/explorer/testnet/contract/CDAVW6NZXX72ILZHCZRI4PEPKBSKZ27I6J23XMAXJX73HNVPSKLANPIV)<!-- /contract:plan -->. A payment: <!-- tx:payment -->[100 dollars became 0.8630 grams](https://stellar.expert/explorer/testnet/tx/d14f0a50a8b4464076fba25b0071375e41404e4ae3ee8932504156600124c383)<!-- /tx:payment -->. A theft that was refused: <!-- tx:refusal -->[the shop tried to take the plan's gold](https://stellar.expert/explorer/testnet/tx/658d4239b1a082f333a92d499b47c3b59ab38aa44f6a6d25559e5d0003811e77)<!-- /tx:refusal -->.
 
@@ -69,10 +69,10 @@ If port 3100 is taken, use another one: `npm run dev --workspace @kaasu/web -- -
 
 | Command | What you see | Takes about |
 |---|---|---|
-| `npm run proof` | Five checks at once: who controls the tokens, one payment, the crowd, the refusals and collection day | 2 to 4 minutes |
+| `npm run proof` | Five checks at once: who controls the tokens, one payment, the crowd, the refusals and collection day | 2 to 5 minutes |
 | `npm run first-payment` | One payment, checked against the live gold price | 30 seconds |
 | `npm run crowd` | Eight families at two shops join, pay and go home at the same time | 1 minute |
-| `npm run refusals` | Thefts and forbidden actions, each one refused | 2 to 4 minutes |
+| `npm run refusals` | Thefts and forbidden actions, each one refused | 2 to 5 minutes |
 | `npm run collection-day` | Five endings: both turn up, the shop stays silent, the shop answers, a month was missed, a month was paid late | 2 minutes |
 | `npm run replay` | Six real collapses, one example saver each. Every gram paid for comes home | 2 minutes |
 | `npm run check:deployment` | Who controls each token and contract, read from the network | Under 30 seconds |
