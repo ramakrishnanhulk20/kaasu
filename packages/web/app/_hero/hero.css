@@ -417,7 +417,8 @@
 .shutter-slats {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
+  /* One slat, tiled: Firefox squeezes the stops of a repeating gradient. */
+  background: linear-gradient(
     to bottom,
     var(--slat-edge) 0 1px,
     color-mix(in srgb, var(--slat-edge) 55%, var(--slat)) 1px,
@@ -425,6 +426,7 @@
     color-mix(in srgb, black 18%, var(--slat)) 24px,
     rgba(0, 0, 0, 0.35) 24px 26px
   );
+  background-size: 100% 26px;
 }
 
 .shutter-foot {

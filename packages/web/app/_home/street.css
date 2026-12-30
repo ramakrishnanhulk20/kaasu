@@ -300,7 +300,8 @@
 .shop-slats {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
+  /* One slat, tiled: Firefox squeezes the stops of a repeating gradient. */
+  background: linear-gradient(
     to bottom,
     var(--slat-edge) 0 1px,
     color-mix(in srgb, var(--slat-edge) 55%, var(--slat)) 1px,
@@ -308,6 +309,7 @@
     color-mix(in srgb, var(--stage-deep) 40%, var(--slat)) 20.3px,
     color-mix(in srgb, var(--stage-deep) 70%, transparent) 20.3px 22px
   );
+  background-size: 100% 22px;
 }
 
 .shop-foot {
@@ -630,7 +632,8 @@
 .closing-slats {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
+  /* One slat, tiled: Firefox squeezes the stops of a repeating gradient. */
+  background: linear-gradient(
     to bottom,
     var(--slat-edge) 0 1.3px,
     color-mix(in srgb, var(--slat-edge) 55%, var(--slat)) 1.3px,
@@ -638,6 +641,7 @@
     color-mix(in srgb, var(--stage-deep) 40%, var(--slat)) 31.4px,
     color-mix(in srgb, var(--stage-deep) 70%, transparent) 31.4px 34px
   );
+  background-size: 100% 34px;
 }
 
 .closing-foot {
